@@ -1,9 +1,12 @@
 "use client";
 
+import { useScrollable } from "@/hooks/useScrollable";
 import { formatMonthDay } from "@/lib/date";
 import type { Project, StoredRecommendation, Task } from "@/lib/types";
+import Button from "./Button";
+import { AssetIcon, ResetIcon } from "./icons";
 import { CompleteCheck, ConditionChips } from "./TaskItem";
-import { ChevronIcon, EmptyState, InfoIcon, PrimaryButton, ProgressBar, ProgressCount } from "./ui";
+import { EmptyState } from "./ui";
 
 export interface PanelNotice {
   kind: "error";
@@ -11,28 +14,46 @@ export interface PanelNotice {
   canRetry: boolean;
 }
 
+/** 추천 결과의 안내 문구(변경 경고·AI 요약) 공통 글자 스타일: Figma Caption/MD/Medium */
+const NOTE_TEXT = "text-caption-md font-medium";
+
+export const STALE_MESSAGE = "할 일이나 조건이 변경됐어요. 최신 우선순위를 확인하려면 다시 추천받아 주세요.";
+
 /** 추천 방식 구분: 실제 Gemini 호출이 성공한 결과만 'AI 추천' */
 export function TypeBadge({ type }: { type: StoredRecommendation["recommendationType"] }) {
-  return type === "ai" ? (
-    <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-caption-sm text-primary-ink-strong">AI 추천</span>
-  ) : (
-    <span className="rounded-full bg-chip px-2.5 py-0.5 text-caption-sm text-secondary">기본 추천</span>
-  );
+  const style = type === "ai" ? "bg-highlight text-highlight-ink" : "bg-chip text-secondary";
+  return <span className={`whitespace-nowrap rounded-full px-3 py-0.5 text-caption-md font-medium ${style}`}>{type === "ai" ? "AI 추천" : "기본 추천"}</span>;
 }
 
-/** 1순위 진한 Teal / 2순위 중간 Teal Tint / 그 외 아주 연한 Teal Tint. 완료 항목은 순위 숫자를 유지하고 뉴트럴로 */
+/** 1순위 Teal 600 + 흰 숫자 / 2순위 Teal 200 / 3순위 Teal 100 / 4순위 이상 Gray. 완료 항목은 순위 숫자를 유지하고 뉴트럴로 */
 export function RankCircle({ n, done }: { n: number; done: boolean }) {
   const style = done
     ? "bg-chip text-subtle"
     : n === 1
-      ? "bg-primary text-white"
+      ? "bg-rank1 text-white"
       : n === 2
-        ? "bg-rank2 text-rank2-ink"
-        : "bg-rank-soft text-rank-soft-ink";
+        ? "bg-rank2 text-rank-ink"
+        : n === 3
+          ? "bg-rank3 text-rank-ink"
+          : "bg-rank-rest text-rank-rest-ink";
   return (
-    <span aria-label={`${n}순위`} className={`flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full text-caption-sm font-bold ${style}`}>
+    <span aria-label={`${n}순위`} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption-md font-bold ${style}`}>
       {n}
     </span>
+  );
+}
+
+/** 카드 밖의 AI 종합 안내(Light Gray Fill + Sparkle) */
+export function SummaryNote({ lines }: { lines: string[] }) {
+  return (
+    <div className="flex items-start gap-1 rounded-xl bg-chip px-4 py-3">
+      <AssetIcon name="icon_ai_sparkle" size={16} className="mt-px" />
+      <ul className={`min-w-0 text-secondary ${NOTE_TEXT}`}>
+        {lines.map((line, i) => (
+          <li key={i}>{line}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -46,7 +67,6 @@ export function RecommendResult({
   today,
   nowTime,
   notice,
-  onBack,
   onRetry,
 }: {
   rec: StoredRecommendation | null;
@@ -57,202 +77,177 @@ export function RecommendResult({
   today: string;
   nowTime: string;
   notice: PanelNotice | null;
-  onBack: () => void;
   onRetry: () => void;
 }) {
   const taskById = new Map(dayTasks.map((t) => [t.id, t]));
   const projectById = new Map(projects.map((p) => [p.id, p]));
   const ranked = rec ? rec.taskRankings.filter((r) => taskById.has(r.taskId)) : [];
-  // 완료율은 추천 목록이 아니라 해당 날짜의 전체 할 일 기준이다(재추천으로 목록에서 빠진 완료 작업도 포함)
-  const doneCount = dayTasks.filter((t) => t.isCompleted).length;
   const title = selected === today ? "오늘의 우선순위" : `${formatMonthDay(selected)}의 우선순위`;
-  const allDone = ranked.length > 0 && doneCount === ranked.length;
-  // 홈과 같은 기준: 선택한 날짜의 실제 할 일이 1개 이상이고 모두 완료
-  const dayAllDone = dayTasks.length > 0 && dayTasks.every((t) => t.isCompleted);
+  const summary = !rec ? [] : rec.recommendationType === "basic" ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...rec.warnings] : rec.warnings;
 
   return (
-    <section aria-labelledby="rec-title" className="pb-2 pt-px">
-      <div className="mb-2.5 flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 id="rec-title" className="text-head-sm font-bold">
-              {title}
-            </h2>
-            {rec && <TypeBadge type={rec.recommendationType} />}
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex min-h-[40px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-primary-border bg-white pl-2.5 pr-3.5 text-caption-sm text-primary-ink hover:bg-primary-soft"
-        >
-          <ChevronIcon dir="left" size={14} />
-          할 일 목록으로
-        </button>
+    <section aria-labelledby="rec-title" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="rec-title" className="text-head-sm font-bold">
+          {title}
+        </h2>
+        {rec && <TypeBadge type={rec.recommendationType} />}
       </div>
 
-      {ranked.length > 0 && (
-        <div className="mb-3 mt-1">
-          <div className="mb-2 flex items-center justify-between gap-2 text-caption-md text-subtle">
-            {dayAllDone ? (
-              <span className="font-semibold text-primary-ink">{selected === today ? "오늘 할 일을 모두 마쳤어요. 수고했어요!" : "이 날의 할 일을 모두 마쳤어요."}</span>
-            ) : (
-              <span>{stale ? "이전 추천 순위가 표시되고 있어요" : "완료해도 추천 순서는 유지돼요"}</span>
-            )}
-            <span>
-              <ProgressCount done={doneCount} total={dayTasks.length} />
-            </span>
-          </div>
-          <ProgressBar done={doneCount} total={dayTasks.length} />
-          {(rec?.excludedCompletedCount ?? 0) > 0 && !stale && (
-            <p className="mt-2 flex items-center gap-1 text-caption-sm text-secondary">
-              <InfoIcon />
-              완료한 작업을 제외하고 우선순위를 다시 정했어요.
-            </p>
-          )}
-        </div>
-      )}
-
       {notice && (
-        <div role={notice.kind === "error" ? "alert" : "status"} className="mb-2.5 flex items-start justify-between gap-2 rounded-[10px] bg-danger-soft px-3 py-2.5 text-caption-sm text-danger-ink">
-          <p className="leading-relaxed">{notice.message}</p>
+        <div role="alert" className="flex items-start justify-between gap-2 rounded-xl bg-danger-soft px-4 py-3 text-caption-md text-danger-ink">
+          <p>{notice.message}</p>
           {notice.canRetry && (
-            <button type="button" onClick={onRetry} className="-my-1 shrink-0 px-1.5 py-1.5 font-bold underline underline-offset-2">
+            <button type="button" onClick={onRetry} className="-my-3 min-h-11 shrink-0 px-1.5 font-bold underline underline-offset-2">
               다시 시도
             </button>
           )}
         </div>
       )}
 
-      <div className="rounded-[18px] border border-rec-line bg-rec-bg px-[15px] pb-3.5 pt-3">
-        {stale && (
-          <p role="status" className="mb-1 rounded-[10px] bg-danger-soft px-3 py-2.5 text-caption-sm text-danger-ink">
-            할 일이나 조건이 변경됐어요. 최신 우선순위를 확인하려면 다시 추천받아 주세요.
-          </p>
-        )}
-        {ranked.length === 0 ? (
-          <EmptyState className="border-0 bg-transparent" icon="done" title="추천할 할 일이 없어요" description="새로운 할 일을 추가하면 우선순위를 추천해 드릴게요." />
-        ) : (
-          <ol>
+      {stale && (
+        <div role="status" className={`flex items-start gap-1.5 rounded-xl bg-danger-soft px-4 py-3 text-stale ${NOTE_TEXT}`}>
+          <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-stale" />
+          <p>{STALE_MESSAGE}</p>
+        </div>
+      )}
+
+      {ranked.length === 0 ? (
+        <EmptyState icon="done" title="추천할 할 일이 없어요" description="새로운 할 일을 추가하면 우선순위를 추천해 드릴게요." />
+      ) : (
+        <div className="rounded-2xl border border-line bg-white p-4">
+          <ol className="divide-y divide-line">
             {ranked.map((r) => {
               const t = taskById.get(r.taskId)!;
               const project = t.projectId ? projectById.get(t.projectId) : null;
               return (
-                <li key={r.taskId} className="flex items-start gap-2.5 border-b border-primary-line py-4 last:border-b-0">
+                <li key={r.taskId} className="flex items-start gap-2 py-4 first:pt-0 last:pb-0">
                   <RankCircle n={r.rank} done={t.isCompleted} />
                   <div className="min-w-0 flex-1">
-                    <p className={`text-body-lg font-bold ${t.isCompleted ? "text-faint line-through" : ""}`}>{t.title}</p>
+                    <p className={`text-body-lg font-semibold ${t.isCompleted ? "text-faint line-through" : "text-ink"}`}>{t.title}</p>
                     {project && <p className="text-caption-sm text-subtle">{project.name}</p>}
-                    <ConditionChips task={t} today={today} nowTime={nowTime} tone="outline" />
-                    <p className={`mt-2 flex items-start gap-1.5 text-body-md ${t.isCompleted ? "text-faint" : "text-secondary"}`}>
-                      <span aria-hidden className="text-body-lg text-primary">
-                        ✧
-                      </span>
-                      <span>{r.reason}</span>
-                    </p>
+                    <ConditionChips task={t} today={today} nowTime={nowTime} tone="strong" />
+                    <p className={`mt-2 text-caption-md ${t.isCompleted ? "text-faint" : "text-subtle"}`}>{r.reason}</p>
                   </div>
-                  <div className="pt-0.5">
-                    <CompleteCheck task={t} source="recommendation" />
-                  </div>
+                  <CompleteCheck task={t} source="recommendation" />
                 </li>
               );
             })}
           </ol>
-        )}
+        </div>
+      )}
 
-        {allDone && (
-          <p role="status" className="mt-2 rounded-[10px] bg-white px-3 py-2.5 text-caption-sm font-semibold text-danger-ink">
-            모든 추천 항목을 완료했어요! 캘린더의 별 스탬프도 확인해 보세요.
-          </p>
-        )}
-        {rec && rec.recommendationType === "basic" && (
-          <p className="mt-3 text-caption-sm text-subtle">마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.</p>
-        )}
-        {rec && rec.warnings.length > 0 && (
-          <ul className="mt-3 flex flex-col gap-1">
-            {rec.warnings.map((w, i) => (
-              <li key={i} className="text-caption-sm text-secondary">
-                · {w}
-              </li>
-            ))}
-          </ul>
-        )}
+      {summary.length > 0 && <SummaryNote lines={stale ? ["아래 안내는 변경 전 추천 기준이라 최신 정보가 아니에요.", ...summary] : summary} />}
 
-        {rec && rec.projectRankings.some((r) => projectById.has(r.projectId)) && (
-          <details className="mt-4 rounded-2xl border border-primary-line bg-white p-3.5">
-            <summary className="cursor-pointer text-body-md font-semibold">프로젝트별 우선순위</summary>
-            <ol className="mt-1 divide-y divide-line">
-              {rec.projectRankings
-                .filter((r) => projectById.has(r.projectId))
-                .map((r) => (
-                  <li key={r.projectId} className="flex items-start gap-3 py-3">
-                    <RankCircle n={r.rank} done={false} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-body-md font-medium">{projectById.get(r.projectId)!.name}</p>
-                      <p className="mt-0.5 text-caption-sm text-subtle">{r.reason}</p>
-                    </div>
-                  </li>
-                ))}
-            </ol>
-          </details>
-        )}
-      </div>
+      {rec && rec.projectRankings.some((r) => projectById.has(r.projectId)) && (
+        <details className="rounded-2xl border border-line bg-white p-4">
+          <summary className="cursor-pointer text-body-md font-semibold">프로젝트별 우선순위</summary>
+          <ol className="mt-1 divide-y divide-line">
+            {rec.projectRankings
+              .filter((r) => projectById.has(r.projectId))
+              .map((r) => (
+                <li key={r.projectId} className="flex items-start gap-2 py-3">
+                  <RankCircle n={r.rank} done={false} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body-md font-medium">{projectById.get(r.projectId)!.name}</p>
+                    <p className="mt-0.5 text-caption-md text-subtle">{r.reason}</p>
+                  </div>
+                </li>
+              ))}
+          </ol>
+        </details>
+      )}
     </section>
   );
 }
 
-/** 단일 CTA(`우선순위 추천받기` / `다시 추천받기`)와 오류 안내 */
-export function RecommendCta({
+/**
+ * 하단 고정 CTA(52px, r12, 좌우 20 · 상 16 · 하 12 · 간격 8 + Safe Area).
+ * 버튼이 2개면 왼쪽 보조 113 : 오른쪽 주 232(시안 비율).
+ */
+/**
+ * 추천 버튼 위 안내 말풍선(Figma `Tooltip/Tooltip` 242:18527 프레임).
+ * 좌우 12 · 상하 8 · r8 · 14/19.6 Medium · 자간 0 · Gray 50, 꼬리 17.887×5.927(영역 높이 8), 버튼 상단에 간격 0으로 붙는다.
+ * 배경은 시안 레이어 그대로 Teal 800 88% 위에 Primary/Normal(#0066FF) 5% + 배경 흐림 32px. 아래 화면의 터치는 가로채지 않는다.
+ */
+const TOOLTIP_FILL = "bg-teal-800/88 bg-linear-to-b from-[#0066ff]/5 to-[#0066ff]/5 backdrop-blur-[32px]";
+
+function CtaTooltip({ id, children }: { id: string; children: React.ReactNode }) {
+  const arrow = "url(/icons/tooltip_arrow.svg)";
+  return (
+    <div id={id} role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 flex -translate-x-1/2 select-none flex-col items-center">
+      <p className={`whitespace-nowrap rounded-lg px-3 py-2 text-body-md font-medium tracking-[0em] text-gray-50 ${TOOLTIP_FILL}`}>{children}</p>
+      <span aria-hidden className="flex h-2 w-5 justify-center">
+        <span className={`h-[5.927px] w-[17.887px] ${TOOLTIP_FILL}`} style={{ maskImage: arrow, WebkitMaskImage: arrow, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }} />
+      </span>
+    </div>
+  );
+}
+
+export function BottomActionBar({
   hasRec,
-  incompleteCount,
-  tooMany,
+  showingRec,
+  canRecommend,
   loading,
   notice,
-  showNotice,
+  needsMoreTasks,
   onRecommend,
+  onShowList,
+  onShowRec,
 }: {
   hasRec: boolean;
-  incompleteCount: number;
-  tooMany: boolean;
+  showingRec: boolean;
+  canRecommend: boolean;
   loading: boolean;
+  /** 목록 화면에서만 오류 안내를 버튼 위에 보인다 */
   notice: PanelNotice | null;
-  /** 결과 화면이 아닌 목록 화면에서만 오류 안내를 이 자리에 보인다 */
-  showNotice: boolean;
+  /** 이날 등록한 할 일이 1개뿐이라 추천할 수 없는 상태: 버튼 위에 안내 말풍선을 띄운다 */
+  needsMoreTasks: boolean;
   onRecommend: () => void;
+  onShowList: () => void;
+  onShowRec: () => void;
 }) {
-  // 새 추천은 미완료 2개 이상일 때만. 기존 결과 조회는 이 조건과 별개다.
-  const canAnalyze = incompleteCount >= 2 && !tooMany && !loading;
+  const scrollable = useScrollable();
+  // 오류 안내가 같은 자리에 있으면 겹치지 않도록 말풍선은 띄우지 않는다
+  const tooltip = needsMoreTasks && !canRecommend && !loading && !notice;
+  const secondary = loading ? null : showingRec ? { label: "할 일 목록", onClick: onShowList } : hasRec ? { label: "추천 결과", onClick: onShowRec } : null;
   return (
-    <div>
-      <PrimaryButton
-        type="button"
-        onClick={onRecommend}
-        disabled={!canAnalyze}
-        aria-busy={loading}
-        className="mt-[17px] flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[13px] text-body-lg font-bold"
-      >
-        {loading ? "분석 중" : hasRec ? "다시 추천받기 ↻" : "우선순위 추천받기 →"}
-      </PrimaryButton>
-      {incompleteCount < 2 && (
-        <p className="mt-2 text-center text-caption-md text-subtle">
-          {incompleteCount === 1 ? "할 일을 1개 더 추가하면 우선순위를 추천받을 수 있어요." : "할 일을 2개 이상 추가하면 추천받을 수 있어요."}
-        </p>
-      )}
-      {tooMany && (
-        <p className="mt-2 text-caption-md text-danger-ink">
-          AI 분석은 한 번에 최대 30개까지 가능해요. 완료했거나 필요 없는 작업을 정리해 주세요. (현재 {incompleteCount}개)
-        </p>
-      )}
-      {showNotice && notice && !loading && (
-        <div role={notice.kind === "error" ? "alert" : "status"} className="mt-3 flex items-start justify-between gap-2 rounded-[10px] bg-danger-soft px-3 py-2.5 text-caption-sm text-danger-ink">
-          <p className="leading-relaxed">{notice.message}</p>
+    <div
+      data-bottom-bar
+      className={`fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-white px-5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-4 ${scrollable ? "shadow-[0_0_12px_rgba(0,0,0,0.12)]" : ""}`}
+    >
+      {notice && !loading && (
+        <div role="alert" className="mb-2 flex items-start justify-between gap-2 rounded-xl bg-danger-soft px-4 py-3 text-caption-md text-danger-ink">
+          <p>{notice.message}</p>
           {notice.canRetry && (
-            <button type="button" onClick={onRecommend} className="-my-1 shrink-0 px-1.5 py-1.5 font-bold underline underline-offset-2">
+            <button type="button" onClick={onRecommend} className="-my-3 min-h-11 shrink-0 px-1.5 font-bold underline underline-offset-2">
               다시 시도
             </button>
           )}
         </div>
       )}
+      <div className="flex gap-2">
+        {secondary && (
+          <Button variant="tertiary" size="large" onClick={secondary.onClick} className="min-w-0 flex-[113] px-5!">
+            {secondary.label}
+          </Button>
+        )}
+        <div className="relative flex min-w-0 flex-[232]">
+          <Button
+            size="large"
+            iconRight={hasRec && !loading ? <ResetIcon /> : undefined}
+            onClick={onRecommend}
+            disabled={!canRecommend}
+            aria-busy={loading}
+            aria-describedby={tooltip ? "recommend-tooltip" : undefined}
+            // 두 버튼의 너비 비율을 유지하도록 좌우 패딩을 같게 둔다(너비가 정해져 있어 모양은 같다)
+            className="w-full px-5!"
+          >
+            {loading ? "분석 중" : hasRec ? "다시 추천받기" : "우선순위 추천받기"}
+          </Button>
+          {tooltip && <CtaTooltip id="recommend-tooltip">할 일 2개부터 추천받을 수 있어요.</CtaTooltip>}
+        </div>
+      </div>
     </div>
   );
 }

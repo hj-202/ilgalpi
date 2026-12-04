@@ -2,12 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import BottomSheet, { SheetBody, useSheetClose } from "./BottomSheet";
+import Button from "./Button";
 import ConditionFields, { type ConditionValue } from "./ConditionFields";
-import { DueCalendar, DueTimeField, ResetIcon } from "./DueSheet";
-import { ChevronIcon, HeaderCloseButton, GhostButton, PrimaryButton } from "./ui";
+import { DueCalendar, DueTimeField } from "./DueSheet";
+import { ResetIcon } from "./icons";
+import { ChevronIcon, HeaderCloseButton } from "./ui";
 
 /**
- * 조건 설정·할 일 수정이 함께 쓰는 단일 바텀시트. 오버레이·핸들·패널은 하나이고
+ * 할 일 추가·할 일 수정이 함께 쓰는 단일 바텀시트. 오버레이·핸들·패널은 하나이고
  * 조건 편집 화면 ↔ 완료 기한 화면은 안쪽 콘텐츠만 전환된다(시트가 다시 올라오지 않는다).
  * 편집 값(cond·제목 등)은 부모가 들고 있어 화면을 오가도 유지되고, 부모의 확인(저장·적용) 전에는 아무것도 저장하지 않는다.
  * 완료 기한 화면의 `적용하기`는 편집 중인 조건에만 반영하고 편집 화면으로 돌아간다. 뒤로 가기는 변경 없이 복귀, X·배경·Esc(편집 화면)는 전체를 닫는다.
@@ -22,6 +24,8 @@ export function ConditionSheetFrame({
   bottom,
   error,
   confirmLabel,
+  confirmDisabled,
+  secondary,
   onConfirm,
   onClose,
 }: {
@@ -36,7 +40,10 @@ export function ConditionSheetFrame({
   bottom?: ReactNode;
   error: string | null;
   confirmLabel: string;
-  /** false를 돌려주면(검증 실패) 닫지 않는다 */
+  confirmDisabled?: boolean;
+  /** 하단 왼쪽 버튼. 생략하면 `취소`(닫기) */
+  secondary?: { label: string; icon?: ReactNode; onClick: () => void };
+  /** false를 돌려주면(검증·저장 실패) 닫지 않는다 */
   onConfirm: () => boolean | void;
   onClose: () => void;
 }) {
@@ -65,6 +72,8 @@ export function ConditionSheetFrame({
           bottom,
           error,
           confirmLabel,
+          confirmDisabled,
+          secondary,
           onConfirm,
         }}
       />
@@ -84,6 +93,8 @@ function FrameBody({
   bottom,
   error,
   confirmLabel,
+  confirmDisabled,
+  secondary,
   onConfirm,
 }: {
   view: "edit" | "due";
@@ -97,6 +108,8 @@ function FrameBody({
   bottom?: ReactNode;
   error: string | null;
   confirmLabel: string;
+  confirmDisabled?: boolean;
+  secondary?: { label: string; icon?: ReactNode; onClick: () => void };
   onConfirm: () => boolean | void;
 }) {
   const close = useSheetClose();
@@ -113,9 +126,9 @@ function FrameBody({
   };
 
   const headerClass =
-    "sheet-view flex shrink-0 items-center justify-between px-5 pb-1 pt-3";
+    "sheet-view flex shrink-0 items-center justify-between px-5 pt-3";
   const footerClass =
-    "sheet-view flex shrink-0 items-center gap-2 border-t border-line px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3";
+    "sheet-view flex shrink-0 items-center gap-2 px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-2";
 
   if (view === "due") {
     return (
@@ -154,21 +167,21 @@ function FrameBody({
           </div>
         </SheetBody>
         <div key="f-due" className={footerClass}>
-          <button
-            type="button"
-            aria-label="완료 기한 초기화"
-            title="완료 기한 초기화"
+          <Button
+            variant="tertiary"
+            size="large"
+            iconLeft={<ResetIcon />}
             disabled={date === null && time === null}
             onClick={() => {
               setDate(null);
               setTime(null);
             }}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-line text-ink disabled:cursor-not-allowed disabled:opacity-35"
+            className="w-[113px] shrink-0 px-5!"
           >
-            <ResetIcon />
-          </button>
-          <PrimaryButton
-            type="button"
+            초기화
+          </Button>
+          <Button
+            size="large"
             onClick={() => {
               onCond({
                 ...cond,
@@ -178,10 +191,10 @@ function FrameBody({
               });
               setView("edit");
             }}
-            className="min-h-12 flex-1"
+            className="flex-1"
           >
             적용하기
-          </PrimaryButton>
+          </Button>
         </div>
       </>
     );
@@ -198,15 +211,17 @@ function FrameBody({
       <SheetBody>
         <div
           key="b-edit"
-          className="sheet-view flex flex-col gap-4 px-5 pb-4 pt-2"
+          className="sheet-view flex flex-col gap-4 p-5"
         >
           {top}
-          <ConditionFields
-            value={cond}
-            onChange={onCond}
-            today={today}
-            onOpenDue={openDue}
-          />
+          <div className="flex flex-col gap-6">
+            <ConditionFields
+              value={cond}
+              onChange={onCond}
+              today={today}
+              onOpenDue={openDue}
+            />
+          </div>
           {bottom}
           {error && (
             <p role="alert" className="text-caption-sm text-danger-ink">
@@ -216,59 +231,20 @@ function FrameBody({
         </div>
       </SheetBody>
       <div key="f-edit" className={footerClass}>
-        <GhostButton type="button" onClick={close} className="min-h-12 flex-1">
-          취소
-        </GhostButton>
-        <PrimaryButton
-          type="button"
+        <Button variant="tertiary" size="large" iconLeft={secondary?.icon} onClick={secondary ? secondary.onClick : close} className="w-[113px] shrink-0 px-5!">
+          {secondary ? secondary.label : "취소"}
+        </Button>
+        <Button
+          size="large"
+          disabled={confirmDisabled}
           onClick={() => {
             if (onConfirm() !== false) close();
           }}
-          className="min-h-12 flex-1"
+          className="flex-1"
         >
           {confirmLabel}
-        </PrimaryButton>
+        </Button>
       </div>
     </>
-  );
-}
-
-/**
- * 신규 할 일의 조건 설정. 적용하기는 조건값만 부모(홈의 신규 입력 상태)에 전달하고 할 일은 등록하지 않는다.
- */
-export default function ConditionSheet({
-  value,
-  today,
-  onApply,
-  onClose,
-}: {
-  value: ConditionValue;
-  today: string;
-  onApply: (next: ConditionValue) => void;
-  onClose: () => void;
-}) {
-  const [draft, setDraft] = useState<ConditionValue>(value);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <ConditionSheetFrame
-      title="조건 설정"
-      titleId="condition-sheet-title"
-      cond={draft}
-      onCond={(next) => {
-        setDraft(next);
-        setError(null);
-      }}
-      today={today}
-      error={error}
-      confirmLabel="적용하기"
-      onConfirm={() => {
-        if (draft.dueMode === "custom" && !draft.dueDate) {
-          setError("완료 날짜를 선택해 주세요");
-          return false;
-        }
-        onApply(draft);
-      }}
-      onClose={onClose}
-    />
   );
 }

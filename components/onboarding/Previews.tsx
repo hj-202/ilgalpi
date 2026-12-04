@@ -1,154 +1,161 @@
-import { EFFORT_LABEL, IMPORTANCE_LABEL } from "@/lib/constants";
-import { RankCircle, TypeBadge } from "../RecommendSection";
-import { CheckCircle } from "../TaskItem";
-import { Chip, MoreIcon, ProgressBar, ProgressCount, Stamp } from "../ui";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { IMPORTANCE_LABEL } from "@/lib/constants";
+import type { Effort, Importance, Task } from "@/lib/types";
+import { DayMark, DayNumber } from "../Calendar";
+import { Metric } from "../MyPage";
+import ProgressCard from "../ProgressCard";
+import { RankCircle, SummaryNote, TypeBadge } from "../RecommendSection";
+import { CheckCircle, ConditionChips } from "../TaskItem";
+import { inputClass, MoreIcon, OptionChip } from "../ui";
 
 /*
- * 온보딩 1~4의 시각화 영역. 실제 홈·추천 결과·내 기록 화면의 컴포넌트와 스타일을 그대로 쓰는 정적 미리보기다.
+ * 온보딩 1~4의 시각화 영역. 실제 서비스의 컴포넌트와 토큰을 그대로 쓰고, 노출 개수와 배치만 줄인 미리보기다.
+ * 단계마다 테두리 없는 흰 컨테이너 하나에 담고, 아래쪽은 마스크로 지워 온보딩 배경에 스며들게 한다.
  * - 아래 샘플 데이터는 이 파일 안에서만 쓰며 스토어·localStorage·Supabase·Gemini와 연결되지 않는다.
- * - 버튼·입력창은 상호작용이 없는 div/span으로만 그린다(aria-hidden + pointer-events-none).
+ * - 전체가 inert라 포커스·클릭·읽기 대상이 되지 않는다.
  */
 
-const card = "w-full rounded-[20px] border border-line bg-white p-4 text-left shadow-[0_10px_30px_rgba(24,24,27,0.06)]";
+/** 설계 크기. 네 단계가 같은 배율을 써서 컨테이너 너비가 단계마다 달라지지 않는다 */
+const WIDTH = 345;
+const HEIGHT = 420;
 
-function Frame({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+/**
+ * 컨테이너를 영역 아래쪽에 맞춰 놓는다(설명 문구와의 간격이 단계마다 같다).
+ * fade는 아래에서부터 서서히 사라지는 높이. 흰색을 덮지 않고 컨테이너 자체를 투명하게 해 배경 그라데이션이 비친다.
+ */
+function Frame({ children, fade, className = "" }: { children: React.ReactNode; fade: number; className?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => {
+      if (el.clientHeight) setScale(Math.min(1, el.clientHeight / HEIGHT, el.clientWidth / WIDTH));
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const mask = `linear-gradient(to bottom, black calc(100% - ${fade}px), transparent)`;
   return (
-    <div aria-hidden className={`pointer-events-none w-full max-w-[345px] select-none ${className}`}>
-      <div className={card}>{children}</div>
-    </div>
-  );
-}
-
-function SampleTask({ title, chips, done = false }: { title: string; chips: string[]; done?: boolean }) {
-  return (
-    <div className="flex items-start gap-[9px] py-[15px] first:pt-0 last:pb-0">
-      <CheckCircle checked={done} />
-      <div className="min-w-0 flex-1">
-        <p className={`text-body-lg font-semibold ${done ? "text-faint line-through" : "text-ink"}`}>{title}</p>
-        <div className="mt-2 flex flex-wrap gap-[5px]">
-          {chips.map((c) => (
-            <Chip key={c}>{c}</Chip>
-          ))}
+    <div ref={box} aria-hidden inert className="relative h-full w-full select-none">
+      {/* 그림자가 잘려 사각형 자국이 남지 않도록, 넘침을 자르는 영역은 좌우·위로 넉넉히 잡는다 */}
+      <div className="absolute -inset-x-6 -top-6 bottom-0 overflow-hidden">
+        <div
+          style={{ width: WIDTH, transform: `translateX(-50%) scale(${scale})` }}
+          className="absolute bottom-0 left-1/2 origin-bottom drop-shadow-[0_6px_20px_rgb(10_57_72/0.06)]"
+        >
+          <div data-preview style={{ maskImage: mask, WebkitMaskImage: mask }} className={`flex flex-col rounded-3xl bg-white p-5 text-left ${className}`}>
+            {children}
+          </div>
         </div>
       </div>
-      {/* 홈의 더보기 버튼과 같은 영역(44px, 음수 여백)에 아이콘을 가운데 배치 */}
-      <span className="-m-2 grid h-11 w-11 shrink-0 place-items-center text-faint">
-        <MoreIcon />
-      </span>
     </div>
   );
 }
 
-/** 1. 홈의 할 일 입력(입력창 → [조건 설정][추가하기] 가로 버튼) + 할 일 목록(마지막 구분선 없음). 간격은 홈과 같은 비율(12 / 24 / 8 / 15) */
+const SAMPLE_DAY = "2026-01-22";
+
+function sample(id: string, title: string, importance: Importance, effort: Effort | null, dueDate: string | null = null): Task {
+  const at = `${SAMPLE_DAY}T00:00:00.000Z`;
+  return { id, projectId: null, title, plannedDate: SAMPLE_DAY, dueDate, dueTime: null, importance, effort, legacyMinutes: null, isCompleted: false, completedAt: null, createdAt: at, updatedAt: at };
+}
+
+const TASKS = [
+  sample("a", "고객사 제안서 수정 및 전달", "high", "medium", SAMPLE_DAY),
+  sample("b", "회의 자료 준비하기", "high", "short"),
+];
+
+/** 1. 할 일을 적고 필요한 조건만 고르면 바로 목록에 쌓인다 */
 export function TasksPreview() {
-  // 화면 높이가 낮으면 미리보기 영역(42dvh)이 줄어 카드가 아래 문구와 겹치므로, 카드 전체를 비율 그대로 줄인다
+  const [first, second] = TASKS;
   return (
-    <Frame className="[@media(max-height:760px)]:[zoom:0.8]">
-      <div className="flex flex-col gap-3">
-        <div className="flex min-w-0 items-center rounded-xl border border-border bg-white px-3 py-3 text-body-lg text-subtle">
-          예: 회의 자료 준비하기
-        </div>
-        <div className="flex gap-2">
-          <div className="grid h-11 w-[100px] shrink-0 place-items-center rounded-xl bg-chip text-body-md font-semibold text-secondary">조건 설정</div>
-          <div className="grid h-11 min-w-0 flex-1 place-items-center rounded-xl bg-primary text-body-md font-bold text-white">추가하기</div>
-        </div>
+    <Frame fade={104} className="pb-3">
+      <p className="text-head-sm font-bold">할 일 추가</p>
+      <div className={`${inputClass} mt-3 flex items-center`}>{first.title}</div>
+      <span className="mb-2 mt-3 text-body-md font-medium">중요도</span>
+      <div className="flex gap-[6px]">
+        {(["low", "medium", "high"] as const).map((v) => (
+          <OptionChip key={v} selected={v === first.importance} onClick={() => {}}>
+            {IMPORTANCE_LABEL[v]}
+          </OptionChip>
+        ))}
       </div>
-      <div className="mt-6 divide-y divide-line pb-1.5">
-        <SampleTask title="고객사 제안서 수정 및 전달" chips={[IMPORTANCE_LABEL.high, EFFORT_LABEL.long, "오늘 18:00"]} />
-        <SampleTask title="회의록 정리 및 공유" chips={[IMPORTANCE_LABEL.medium, EFFORT_LABEL.short]} />
-      </div>
+      <p className="mt-4 border-t border-line pt-4 text-head-sm font-bold">오늘의 할 일</p>
+      <ul className="divide-y divide-line">
+        {[first, second].map((t) => (
+          <li key={t.id} className="flex items-start gap-3 py-3">
+            <CheckCircle checked={false} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-body-lg font-medium">{t.title}</p>
+              <ConditionChips task={t} today={SAMPLE_DAY} nowTime="09:00" />
+            </div>
+            <span className="text-faint">
+              <MoreIcon />
+            </span>
+          </li>
+        ))}
+      </ul>
     </Frame>
   );
 }
 
-/** 2. 추천 결과의 우선순위 카드 */
+/** 2. 우선순위 추천 결과: 순위 · 조건 · 이유 + AI 요약 */
 export function RankingPreview() {
-  const items = [
-    {
-      n: 1,
-      title: "고객사 제안서 수정 및 전달",
-      chips: [IMPORTANCE_LABEL.high, EFFORT_LABEL.long, "오늘 18:00"],
-      reason: "오늘 마감이고 중요도가 높아, 작업 시간이 긴 만큼 먼저 시작하는 게 좋아요.",
-    },
-    {
-      n: 2,
-      title: "팀 주간 보고서 작성",
-      chips: [IMPORTANCE_LABEL.medium, EFFORT_LABEL.medium], // 기한을 정하지 않았으므로 기한 칩은 없다
-      reason: "중요도가 상대적으로 낮아, 우선 작업을 마친 뒤 차분히 진행해도 좋아요.",
-    },
-  ];
+  const reasons = ["오늘 마감이고 중요도가 높아 가장 먼저 처리하는 것이 좋아요.", "중요도가 높아 미리 준비해 두면 부담을 줄일 수 있어요."];
   return (
-    <Frame>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="text-head-sm font-bold">오늘의 우선순위</span>
+    <Frame fade={56} className="pb-8">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-head-sm font-bold">오늘의 우선순위</p>
         <TypeBadge type="ai" />
       </div>
-      <div className="rounded-[14px] border border-rec-line bg-rec-bg px-3 pb-1 pt-0.5">
-        {items.map((it) => (
-          <div key={it.n} className="flex items-start gap-2.5 border-b border-primary-line py-2.5 last:border-b-0">
-            <RankCircle n={it.n} done={false} />
+      <ol className="mb-1 divide-y divide-line">
+        {TASKS.map((t, i) => (
+          <li key={t.id} className="flex items-start gap-2 py-4">
+            <RankCircle n={i + 1} done={false} />
             <div className="min-w-0 flex-1">
-              <p className="text-body-lg font-bold">{it.title}</p>
-              <div className="mt-1.5 flex flex-wrap gap-[5px]">
-                {it.chips.map((c) => (
-                  <Chip key={c} tone="outline">
-                    {c}
-                  </Chip>
-                ))}
-              </div>
-              <p className="mt-1 flex items-start gap-1.5 text-body-md text-secondary">
-                <span className="text-body-lg text-primary">✧</span>
-                <span>{it.reason}</span>
-              </p>
+              <p className="text-body-lg font-semibold">{t.title}</p>
+              <ConditionChips task={t} today={SAMPLE_DAY} nowTime="09:00" tone="strong" />
+              <p className="mt-2 text-caption-md text-subtle">{reasons[i]}</p>
             </div>
-          </div>
+            <CheckCircle checked={false} />
+          </li>
         ))}
-      </div>
+      </ol>
+      <SummaryNote lines={["고객사 제안서 수정 및 전달 작업의 마감이 오늘입니다."]} />
     </Frame>
   );
 }
 
-const WEEK = ["월", "화", "수", "목", "금", "토", "일"];
+const SUN_WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
-/** 3. 날짜별 실행 기록(캘린더 주간 줄 + 진행 현황) */
+/** 3. 날짜별 원형 달성률 + 선택한 날(오늘, 22일)의 진행 카드. 캘린더와 카드의 수치가 같다 */
 export function RecordPreview() {
-  // 날짜별 완료 현황. null = 할 일 없음, [done, total]
-  const days: ([number, number] | null)[] = [[3, 3], [2, 4], [3, 3], [1, 2], [4, 4], null, null];
+  const selected = 4;
+  const days: Array<[done: number, total: number]> = [[1, 3], [3, 3], [2, 3], [4, 4], [3, 4], [0, 0], [0, 0]];
+  const [done, total] = days[selected];
   return (
-    <Frame>
-      <div className="grid grid-cols-7 text-center">
-        {days.map((d, i) => (
-          <div key={WEEK[i]} className="flex flex-col items-center gap-1.5">
-            <span className="text-caption-sm text-subtle">{WEEK[i]}</span>
-            <span className={`grid h-7 w-7 place-items-center rounded-full text-body-md ${i === 4 ? "bg-primary font-semibold text-white" : "font-medium text-ink"}`}>{21 + i}</span>
-            <span className="grid h-[18px] place-items-center">
-              {d && d[0] === d[1] ? <Stamp size={16} label={null} /> : d ? <span className="text-caption-sm text-subtle">{d[0]}/{d[1]}</span> : null}
+    <Frame fade={56} className="gap-4 pb-12">
+      <div className="grid grid-cols-7 justify-items-center gap-y-2">
+        {SUN_WEEK.map((w) => (
+          <span key={w} className="text-caption-sm text-subtle">
+            {w}
+          </span>
+        ))}
+        {days.map(([d, t], i) => (
+          <span key={i} className="flex flex-col items-center gap-1">
+            {/* 미리보기에서만 심볼을 약 12% 줄인다. 자리(36px)는 그대로라 요일·날짜 정렬은 변하지 않는다 */}
+            <span data-mark className="flex size-9 items-center justify-center *:scale-[0.875]">
+              <DayMark stat={{ done: d, total: t }} />
             </span>
-          </div>
+            <DayNumber day={18 + i} selected={i === selected} today={i === selected} />
+          </span>
         ))}
       </div>
-      <div className="mt-3 border-t border-line pt-3">
-        <div className="flex items-center justify-between">
-          <span className="text-head-sm font-bold">진행 현황</span>
-          <span className="text-caption-md text-subtle">
-            <ProgressCount done={4} total={4} />
-          </span>
-        </div>
-        <div className="mt-2.5">
-          <ProgressBar done={4} total={4} />
-        </div>
-        <p className="mt-2.5 text-body-md font-semibold text-primary-ink">오늘 할 일을 모두 마쳤어요. 수고했어요!</p>
-      </div>
+      <ProgressCard done={done} total={total} when="today" />
     </Frame>
-  );
-}
-
-function Metric({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="text-center">
-      <strong className="block text-head-md font-bold">{value}</strong>
-      <span className="mt-0.5 block text-caption-sm text-subtle">{label}</span>
-    </div>
   );
 }
 
@@ -156,24 +163,26 @@ function Metric({ value, label }: { value: string; label: string }) {
 export function StatsPreview() {
   const bars = [60, 100, 75, 50, 100, 80, 0];
   return (
-    <Frame>
+    <Frame fade={56} className="pb-12">
       <div className="grid grid-cols-3 gap-2">
         <Metric value="78%" label="평균 완료율" />
         <Metric value="18개" label="완료한 일" />
         <Metric value="3일" label="모두 완료한 날" />
       </div>
-      <div className="mt-6 flex h-[84px] items-end gap-2.5 border-b border-line">
+      <p className="mt-5 border-t border-line pt-5 text-head-sm font-bold">얼마나 해냈을까?</p>
+      <div className="mt-8 flex h-[110px] items-end gap-2.5 border-b border-line px-1">
         {bars.map((pct, i) => (
-          <span key={WEEK[i]} className="flex h-full min-w-0 flex-1 items-end justify-center">
+          <span key={SUN_WEEK[i]} className="flex h-full min-w-0 flex-1 items-end justify-center">
             <span
-              className={`block w-full max-w-[32px] ${pct === 0 ? "bg-line" : i === 4 ? "rounded-t-[8px] bg-primary" : "rounded-t-[8px] bg-bar"}`}
+              data-bar={i === 4 ? "selected" : undefined}
+              className={`block w-full max-w-[32px] ${pct === 0 ? "bg-line" : i === 4 ? "rounded-t-[10px] bg-linear-to-b from-progress-from to-progress-to" : "rounded-t-[10px] bg-bar"}`}
               style={{ height: pct === 0 ? "2px" : `${pct}%` }}
             />
           </span>
         ))}
       </div>
-      <div className="mt-[7px] flex gap-2.5">
-        {WEEK.map((w, i) => (
+      <div className="mt-[7px] flex gap-2.5 px-1">
+        {SUN_WEEK.map((w, i) => (
           <span key={w} className={`flex-1 text-center text-caption-sm ${i === 4 ? "font-bold text-primary-ink" : "text-subtle"}`}>
             {w}
           </span>

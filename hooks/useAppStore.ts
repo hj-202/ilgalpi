@@ -113,18 +113,23 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-function update(updater: (app: AppState) => AppState) {
+/**
+ * requireSave: 비회원 저장이 실패하면 화면에도 반영하지 않고 false를 돌려준다(처음부터 저장이 불가능한 환경은 기존처럼 메모리에 유지).
+ * 계정 데이터는 기존처럼 먼저 반영하고, 서버 저장 실패는 배너의 `다시 시도`로 복구한다.
+ */
+function update(updater: (app: AppState) => AppState, { requireSave = false } = {}): boolean {
   const cur = ensureLoaded();
   if (cur.auth.status === "account" && cur.accountApp && cur.auth.user) {
     const next = updater(cur.accountApp);
     for (const op of diffState(cur.auth.user.id, cur.accountApp, next)) pending.set(op.key, op);
     commit({ accountApp: next, sync: { state: pending.size ? "saving" : cur.sync.state, pending: pending.size } });
     void flush();
-    return;
+    return true;
   }
   const guestApp = updater(cur.guestApp);
-  saveState(guestApp);
+  if (!saveState(guestApp) && requireSave && cur.notice !== "unavailable") return false;
   commit({ guestApp });
+  return true;
 }
 
 /** 서버에서 읽은 데이터 기준. 저장 대기 중인 로컬 변경은 서버 값 위에 다시 얹는다 */
@@ -460,8 +465,8 @@ export interface NewTaskInput {
   dueTime?: string | null;
 }
 
-/** 기본 조건: 중요도 보통 / 시간 미정 / 마감 없음 */
-export function addTask(input: NewTaskInput) {
+/** 기본 조건: 중요도 보통 / 시간 미정 / 마감 없음. 이 기기에 저장하지 못하면 추가하지 않고 false */
+export function addTask(input: NewTaskInput): boolean {
   const ts = now();
   const task: Task = {
     id: newId(),
@@ -478,8 +483,9 @@ export function addTask(input: NewTaskInput) {
     createdAt: ts,
     updatedAt: ts,
   };
-  update((app) => ({ ...app, tasks: [...app.tasks, task] }));
+  if (!update((app) => ({ ...app, tasks: [...app.tasks, task] }), { requireSave: true })) return false;
   track("Task Created");
+  return true;
 }
 
 export type TaskPatch = Partial<
@@ -545,12 +551,14 @@ export function carryOverTasks(ids: string[], targetDate: string) {
 
 // ---------- 설정·추천 ----------
 
-/** 날짜별 '이날 작업 가능한 시간'(분) */
-export function setDailyAvailableMinutes(date: string, minutes: number) {
-  update((app) => ({
-    ...app,
-    dailyAvailableMinutes: { ...app.dailyAvailableMinutes, [date]: minutes },
-  }));
+/** 날짜별 '이날 작업 가능한 시간'(분). null이면 그 날짜의 선택을 해제한다 */
+export function setDailyAvailableMinutes(date: string, minutes: number | null) {
+  update((app) => {
+    const daily = { ...app.dailyAvailableMinutes };
+    if (minutes === null) delete daily[date];
+    else daily[date] = minutes;
+    return { ...app, dailyAvailableMinutes: daily };
+  });
 }
 
 /** 계획 날짜별 추천 결과 저장 */

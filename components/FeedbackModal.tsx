@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { track } from "@/lib/analytics";
 import { FEEDBACK_MAX } from "@/lib/constants";
-import { GhostButton, Modal, PrimaryButton, showToast } from "./ui";
+import { Modal, showToast } from "./ui";
+import Button from "./Button";
 
 /** 의견 보내기: 자유 의견만. 서버 API가 DB 저장을 확인한 경우에만 성공으로 표시한다. */
 export default function FeedbackModal({ onClose }: { onClose: () => void }) {
@@ -58,7 +59,7 @@ export default function FeedbackModal({ onClose }: { onClose: () => void }) {
           maxLength={FEEDBACK_MAX}
           placeholder="의견을 입력해 주세요"
           aria-label="의견"
-          className="mt-3 h-[115px] w-full resize-y rounded-[11px] border border-border p-[11px] text-body-lg"
+          className="mt-3 h-[115px] w-full resize-y rounded-lg border border-border bg-white p-4 text-body-lg placeholder:text-faint"
         />
         <input tabIndex={-1} autoComplete="off" aria-hidden value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
         <div className="mt-1 flex items-center justify-between gap-2 text-caption-sm text-subtle">
@@ -70,12 +71,12 @@ export default function FeedbackModal({ onClose }: { onClose: () => void }) {
           </span>
         </div>
         <div className="mt-4 flex gap-[9px]">
-          <GhostButton type="button" onClick={onClose} disabled={sending} className="min-h-[44px] flex-1 py-2.5">
-            닫기
-          </GhostButton>
-          <PrimaryButton type="submit" disabled={!trimmed || sending} aria-busy={sending} className="min-h-[44px] flex-1 py-2.5">
-            {sending ? "보내는 중…" : "의견 보내기"}
-          </PrimaryButton>
+          <Button variant="tertiary" onClick={onClose} disabled={sending} className="flex-1">
+            취소
+          </Button>
+          <Button type="submit" disabled={!trimmed || sending} aria-busy={sending} className="flex-1">
+            {sending ? "보내는 중…" : "보내기"}
+          </Button>
         </div>
       </form>
     </Modal>

@@ -61,3 +61,33 @@ describe("addTask 조건 옵션", () => {
     expect(saved()).toHaveLength(0);
   });
 });
+
+describe("addTask 저장 실패", () => {
+  beforeEach(() => vi.unstubAllGlobals());
+
+  it("저장에 실패하면 추가하지 않고 false, 다시 저장되면 한 번만 추가된다", async () => {
+    const s = await load();
+    expect(s.addTask({ title: "ok", plannedDate: "2026-11-11" })).toBe(true);
+    const setItem = window.localStorage.setItem;
+    window.localStorage.setItem = () => {
+      throw new Error("quota");
+    };
+    expect(s.addTask({ title: "fail", plannedDate: "2026-11-11" })).toBe(false);
+    window.localStorage.setItem = setItem;
+    expect(s.addTask({ title: "again", plannedDate: "2026-11-11" })).toBe(true);
+    expect(saved().map((t) => t.title)).toEqual(["ok", "again"]);
+  });
+});
+
+describe("작업 가능 시간 선택 해제", () => {
+  beforeEach(() => vi.unstubAllGlobals());
+
+  it("null이면 해당 날짜의 값만 지운다", async () => {
+    const s = await load();
+    const daily = () => JSON.parse(window.localStorage.getItem("ilgalpi:v3")!).dailyAvailableMinutes;
+    s.setDailyAvailableMinutes("2026-11-11", 270);
+    s.setDailyAvailableMinutes("2026-11-12", 60);
+    s.setDailyAvailableMinutes("2026-11-11", null);
+    expect(daily()).toEqual({ "2026-11-12": 60 });
+  });
+});

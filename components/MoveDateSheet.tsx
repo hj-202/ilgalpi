@@ -9,7 +9,8 @@ import {
   WEEKDAY_SHORT_SUN_FIRST,
 } from "@/lib/date";
 import BottomSheet, { SheetBody, useSheetClose } from "./BottomSheet";
-import { ChevronIcon, HeaderCloseButton, GhostButton, PrimaryButton } from "./ui";
+import { ChevronIcon, HeaderCloseButton } from "./ui";
+import Button from "./Button";
 
 /**
  * 할 일 한 개를 다른 작업 날짜로 옮기는 바텀시트. 완료 기한(DueSheet)과 별개로 '할 일이 표시되는 날짜'만 고른다.
@@ -46,7 +47,7 @@ function MoveBody({
               type="button"
               onClick={() => setMonth(addMonths(month, -1))}
               aria-label="이전 달"
-              className="grid h-10 w-10 place-items-center rounded-full text-subtle hover:bg-chip"
+              className="grid h-11 w-11 place-items-center rounded-full text-subtle active:bg-chip"
             >
               <ChevronIcon dir="left" size={20} />
             </button>
@@ -55,7 +56,7 @@ function MoveBody({
               type="button"
               onClick={() => setMonth(addMonths(month, 1))}
               aria-label="다음 달"
-              className="grid h-10 w-10 place-items-center rounded-full text-subtle hover:bg-chip"
+              className="grid h-11 w-11 place-items-center rounded-full text-subtle active:bg-chip"
             >
               <ChevronIcon dir="right" size={20} />
             </button>
@@ -85,14 +86,14 @@ function MoveBody({
                     aria-label={`${formatMonthDay(d)}${isCurrent ? " (현재 날짜)" : ""}`}
                     aria-current={d === today ? "date" : undefined}
                     onClick={() => setTarget(isCurrent ? null : d)}
-                    className={`mx-auto grid h-10 w-10 place-items-center rounded-full text-body-lg ${
+                    className={`mx-auto grid h-11 w-11 place-items-center rounded-full text-body-lg ${
                       picked
                         ? "bg-primary font-bold text-white"
                         : isCurrent
                           ? "bg-chip font-bold text-ink"
                           : d === today
                             ? "font-bold text-primary-ink ring-1 ring-primary/50"
-                            : "text-ink hover:bg-chip"
+                            : "text-ink active:bg-chip"
                     }`}
                   >
                     {Number(d.slice(8))}
@@ -123,21 +124,21 @@ function MoveBody({
       </SheetBody>
 
       <div className="flex shrink-0 items-center gap-2 border-t border-line px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
-        <GhostButton type="button" onClick={close} className="min-h-12 flex-1">
+        <Button variant="tertiary" size="large" onClick={close} className="flex-1">
           취소
-        </GhostButton>
-        <PrimaryButton
-          type="button"
+        </Button>
+        <Button
+          size="large"
           disabled={!target}
           onClick={() => {
             if (!target || target === current) return;
             onMove(target);
             close();
           }}
-          className="min-h-12 flex-1"
+          className="flex-1"
         >
           이동하기
-        </PrimaryButton>
+        </Button>
       </div>
     </>
   );

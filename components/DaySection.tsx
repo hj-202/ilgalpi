@@ -5,22 +5,28 @@ import { carryOverTasks } from "@/hooks/useAppStore";
 import { track } from "@/lib/analytics";
 import { addDays, formatMonthDay } from "@/lib/date";
 import type { Project, Task } from "@/lib/types";
-import QuickAdd from "./QuickAdd";
+import Button from "./Button";
+import { PlusIcon } from "./icons";
 import TaskItem from "./TaskItem";
-import { ChevronIcon, EmptyState, ProgressBar, ProgressCount } from "./ui";
+import { EmptyState } from "./ui";
 
 /** 목록 상단의 '할 일 옮기기' 진입점 노출 여부. 다중 선택·일괄 이동 로직은 보존하고 진입점만 숨긴다. */
 const SHOW_BULK_MOVE_ENTRY = false;
 
-export function focusQuickAdd() {
-  requestAnimationFrame(() => {
-    const el = document.getElementById("quick-add-input");
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
-    el?.focus();
-  });
+let addRequested = false;
+
+/** 다른 화면에서 홈으로 이동하며 할 일 추가 시트를 열어 달라고 남기는 요청 */
+export function requestAddSheet() {
+  addRequested = true;
 }
 
-/** 선택 날짜의 실행 기록(완료 n/m·진행 바) + 할 일 입력 + 구분선 목록 */
+export function consumeAddRequest(): boolean {
+  const requested = addRequested;
+  addRequested = false;
+  return requested;
+}
+
+/** 선택 날짜의 할 일 제목 + `추가하기` + 구분선 목록 */
 export default function DaySection({
   tasks,
   projects,
@@ -28,8 +34,7 @@ export default function DaySection({
   selected,
   today,
   nowTime,
-  hasRecommendation,
-  onShowRecommendation,
+  onAdd,
 }: {
   tasks: Task[];
   projects: Project[];
@@ -37,8 +42,7 @@ export default function DaySection({
   selected: string;
   today: string;
   nowTime: string;
-  hasRecommendation: boolean;
-  onShowRecommendation: () => void;
+  onAdd: () => void;
 }) {
   const [carrying, setCarrying] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -50,7 +54,6 @@ export default function DaySection({
     setPicked(new Set());
   }
   const dayTasks = tasks.filter((t) => t.plannedDate === selected);
-  const done = dayTasks.filter((t) => t.isCompleted).length;
   const total = dayTasks.length;
   const incompleteIds = dayTasks.filter((t) => !t.isCompleted).map((t) => t.id);
   const nextDay = addDays(selected, 1);
@@ -64,52 +67,18 @@ export default function DaySection({
     setPicked(new Set());
     setCarrying(false);
   };
-  const title = "진행 현황";
+  const title = selected === today ? "오늘의 할 일" : `${formatMonthDay(selected)}의 할 일`;
 
   return (
     <>
-      <section aria-labelledby="day-title" className="mx-0.5 mb-[15px] mt-[19px]">
-        <div className="flex items-center justify-between gap-2">
+      <section aria-labelledby="day-title">
+        <div className="flex min-h-8 items-center justify-between gap-2">
           <h2 id="day-title" className="text-head-sm font-bold">
             {title}
           </h2>
-          <span className="text-caption-md text-subtle">
-            {total > 0 ? (
-              <ProgressCount done={done} total={total} />
-            ) : (
-              "아직 할 일이 없어요"
-            )}
-          </span>
-        </div>
-        <div className="mt-2.5">
-          <ProgressBar done={done} total={total} />
-        </div>
-        {total > 0 && done === total && (
-          <p className="mt-2.5 text-body-md font-semibold text-primary-ink">
-            {selected === today ? "오늘 할 일을 모두 마쳤어요. 수고했어요!" : "이 날의 할 일을 모두 마쳤어요."}
-          </p>
-        )}
-      </section>
-
-      <section aria-label="할 일 목록" className="mt-[23px]">
-        <div className="flex min-h-[28px] items-center justify-between">
-          <span className="text-head-sm font-bold">오늘의 할 일</span>
-          <span className="flex items-center gap-2 text-caption-md text-subtle">
-            {hasRecommendation && (
-              <button
-                type="button"
-                onClick={onShowRecommendation}
-                className="inline-flex min-h-[36px] items-center gap-0.5 rounded-full border border-primary-border bg-white px-3 text-caption-sm text-primary-ink hover:bg-primary-soft"
-              >
-                추천 결과 보기
-                <ChevronIcon dir="right" size={14} />
-              </button>
-            )}
-          </span>
-        </div>
-
-        <div className="mb-1.5 mt-3">
-          <QuickAdd plannedDate={selected} today={today} />
+          <Button variant="secondary" size="xsmall" iconLeft={<PlusIcon />} onClick={onAdd} aria-haspopup="dialog" aria-label="할 일 추가하기">
+            추가하기
+          </Button>
         </div>
 
         {(SHOW_BULK_MOVE_ENTRY || carrying) && incompleteIds.length > 0 && (
@@ -162,7 +131,7 @@ export default function DaySection({
         )}
 
         {total > 0 ? (
-          <ul className="mt-1 divide-y divide-line border-b border-line">
+          <ul className="divide-y divide-line">
             {dayTasks.map((t) => (
               <TaskItem
                 key={t.id}
@@ -188,7 +157,7 @@ export default function DaySection({
           </ul>
         ) : (
           <EmptyState
-            className="mt-3"
+            className="mt-4"
             icon="task"
             title={allEmpty || selected === today ? "아직 등록한 할 일이 없어요" : "이 날짜에 계획된 할 일이 없어요"}
             description={selected === today ? "오늘 해야 할 일을 하나씩 적어보세요." : `${formatMonthDay(selected)}에 해야 할 일을 적어보세요.`}

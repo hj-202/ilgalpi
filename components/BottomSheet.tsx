@@ -84,6 +84,23 @@ export default function BottomSheet({
     };
   }, []);
 
+  // 키보드가 레이아웃을 줄이지 않는 브라우저(iOS)에서도 하단 버튼이 가려지지 않게, 보이는 영역에 맞춘다
+  const [viewport, setViewport] = useState<{ bottom: number; height: number } | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const bottom = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      setViewport(bottom > 80 ? { bottom, height: vv.height } : null);
+    };
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
   useEffect(() => {
     if (focusKey !== undefined) panel.current?.focus({ preventScroll: true });
   }, [focusKey]);
@@ -94,6 +111,7 @@ export default function BottomSheet({
         data-closing={closing}
         className="sheet-dim fixed inset-0 z-40 flex items-end justify-center bg-black/40"
         onClick={close}
+        style={viewport ? { paddingBottom: viewport.bottom } : undefined}
       >
         <div
           ref={panel}
@@ -103,10 +121,11 @@ export default function BottomSheet({
           tabIndex={-1}
           data-closing={closing}
           onClick={(e) => e.stopPropagation()}
+          style={viewport ? { maxHeight: viewport.height - 8 } : undefined}
           className="sheet-panel flex max-h-[min(92dvh,720px)] w-full max-w-[480px] flex-col rounded-t-3xl bg-white shadow-xl outline-none"
         >
           <div
-            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border"
+            className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line"
             aria-hidden
           />
           {children}

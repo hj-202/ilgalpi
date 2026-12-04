@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isPreview } from "../env";
 
 let admin: SupabaseClient | null = null;
 
@@ -6,7 +7,7 @@ let admin: SupabaseClient | null = null;
 export function getAdminSupabase(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
+  if (!url || !key || isPreview) return null; // Preview 배포는 운영 DB에 쓰지 않는다
   admin ??= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   return admin;
 }

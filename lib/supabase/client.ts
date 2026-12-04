@@ -1,11 +1,13 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isPreview } from "../env";
 
 /** NEXT_PUBLIC_ 값은 빌드 시 인라인되므로 정적으로 참조해야 한다 */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export const supabaseConfigured = Boolean(URL_ && KEY);
+/** Preview 배포에서는 운영 DB를 쓰지 않는다(비회원 모드만) */
+export const supabaseConfigured = !isPreview && Boolean(URL_ && KEY);
 
 let client: SupabaseClient | null = null;
 

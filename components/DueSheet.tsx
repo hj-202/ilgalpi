@@ -18,44 +18,6 @@ import { ChevronIcon, CloseIcon } from "./ui";
  * 선택값은 호출하는 쪽의 임시 상태이고, `적용하기`를 눌러야 편집 중인 조건에 반영된다.
  */
 
-export function ResetIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
-      <path d="M3.5 4.5v4.8h4.8" />
-    </svg>
-  );
-}
-
-export function CalendarIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <rect x="3.5" y="5" width="17" height="15" rx="3" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" />
-    </svg>
-  );
-}
-
 /** 오전·오후 / 시 / 분 3컬럼 휠(선택값 중심 3줄만 보이는 컴팩트 높이) */
 function CompactWheels({
   value,
@@ -122,7 +84,7 @@ export function DueTimeField({
   onChange: (time: string | null) => void;
   disabled?: boolean;
   className?: string;
-  /** 행 높이 클래스. 조건 화면에서는 날짜 선택 입력창(42px)과 같게 맞춘다 */
+  /** 행 높이 클래스. 조건 화면에서는 날짜 선택 필드(40px)와 같게 맞춘다 */
   rowHeight?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -162,7 +124,7 @@ export function DueTimeField({
                 onChange(null);
               }}
               aria-label="마감 시간 삭제"
-              className="-mr-2 grid h-11 w-8 place-items-center text-subtle hover:text-ink"
+              className="-mr-2 grid h-11 w-8 place-items-center text-subtle active:text-ink"
             >
               <CloseIcon size={16} />
             </button>
@@ -220,7 +182,7 @@ export function DueCalendar({
           type="button"
           onClick={() => onMonth(addMonths(month, -1))}
           aria-label="이전 달"
-          className="grid h-10 w-10 place-items-center rounded-full text-subtle hover:bg-chip"
+          className="grid h-11 w-11 place-items-center rounded-full text-subtle active:bg-chip"
         >
           <ChevronIcon dir="left" size={20} />
         </button>
@@ -229,7 +191,7 @@ export function DueCalendar({
           type="button"
           onClick={() => onMonth(addMonths(month, 1))}
           aria-label="다음 달"
-          className="grid h-10 w-10 place-items-center rounded-full text-subtle hover:bg-chip"
+          className="grid h-11 w-11 place-items-center rounded-full text-subtle active:bg-chip"
         >
           <ChevronIcon dir="right" size={20} />
         </button>
@@ -258,12 +220,12 @@ export function DueCalendar({
                 aria-label={formatDotDate(d)}
                 aria-current={d === today ? "date" : undefined}
                 onClick={() => onSelect(d)}
-                className={`mx-auto grid h-10 w-10 place-items-center rounded-full text-body-lg ${
+                className={`mx-auto grid h-11 w-11 place-items-center rounded-full text-body-lg ${
                   selected
                     ? "bg-primary font-bold text-white"
                     : d === today
                       ? "font-bold text-primary-ink ring-1 ring-primary/50"
-                      : "text-ink hover:bg-chip"
+                      : "text-ink active:bg-chip"
                 }`}
               >
                 {Number(d.slice(8))}

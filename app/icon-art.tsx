@@ -1,4 +1,4 @@
-/** 5각 별 꼭짓점. 앱 UI의 완료 스탬프(components/ui.tsx `Stamp`)와 같은 비율(안쪽 반지름 = 바깥 × 0.46) */
+/** 5각 별 꼭짓점. 안쪽 반지름 = 바깥 × 0.46 */
 function starPoints(cx: number, cy: number, outer: number): string {
   const inner = outer * 0.46;
   const pts: string[] = [];
@@ -17,7 +17,7 @@ const STAR = starPoints(32, 33.7, 18.9);
 /** 파비콘·앱 아이콘 공통 도형: 브랜드 Teal 배경 + 흰색 단색 별(꼭짓점 라운딩). 폰트 없이 도형으로 그린다. */
 export default function IconArt({ size, radius }: { size: number; radius: number }) {
   return (
-    <div style={{ width: size, height: size, display: "flex", background: "#009DA8", borderRadius: radius }}>
+    <div style={{ width: size, height: size, display: "flex", background: "#1AA3C1", borderRadius: radius }}>
       <svg width={size} height={size} viewBox="0 0 64 64">
         <polygon points={STAR} fill="#fff" stroke="#fff" strokeWidth="3.24" strokeLinejoin="round" />
       </svg>

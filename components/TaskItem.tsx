@@ -8,7 +8,8 @@ import { formatDueChip } from "@/lib/date";
 import type { Project, Task } from "@/lib/types";
 import MoveDateSheet from "./MoveDateSheet";
 import TaskEditSheet from "./TaskEditSheet";
-import { Chip, EditFillIcon, GhostButton, Modal, MoreIcon, MoveArrowFillIcon, PrimaryButton, TrashFillIcon } from "./ui";
+import { Chip, EditFillIcon, Modal, MoreIcon, MoveArrowFillIcon, TrashFillIcon } from "./ui";
+import Button from "./Button";
 
 /** 원형 체크 표시(완료 체크와 '할 일 옮기기' 선택이 같은 모양을 쓴다) */
 export function CheckCircle({ checked, disabled = false }: { checked: boolean; disabled?: boolean }) {
@@ -18,10 +19,10 @@ export function CheckCircle({ checked, disabled = false }: { checked: boolean; d
       ? "border-primary bg-primary"
       : "border-border bg-white";
   return (
-    <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 ${style}`}>
+    <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${style}`}>
       {checked && (
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-          <path d="M2.5 6.2l2.4 2.4 4.6-4.9" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <svg width="13" height="13" viewBox="0 0 12 12" aria-hidden>
+          <path d="M2.5 6.2l2.4 2.4 4.6-4.9" fill="none" stroke="var(--color-white)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
     </span>
@@ -36,7 +37,7 @@ export function CompleteCheck({ task, source = "home" }: { task: Task; source?: 
       aria-checked={task.isCompleted}
       aria-label={`‘${task.title}’ 완료`}
       onClick={() => setTaskCompleted(task.id, !task.isCompleted, source)}
-      className="-m-2 shrink-0 p-2"
+      className="-m-2.5 shrink-0 p-2.5"
     >
       <CheckCircle checked={task.isCompleted} />
     </button>
@@ -53,11 +54,11 @@ export function ConditionChips({
   task: Task;
   today: string;
   nowTime: string;
-  tone?: "default" | "outline";
+  tone?: "default" | "strong";
 }) {
   const due = formatDueChip(task.dueDate, task.dueTime, today, nowTime);
   return (
-    <div className="mt-2 flex flex-wrap gap-[5px]">
+    <div className="mt-2 flex flex-wrap gap-1">
       <Chip tone={tone}>{IMPORTANCE_LABEL[task.importance]}</Chip>
       <Chip tone={tone}>{task.effort ? EFFORT_LABEL[task.effort] : "소요시간 미정"}</Chip>
       {due && <Chip tone={due === "마감 지남" ? "warn" : tone}>{due}</Chip>}
@@ -86,15 +87,15 @@ function TaskMenu({
   const [up, setUp] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
 
-  // 위·아래 가용 공간(하단 고정 탭바 위쪽까지)을 재서 방향을 정한다. 열려 있는 동안 스크롤·화면 크기 변경에도 다시 잰다.
+  // 위·아래 가용 공간(하단 고정 CTA 위쪽까지)을 재서 방향을 정한다. 열려 있는 동안 스크롤·화면 크기 변경에도 다시 잰다.
   const place = useCallback(() => {
     const r = wrap.current?.getBoundingClientRect();
     if (!r) return;
-    const nav = document.querySelector("nav[aria-label='주요 화면']");
+    const nav = document.querySelector("[data-bottom-bar]");
     const bottomLimit = Math.min(window.innerHeight, nav ? nav.getBoundingClientRect().top : window.innerHeight) - 8;
     const below = bottomLimit - r.bottom;
     const above = r.top - 8;
-    if (r.bottom <= 0 || r.top >= bottomLimit) return setOpen(false); // 기준 버튼이 화면 밖(탭바 뒤 포함)으로 나가면 닫는다
+    if (r.bottom <= 0 || r.top >= bottomLimit) return setOpen(false); // 기준 버튼이 화면 밖(하단 CTA 뒤 포함)으로 나가면 닫는다
     setUp(below < MENU_H && above > below);
   }, []);
 
@@ -120,17 +121,17 @@ function TaskMenu({
     if (!open) place();
     setOpen(!open);
   };
-  const item = "flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-body-md hover:bg-surface-muted active:bg-surface-muted";
+  const item = "flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-body-md active:bg-surface-muted";
 
   return (
-    <div ref={wrap} className="relative -m-2">
+    <div ref={wrap} className="relative -m-2.5">
       <button
         type="button"
         onClick={toggle}
         aria-label={`‘${title}’ 더보기`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="grid h-11 w-11 place-items-center text-faint hover:text-ink"
+        className="grid h-11 w-11 place-items-center text-faint active:text-ink"
       >
         <MoreIcon />
       </button>
@@ -155,7 +156,7 @@ function TaskMenu({
             type="button"
             role="menuitem"
             disabled={!canMove}
-            className={`${item} text-ink disabled:cursor-not-allowed disabled:text-disabled disabled:hover:bg-transparent`}
+            className={`${item} text-ink disabled:cursor-not-allowed disabled:text-disabled disabled:active:bg-transparent`}
             onClick={() => {
               setOpen(false);
               onMove();
@@ -209,9 +210,9 @@ export default function TaskItem({
     deleteTask(task.id);
   };
   return (
-    <li className="py-[15px]">
-      <div className="flex items-start gap-[9px]">
-        <div className="pt-0.5">
+    <li className="py-4">
+      <div className="flex items-start gap-3">
+        <div>
           {selectable && task.isCompleted ? (
             // 옮기기 모드: 이미 완료한 작업은 선택할 수 없다(Disabled / Checked)
             <button
@@ -221,7 +222,7 @@ export default function TaskItem({
               aria-disabled
               disabled
               aria-label={`‘${task.title}’ 이미 완료한 작업이라 옮길 수 없어요`}
-              className="-m-2 shrink-0 cursor-not-allowed p-2"
+              className="-m-2.5 shrink-0 cursor-not-allowed p-2.5"
             >
               <CheckCircle checked disabled />
             </button>
@@ -232,7 +233,7 @@ export default function TaskItem({
               aria-checked={selectable.selected}
               onClick={() => selectable.onChange(!selectable.selected)}
               aria-label={`‘${task.title}’ 옮길 작업으로 선택`}
-              className="-m-2 shrink-0 p-2"
+              className="-m-2.5 shrink-0 p-2.5"
             >
               <CheckCircle checked={selectable.selected} />
             </button>
@@ -241,7 +242,7 @@ export default function TaskItem({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className={`text-body-lg font-semibold ${task.isCompleted ? "text-faint line-through" : "text-ink"}`}>
+          <p className="text-body-lg font-medium text-ink">
             {task.title}
           </p>
           <ConditionChips task={task} today={today} nowTime={nowTime} />
@@ -273,12 +274,12 @@ export default function TaskItem({
         <Modal title="할 일을 삭제할까요?" onClose={() => setConfirming(false)}>
           <p className="mt-2 text-caption-md text-subtle">삭제한 할 일은 복구할 수 없어요.</p>
           <div className="mt-5 flex gap-[9px]">
-            <GhostButton type="button" onClick={() => setConfirming(false)} className="min-h-[44px] flex-1 py-2.5">
+            <Button variant="tertiary" onClick={() => setConfirming(false)} className="flex-1">
               취소
-            </GhostButton>
-            <PrimaryButton type="button" onClick={confirmDelete} className="min-h-[44px] flex-1 py-2.5">
+            </Button>
+            <Button onClick={confirmDelete} className="flex-1">
               삭제
-            </PrimaryButton>
+            </Button>
           </div>
         </Modal>
       )}

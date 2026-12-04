@@ -9,8 +9,11 @@ import { supabaseConfigured } from "@/lib/supabase/client";
 import FeedbackModal from "./FeedbackModal";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 import RecordChart from "./RecordChart";
-import { focusQuickAdd } from "./DaySection";
-import { ChevronIcon, EmptyState, emptyCtaOutline } from "./ui";
+import Button from "./Button";
+import GoogleLoginButton from "./GoogleLoginButton";
+import { requestAddSheet } from "./DaySection";
+import { PlusIcon } from "./icons";
+import { ChevronIcon, EmptyState } from "./ui";
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -41,7 +44,7 @@ export function RecordRow({ date, total, done, pct, large, onOpen }: { date: str
   );
 }
 
-function Metric({ value, label }: { value: string; label: string }) {
+export function Metric({ value, label }: { value: string; label: string }) {
   return (
     <div className="text-center">
       <strong className="block text-head-md font-bold">{value}</strong>
@@ -58,7 +61,12 @@ export default function MyPage({
   onOpenDate,
   onOpenHistory,
   onGoHome,
+  menu,
+  onBack,
 }: {
+  menu?: React.ReactNode;
+  /** 제목 왼쪽 뒤로가기: 브라우저 방문 기록과 무관하게 홈으로 */
+  onBack: () => void;
   store: StoreSnapshot;
   onOpenDate: (d: string) => void;
   onOpenHistory: () => void;
@@ -90,9 +98,17 @@ export default function MyPage({
 
   return (
     <div>
-      <header className="mb-2.5">
-        <h1 className="text-head-md font-bold">내 기록</h1>
-        <p className="mt-1 text-caption-md text-subtle">지금까지 해낸 일과 나의 실행 흐름을 확인해요.</p>
+      <header className="mb-2.5 flex items-start justify-between gap-5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={onBack} aria-label="홈으로 돌아가기" className="-my-1.5 -ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-chip">
+              <ChevronIcon dir="left" size={22} />
+            </button>
+            <h1 className="text-head-md font-bold">내 기록</h1>
+          </div>
+          <p className="mt-1 text-caption-md text-subtle">지금까지 해낸 일과 나의 실행 흐름을 확인해요.</p>
+        </div>
+        <div className="pt-1.5">{menu}</div>
       </header>
 
       {recorded ? (
@@ -104,20 +120,22 @@ export default function MyPage({
       ) : (
         <EmptyState
           className="mb-[19px] mt-[17px]"
-          icon="chart"
+          icon="history"
           title="아직 쌓인 기록이 없어요"
-          description="할 일을 완료하면 여기에 실행 기록이 쌓여요."
+          description="할 일을 완료하면 여기에 기록이 쌓여요."
           action={
-            <button
-              type="button"
-              className={emptyCtaOutline}
+            <Button
+              variant="secondary"
+              size="xsmall"
+              iconLeft={<PlusIcon />}
+              aria-haspopup="dialog"
               onClick={() => {
+                requestAddSheet();
                 onGoHome();
-                focusQuickAdd();
               }}
             >
-              할 일 등록하러 가기
-            </button>
+              할 일 추가
+            </Button>
           }
         />
       )}
@@ -134,7 +152,7 @@ export default function MyPage({
                 {auth.user.email && <small className="block truncate text-caption-sm text-subtle">{auth.user.email}</small>}
               </div>
             </div>
-            <button type="button" onClick={() => setConfirmLogout({ unsaved: hasUnsavedChanges() })} className="min-h-[40px] shrink-0 px-2 text-caption-md text-subtle underline underline-offset-2">
+            <button type="button" onClick={() => setConfirmLogout({ unsaved: hasUnsavedChanges() })} className="min-h-[44px] shrink-0 px-2 text-caption-md text-subtle underline underline-offset-2">
               로그아웃
             </button>
           </div>
@@ -147,13 +165,13 @@ export default function MyPage({
               {sync.state === "idle" || sync.state === "saved" ? " · 이 계정에 저장돼요" : ""}
             </span>
             {sync.state === "error" && (
-              <button type="button" onClick={retrySync} className="-my-2 min-h-[40px] px-1 font-bold underline underline-offset-2">
+              <button type="button" onClick={retrySync} className="-my-2 min-h-[44px] px-1 font-bold underline underline-offset-2">
                 다시 시도
               </button>
             )}
           </p>
           {store.guestHasData && (
-            <button type="button" onClick={reopenImport} className="mt-1 min-h-[40px] text-caption-sm text-subtle underline underline-offset-2">
+            <button type="button" onClick={reopenImport} className="mt-1 min-h-[44px] text-caption-sm text-subtle underline underline-offset-2">
               이 기기의 기록 가져오기
             </button>
           )}
@@ -162,14 +180,7 @@ export default function MyPage({
         <section aria-label="로그인 안내" className="mb-[23px] rounded-[17px] border border-primary-line bg-primary-soft px-[15px] py-3.5">
           <strong className="block text-body-lg">지금은 이 기기에만 저장돼요</strong>
           <p className="mt-1 text-body-md text-subtle">로그인하면 다른 기기에도 동기화돼요.</p>
-          <button
-            type="button"
-            onClick={login}
-            disabled={!supabaseConfigured || busy}
-            className="mt-3 min-h-[44px] w-full rounded-xl bg-primary text-body-md font-bold text-white hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-not-allowed disabled:bg-primary-disabled"
-          >
-            Google로 계속하기
-          </button>
+          <GoogleLoginButton size="small" onClick={login} disabled={!supabaseConfigured || busy} dimmed={!supabaseConfigured || busy} className="mt-3" />
           {!supabaseConfigured && (
             <p role="status" className="mt-2 text-caption-sm text-subtle">
               지금은 로그인을 사용할 수 없어요. 비회원으로 계속 사용할 수 있어요.
@@ -185,7 +196,7 @@ export default function MyPage({
           <h2 id="past-title" className="text-head-sm font-bold">
             지난 실행 기록
           </h2>
-          <button type="button" onClick={onOpenHistory} className="-mr-1 inline-flex min-h-[40px] items-center gap-0.5 pl-3 text-caption-md font-semibold text-secondary hover:text-ink">
+          <button type="button" onClick={onOpenHistory} className="-mr-1 inline-flex min-h-[44px] items-center gap-0.5 pl-3 text-caption-md font-semibold text-secondary active:text-ink">
             전체보기
             <ChevronIcon dir="right" size={18} />
           </button>
@@ -205,7 +216,7 @@ export default function MyPage({
         <button type="button" onClick={() => {
             track("Feedback Opened");
             setFeedback(true);
-          }} className="inline-flex min-h-[40px] items-center gap-0.5 px-1.5 text-caption-md text-subtle">
+          }} className="inline-flex min-h-[44px] items-center gap-0.5 px-1.5 text-caption-md text-subtle">
           의견 보내기
           <ChevronIcon dir="right" size={16} />
         </button>

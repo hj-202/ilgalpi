@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { finishOnboarding } from "@/hooks/useAppStore";
 import { trackOnboardingStep } from "@/lib/analytics";
+import Button from "./Button";
 import { PREVIEWS } from "./onboarding/Previews";
-import { introSub, introTitle, PrimaryButton } from "./ui";
+import { introSub, introTitle } from "./ui";
 
 /*
  * 최초 방문 시 4장. 예시 그래픽은 화면 전용이며 저장소에 저장되지 않는다.
@@ -14,7 +15,7 @@ import { introSub, introTitle, PrimaryButton } from "./ui";
 const SLIDES = [
   { title: "할 일을 자유롭게 정리해요", sub: ["생각나는 일을 적고", "필요한 조건만 간편하게 설정해요"] },
   { title: "무엇부터 할지 추천받아요", sub: ["마감과 중요도, 소요시간을 고려해", "실행 순서와 이유를 알려드려요"] },
-  { title: "실행한 만큼 기록해요", sub: ["하루의 할 일을 모두 해내고", "스탬프를 하나씩 모아봐요"] },
+  { title: "실행한 만큼 기록해요", sub: ["하루의 할 일을 해낼 때마다", "캘린더의 달성률이 채워져요"] },
   { title: "나의 실행 패턴을 확인해요", sub: ["쌓인 기록으로 완료율과", "날짜별 실행 현황을 살펴봐요"] },
 ];
 
@@ -42,7 +43,7 @@ export default function Onboarding() {
 
   return (
     <div role="dialog" aria-modal="true" aria-label="일갈피 소개" onKeyDown={onKey} className="fixed inset-0 z-50 flex justify-center bg-page">
-      <div className="relative flex h-full w-full max-w-[480px] flex-col bg-[linear-gradient(180deg,#fff_0%,color-mix(in_srgb,var(--color-primary)_6%,white)_42%,#fff_100%)]">
+      <div className="relative flex h-full w-full max-w-[480px] flex-col bg-[linear-gradient(180deg,var(--color-white)_0%,var(--color-teal-50)_42%,var(--color-white)_100%)]">
         <div className="flex h-14 shrink-0 items-center justify-end px-4">
           <button type="button" onClick={() => finishOnboarding("skipped")} className="min-h-[44px] px-3 text-body-md text-subtle">
             건너뛰기
@@ -61,7 +62,7 @@ export default function Onboarding() {
             const Preview = PREVIEWS[i];
             return (
               <section key={s.title} aria-label={`${i + 1}/${SLIDES.length}`} className="flex min-h-0 w-full shrink-0 snap-center flex-col items-center justify-center px-6 pb-2 text-center">
-                <div className="flex h-[min(42dvh,312px)] w-full shrink-0 items-center justify-center pb-2">
+                <div className="h-[min(50dvh,440px)] min-h-0 w-full shrink pb-1">
                   <Preview />
                 </div>
                 <h1 className={`mt-5 min-[700px]:mt-8 ${introTitle}`}>{s.title}</h1>
@@ -91,9 +92,9 @@ export default function Onboarding() {
               />
             ))}
           </div>
-          <PrimaryButton type="button" onClick={() => (last ? finishOnboarding("completed") : goTo(index + 1))} className="min-h-14 w-full rounded-2xl !text-head-xs">
+          <Button size="large" onClick={() => (last ? finishOnboarding("completed") : goTo(index + 1))} className="w-full">
             {last ? "시작하기" : "다음"}
-          </PrimaryButton>
+          </Button>
         </div>
       </div>
     </div>

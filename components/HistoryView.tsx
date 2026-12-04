@@ -26,7 +26,7 @@ export default function HistoryView({
   return (
     <div className="min-h-[70vh] bg-white">
       <header className="mb-[23px] flex items-center gap-[7px] border-b border-line pb-[18px]">
-        <button type="button" onClick={onBack} aria-label="내 기록으로 돌아가기" className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-chip">
+        <button type="button" onClick={onBack} aria-label="내 기록으로 돌아가기" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-ink active:bg-chip">
           <ChevronIcon dir="left" size={22} />
         </button>
         <h1 className="text-head-sm font-bold">지난 실행 기록</h1>
@@ -42,7 +42,7 @@ export default function HistoryView({
           ))}
         </div>
       ) : (
-        <EmptyState icon="chart" title="아직 쌓인 기록이 없어요" description="할 일을 완료하면 이곳에서 지난 기록을 볼 수 있어요." />
+        <EmptyState icon="history" title="아직 쌓인 기록이 없어요" description="할 일을 완료하면 여기에 기록이 쌓여요." />
       )}
     </div>
   );

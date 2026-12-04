@@ -6,14 +6,14 @@ import { TITLE_MAX } from "@/lib/constants";
 import { dueModeOf } from "@/lib/date";
 import type { Project, Task } from "@/lib/types";
 import {
-  conditionLabel,
   dueFromCondition,
   type ConditionValue,
 } from "./ConditionFields";
 import { ConditionSheetFrame } from "./ConditionSheet";
+import { inputClass } from "./ui";
 
-const fieldClass =
-  "w-full rounded-xl border border-border bg-white px-3 py-2.5 text-body-lg focus:border-selected";
+const fieldClass = `w-full ${inputClass}`;
+const labelClass = "mb-2 block text-body-lg font-semibold"; // 할 일 추가 시트와 같은 제목·입력 모양
 
 /**
  * 할 일 수정 바텀시트. 편집 중인 값은 시트 안의 임시 상태이고 `저장하기`를 눌러야 patchTask로 저장된다.
@@ -75,7 +75,7 @@ export default function TaskEditSheet({
       onClose={onClose}
       top={
         <div>
-          <label className={conditionLabel} htmlFor="task-edit-input">
+          <label className={labelClass} htmlFor="task-edit-input">
             할 일
           </label>
           <input
@@ -97,7 +97,7 @@ export default function TaskEditSheet({
       bottom={
         projects.length > 0 ? (
           <div>
-            <label className={conditionLabel} htmlFor="task-edit-project">
+            <label className={labelClass} htmlFor="task-edit-project">
               프로젝트
             </label>
             <select

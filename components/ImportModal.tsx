@@ -2,7 +2,8 @@
 
 import { declineImport, runImport, type ImportOffer } from "@/hooks/useAppStore";
 import { formatMonthDay } from "@/lib/date";
-import { GhostButton, Modal, PrimaryButton, showToast } from "./ui";
+import { Modal, showToast } from "./ui";
+import Button from "./Button";
 
 /** 로그인 직후 비회원 기록 가져오기. 동의한 경우에만 이전하고 로컬 원본은 지우지 않는다. */
 export default function ImportModal({ offer, state }: { offer: ImportOffer; state: "idle" | "running" | "error" }) {
@@ -22,12 +23,12 @@ export default function ImportModal({ offer, state }: { offer: ImportOffer; stat
         </p>
       )}
       <div className="mt-5 flex gap-[9px]">
-        <GhostButton type="button" onClick={declineImport} disabled={running} className="min-h-[44px] flex-1 py-2.5">
+        <Button variant="tertiary" onClick={declineImport} disabled={running} className="flex-1">
           가져오지 않기
-        </GhostButton>
-        <PrimaryButton type="button" onClick={go} disabled={running} aria-busy={running} className="min-h-[44px] flex-1 py-2.5">
+        </Button>
+        <Button onClick={go} disabled={running} aria-busy={running} className="flex-1">
           {running ? "가져오는 중…" : state === "error" ? "다시 시도" : "가져오기"}
-        </PrimaryButton>
+        </Button>
       </div>
     </Modal>
   );

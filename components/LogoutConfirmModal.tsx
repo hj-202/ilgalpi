@@ -1,6 +1,7 @@
 "use client";
 
-import { GhostButton, Modal, PrimaryButton } from "./ui";
+import { Modal } from "./ui";
+import Button from "./Button";
 
 /**
  * 로그아웃 확인. 의견 보내기 모달과 같은 Modal·버튼 스타일을 쓴다.
@@ -23,12 +24,12 @@ export default function LogoutConfirmModal({
         </p>
       )}
       <div className="mt-5 flex gap-[9px]">
-        <GhostButton type="button" onClick={onCancel} className="min-h-[44px] flex-1 py-2.5">
+        <Button variant="tertiary" onClick={onCancel} className="flex-1">
           취소
-        </GhostButton>
-        <PrimaryButton type="button" onClick={onConfirm} className="min-h-[44px] flex-1 py-2.5">
+        </Button>
+        <Button onClick={onConfirm} className="flex-1">
           로그아웃
-        </PrimaryButton>
+        </Button>
       </div>
     </Modal>
   );

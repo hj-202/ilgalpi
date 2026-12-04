@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
+import { watchInputModality } from "@/lib/inputModality";
 import {
   dismissAuthMessage,
   initAuth,
@@ -13,14 +14,17 @@ import {
   type AuthMessage,
 } from "@/hooks/useAppStore";
 import type { LoadNotice } from "@/lib/storage";
+import Button from "./Button";
 import HistoryView from "./HistoryView";
 import HomeView from "./HomeView";
+import { Logo } from "./icons";
 import ImportModal from "./ImportModal";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 import MyPage from "./MyPage";
+import NavMenu from "./NavMenu";
 import Onboarding from "./Onboarding";
 import StartScreen from "./StartScreen";
-import { HomeIcon, RecordIcon, ToastHost } from "./ui";
+import { ToastHost } from "./ui";
 
 const NOTICE_TEXT: Record<Exclude<LoadNotice, null>, string> = {
   corrupt: "저장된 데이터를 읽지 못해 새로 시작했어요. 이전 데이터는 브라우저에 그대로 남아 있어요.",
@@ -55,7 +59,7 @@ function Banner({ children, onClose, tone = "plain", action }: { children: React
       role={tone === "error" ? "alert" : "status"}
       className={`mb-3 flex items-start justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-caption-sm ${tone === "error" ? "border-danger-line text-danger-ink" : "border-line text-secondary"}`}
     >
-      <p className="leading-relaxed">{children}</p>
+      <p>{children}</p>
       <div className="-my-1 flex shrink-0 items-center">
         {action}
         {onClose && (
@@ -76,6 +80,8 @@ export default function App() {
   const [selectedState, setSelected] = useState<string | null>(null);
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
+
+  useEffect(() => watchInputModality(), []);
 
   // 세션 복원·탭 복귀·자정 경과 때 오늘 날짜를 다시 계산한다(AI는 자동 호출하지 않는다)
   useEffect(() => {
@@ -126,6 +132,13 @@ export default function App() {
     if (fromHistory) window.history.back();
   }, []);
 
+  /** 홈 메뉴·헤더 로고·내 기록 뒤로가기가 함께 쓰는 홈 이동(저장 데이터와 선택 날짜는 유지) */
+  const goHome = () => {
+    setView("home");
+    window.scrollTo(0, 0);
+  };
+  const navigate = (next: "home" | "records") => (next === "home" ? goHome() : setView(next));
+
   if (!store) return <Skeleton />;
   const { app, today, notice, onboarded, started, auth, accountLoad, sync, authMessage } = store;
 
@@ -138,12 +151,10 @@ export default function App() {
           계정 데이터를 불러오지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요.
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={retryAccountLoad} className="min-h-[44px] rounded-xl bg-primary px-5 text-body-md font-bold text-white">
-            다시 시도
-          </button>
-          <button type="button" onClick={() => setConfirmLogout(true)} className="min-h-[44px] rounded-xl border border-line px-5 text-body-md text-subtle">
+          <Button onClick={retryAccountLoad}>다시 시도</Button>
+          <Button variant="tertiary" onClick={() => setConfirmLogout(true)}>
             로그아웃
-          </button>
+          </Button>
         </div>
         {confirmLogout && (
           <LogoutConfirmModal
@@ -161,18 +172,21 @@ export default function App() {
   if (!started && auth.status === "guest") return (<><StartScreen /><ToastHost /></>);
 
   const selected = selectedState ?? today;
-  const tabClass = (active: boolean) =>
-    `flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-caption-sm font-bold ${active ? "text-primary-ink" : "text-subtle"}`;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white shadow-[0_0_0_1px_var(--color-line)]">
-      <main className="flex-1 px-5 pb-28 pt-6">
+      <main className={`flex-1 px-5 pt-6 ${view === "home" ? "pb-[calc(112px+env(safe-area-inset-bottom))]" : "pb-[calc(40px+env(safe-area-inset-bottom))]"}`}>
         {view === "home" && (
-          <header className="mb-[21px]">
-            <h1 className="text-head-md font-bold">
-              일갈피<span className="text-primary">.</span>
-            </h1>
-            <p className="text-caption-md text-subtle">복잡한 하루 속, 지금 해야 할 일부터</p>
+          <header className="mb-6 flex items-start justify-between gap-5">
+            <div className="flex min-w-0 flex-col gap-3">
+              <h1 className="flex">
+                <button type="button" onClick={goHome} aria-label="일갈피 홈으로 이동" className="relative flex after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-['']">
+                  <Logo />
+                </button>
+              </h1>
+              <p className="text-body-md text-secondary">복잡한 하루 속, 지금 해야 할 일부터</p>
+            </div>
+            <NavMenu current="home" onSelect={navigate} />
           </header>
         )}
 
@@ -196,20 +210,9 @@ export default function App() {
         )}
 
         {view === "home" && <HomeView app={app} today={today} selected={selected} onSelect={setSelected} />}
-        {view === "records" && <MyPage store={store} onOpenDate={openDate} onOpenHistory={openHistory} onGoHome={() => setView("home")} />}
+        {view === "records" && <MyPage onBack={goHome} menu={<NavMenu current="records" onSelect={navigate} />} store={store} onOpenDate={openDate} onOpenHistory={openHistory} onGoHome={() => setView("home")} />}
         {view === "history" && <HistoryView tasks={app.tasks} today={today} onBack={leaveHistory} onOpenDate={openDate} />}
       </main>
-
-      {view !== "history" && (
-        <nav aria-label="주요 화면" className="fixed bottom-0 left-1/2 z-30 flex w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-white/95 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
-          <button type="button" aria-current={view === "home" ? "page" : undefined} onClick={() => setView("home")} className={tabClass(view === "home")}>
-            <HomeIcon />홈
-          </button>
-          <button type="button" aria-current={view === "records" ? "page" : undefined} onClick={() => setView("records")} className={tabClass(view === "records")}>
-            <RecordIcon />내 기록
-          </button>
-        </nav>
-      )}
 
       {store.importOffer && <ImportModal offer={store.importOffer} state={store.importState} />}
       <ToastHost />

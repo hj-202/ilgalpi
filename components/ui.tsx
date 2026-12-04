@@ -1,45 +1,38 @@
 "use client";
 
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { AssetIcon } from "./icons";
 
-/** 연그레이(기본) / 화이트+테두리(추천 결과) 정보 칩 (읽기 전용) */
+/**
+ * 공통 Input(Figma `input_text`): 40px · r8 · 좌우 16 · Gray 300 1px. 포커스 테두리는 globals.css에서 한 겹으로 그린다.
+ * 글자는 시안(14/20)과 달리 16px이다: iOS가 16px 미만 입력창을 자동 확대하기 때문(의도한 예외).
+ */
+export const inputClass = "h-10 rounded-lg border border-border bg-white px-4 text-body-lg text-ink placeholder:text-faint";
+
+/** 정보 태그(읽기 전용): Light Gray Fill. strong은 추천 결과의 진한 글자 */
 export function Chip({
   children,
   tone = "default",
 }: {
   children: ReactNode;
-  tone?: "default" | "warn" | "outline";
+  tone?: "default" | "strong" | "warn";
 }) {
-  const style =
-    tone === "warn"
-      ? "bg-danger-soft text-danger-ink"
-      : tone === "outline"
-        ? "border border-primary-line bg-white font-medium text-secondary"
-        : "bg-chip text-secondary";
-  return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-caption-md ${style}`}>
-      {children}
-    </span>
-  );
+  const style = tone === "warn" ? "bg-danger-soft text-danger-ink" : tone === "strong" ? "bg-chip text-secondary" : "bg-chip text-subtle";
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-caption-md ${style}`}>{children}</span>;
 }
 
-/**
- * 조건 선택 칩(작업 가능 시간 칩과 같은 컴포넌트). 내용 너비, 좌우 14px, 선택 = 차콜 Fill.
- * 시각적 높이는 38px이고 투명 영역으로 터치 영역을 40px 이상 확보한다.
- * size="condition": 할 일 조건 선택용(높이 36px, 좌우 12px, 13px). 이날 작업 가능한 시간 칩은 기본 크기를 쓴다.
- */
+/** 선택 칩(조건·작업 가능 시간 공용). 36px, 투명 영역으로 터치 높이 44px */
 export function OptionChip({
   selected,
   onClick,
   children,
   disabled,
-  size = "default",
 }: {
   selected: boolean;
   onClick: () => void;
-  children: ReactNode;
+  /** 너비 계산에 그대로 쓰므로 문자열만 받는다 */
+  children: string;
   disabled?: boolean;
-  size?: "default" | "condition";
 }) {
   return (
     <button
@@ -47,118 +40,68 @@ export function OptionChip({
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      className={`relative whitespace-nowrap rounded-full border leading-none transition-colors ${size === "condition" ? "h-9 px-3 text-body-md" : "min-h-[38px] px-3.5 text-body-md"} after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] disabled:opacity-40 ${
-        selected
-          ? "border-selected bg-selected font-semibold text-white"
-          : "border-border bg-white text-secondary hover:bg-surface-muted"
+      className={`relative h-9 whitespace-nowrap rounded-full border px-4 text-caption-md transition-colors after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] disabled:opacity-40 ${
+        selected ? "border-primary bg-primary-soft font-semibold text-primary-ink" : "border-border bg-white text-secondary"
       }`}
     >
-      {children}
+      {/* 두 상태(Regular·SemiBold) 중 넓은 글자 너비를 보이지 않게 확보해, 선택이 바뀌어도 칩이 움직이지 않는다.
+          띄어쓰기가 있는 라벨은 Regular가 더 넓을 수 있어 둘 다 겹쳐 둔다 */}
+      <span
+        data-label={children}
+        className="grid justify-items-center before:invisible before:col-start-1 before:row-start-1 before:h-0 before:font-semibold before:content-[attr(data-label)] after:invisible after:col-start-1 after:row-start-1 after:h-0 after:font-normal after:content-[attr(data-label)]"
+      >
+        <span className="col-start-1 row-start-1">{children}</span>
+      </span>
     </button>
   );
 }
 
-export function PrimaryButton({
-  children,
-  className = "",
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+/** 주간/월간 전환 */
+export function Segmented<K extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: K;
+  options: ReadonlyArray<readonly [K, string]>;
+  onChange: (key: K) => void;
+}) {
   return (
-    <button
-      {...props}
-      className={`rounded-xl bg-primary px-4 py-3 text-body-md font-bold text-white transition-colors hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-not-allowed disabled:bg-primary-disabled ${className}`}
-    >
-      {children}
-    </button>
+    <div role="group" aria-label={label} className="flex shrink-0 gap-0.5 rounded-full bg-chip p-1">
+      {options.map(([key, text]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={value === key}
+          onClick={() => onChange(key)}
+          className={`relative h-8 whitespace-nowrap rounded-full px-3 text-caption-md after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] ${
+            value === key ? "bg-white font-semibold text-ink shadow-[0_1px_5px_rgba(0,0,0,0.05)]" : "text-subtle"
+          }`}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
   );
 }
-
-export function GhostButton({
-  children,
-  className = "",
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      {...props}
-      className={`rounded-xl border border-border bg-white px-4 py-3 text-body-md text-secondary transition-colors hover:bg-surface-muted disabled:opacity-45 ${className}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** 둥근 꼭짓점의 5각 별 포인트. 외접원 반지름 R, 안쪽 반지름 R*0.46 */
-function starPoints(cx: number, cy: number, outer: number): string {
-  const inner = outer * 0.46;
-  const pts: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? outer : inner;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
-  }
-  return pts.join(" ");
-}
-
-// 별 크기가 원 지름(24)의 약 60%가 되도록: (6.7 + 선 반폭 0.6) × 2 ≈ 14.6
-const STAR = starPoints(12, 12.6, 6.7);
-
-/**
- * 하루 계획을 100% 완료했을 때의 기록 아이콘: 브랜드 Teal 원 + 흰색 5각 별(꼭짓점 라운딩).
- * 주간·월간 캘린더·온보딩이 같은 SVG를 쓴다.
- */
-export function Stamp({ size = 22, label = "모두 완료" }: { size?: number; label?: string | null }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" role={label ? "img" : undefined} aria-label={label ?? undefined} aria-hidden={label ? undefined : true}>
-      <circle cx="12" cy="12" r="12" fill="var(--color-primary)" />
-      <polygon points={STAR} fill="#fff" stroke="#fff" strokeWidth="1.2" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** `1/10 완료`: 완료한 개수만 강조(Semibold·진한 색)하고 나머지는 부모의 회색 Regular를 따른다 */
-export function ProgressCount({ done, total }: { done: number; total: number }) {
-  return (
-    <>
-      <strong className="font-semibold text-ink">{done}</strong>/{total} 완료
-    </>
-  );
-}
-
-/** 안내 문구 앞에 두는 작은 Info 아이콘(브랜드 Teal) */
-export function InfoIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden className="shrink-0 text-primary">
-      <path fill="currentColor" d="M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36Zm-2 10h4v13h-4Zm2 21a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2Z" transform="rotate(180 24 24)" />
-    </svg>
-  );
-}
-
-const iconProps = {
-  width: 22,
-  height: 22,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.8,
-  strokeLinecap: "round" as const,
-  strokeLinejoin: "round" as const,
-  "aria-hidden": true,
-};
 
 export function HomeIcon() {
   return (
-    <svg {...iconProps}>
-      <path d="M3 11 12 3l9 8v10h-7v-6h-4v6H3z" />
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M10.7 3.2a2 2 0 0 1 2.6 0l7 6a2 2 0 0 1 .7 1.5V19a2 2 0 0 1-2 2h-3.500a1 1 0 0 1-1-1v-4.500a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1V20a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2v-8.300a2 2 0 0 1 .7-1.500z" />
     </svg>
   );
 }
 
-/** 내 기록 탭: 기록·통계를 연상시키는 막대 아이콘 */
+/** 내 기록 메뉴: 기록·통계를 연상시키는 막대 아이콘 */
 export function RecordIcon() {
   return (
-    <svg {...iconProps}>
-      <path d="M4 20V12M10 20V6M16 20V10M22 20V3" />
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <rect x="3" y="11" width="5" height="10" rx="1.500" />
+      <rect x="9.500" y="7" width="5" height="14" rx="1.500" />
+      <rect x="16" y="3" width="5" height="18" rx="1.500" />
     </svg>
   );
 }
@@ -238,38 +181,21 @@ export function CloudIcon() {
   );
 }
 
-/** 프로토타입 v7의 Empty state 아이콘(Fill 형태) */
-const EMPTY_ICONS = {
-  task: (
-    <svg viewBox="0 0 48 48" width="38" height="38" aria-hidden>
-      <rect x="8" y="9" width="32" height="34" rx="7" fill="currentColor" />
-      <rect x="16" y="4" width="16" height="10" rx="4.5" fill="currentColor" stroke="var(--color-primary-soft)" strokeWidth="2.5" />
-      <circle cx="17" cy="25" r="2.3" fill="var(--color-primary-soft)" />
-      <rect x="22" y="23" width="12" height="4" rx="2" fill="var(--color-primary-soft)" />
-      <circle cx="17" cy="34" r="2.3" fill="var(--color-primary-soft)" />
-      <rect x="22" y="32" width="12" height="4" rx="2" fill="var(--color-primary-soft)" />
-    </svg>
-  ),
-  chart: (
-    <svg viewBox="0 0 48 48" width="38" height="38" aria-hidden>
-      <rect x="7" y="29" width="8" height="13" rx="3" fill="currentColor" />
-      <rect x="20" y="19" width="8" height="23" rx="3" fill="currentColor" />
-      <rect x="33" y="8" width="8" height="34" rx="3" fill="currentColor" />
-    </svg>
-  ),
+const FILL_ICONS = {
   done: (
-    <svg viewBox="0 0 48 48" width="38" height="38" aria-hidden>
+    <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden>
       <path d="M10 25l9 9L39 14" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </svg>
-  ),
-  alert: (
-    <svg viewBox="0 0 48 48" width="38" height="38" aria-hidden>
-      <path fill="currentColor" d="M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36Zm-2 10h4v13h-4Zm2 21a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2Z" />
     </svg>
   ),
 };
 
-/** 공통 Empty state: 연한 Teal Tint 라운드 사각형 + Fill 아이콘 / 제목 / 설명 / CTA */
+const EMPTY_ICONS = {
+  task: <AssetIcon name="icon_empty_task" size={40} />,
+  history: <AssetIcon name="icon_empty_history" size={40} />,
+  done: FILL_ICONS.done,
+};
+
+/** 공통 Empty state: White + Outline 카드, 연한 Gray 라운드 아이콘 컨테이너 / 제목 / 설명 / CTA */
 export function EmptyState({
   icon,
   title,
@@ -284,21 +210,16 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={`rounded-[20px] border border-line bg-white px-3.5 pb-7 pt-[30px] text-center ${className}`}>
-      <div className="mx-auto mb-5 grid h-[70px] w-[70px] place-items-center rounded-[21px] bg-primary-soft text-primary">
-        {EMPTY_ICONS[icon]}
+    <div className={`flex flex-col items-center gap-4 rounded-[20px] border border-line bg-white px-6 py-8 text-center ${className}`}>
+      <div className="grid h-[72px] w-[72px] place-items-center rounded-3xl bg-chip text-primary">{EMPTY_ICONS[icon]}</div>
+      <div className="flex flex-col gap-1">
+        <strong className="block text-body-lg font-semibold">{title}</strong>
+        {description && <p className="text-body-md text-subtle">{description}</p>}
       </div>
-      <strong className="block text-head-xs font-bold">{title}</strong>
-      {description && <p className="mx-auto mt-2 max-w-[270px] text-caption-md text-subtle">{description}</p>}
-      {action && <div className="mt-5">{action}</div>}
+      {action}
     </div>
   );
 }
-
-export const emptyCtaPrimary =
-  "inline-flex min-h-[40px] items-center justify-center rounded-xl bg-primary px-4 text-caption-md font-bold text-white hover:bg-primary-hover active:bg-primary-pressed";
-export const emptyCtaOutline =
-  "inline-flex min-h-[40px] items-center justify-center rounded-xl border border-border bg-white px-4 text-caption-md font-bold text-ink hover:bg-surface-muted";
 
 // ---------- 모달 ----------
 
@@ -372,7 +293,7 @@ export function Modal({
             {title}
           </h2>
           {dismissible && (
-            <button type="button" onClick={onClose} aria-label="닫기" className="-m-2.5 p-2.5 text-subtle hover:text-ink">
+            <button type="button" onClick={onClose} aria-label="닫기" className="-m-2.5 p-2.5 text-subtle active:text-ink">
               <CloseIcon size={24} />
             </button>
           )}
@@ -419,12 +340,12 @@ export function ToastHost() {
   );
 }
 
-/** 홈과 추천 결과가 같이 쓰는 완료 진행 바 */
+/** 완료 진행 바: 16px, 연한 Track + Teal 그라데이션 */
 export function ProgressBar({ done, total }: { done: number; total: number }) {
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-chip" role="progressbar" aria-label="완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${pct}%` }} />
+    <div className="h-4 overflow-hidden rounded-full bg-progress-track" role="progressbar" aria-label="완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full bg-linear-to-r from-progress-from to-progress-to transition-[width] duration-200" style={{ width: `${pct}%` }} />
     </div>
   );
 }

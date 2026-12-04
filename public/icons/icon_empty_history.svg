@@ -1,0 +1,25 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<rect x="4" y="25" width="11" height="17" rx="3" fill="url(#icon_empty_history_g0)"/>
+<rect x="18.5" y="16" width="11" height="26" rx="3" fill="url(#icon_empty_history_g1)"/>
+<rect x="33" y="6" width="11" height="36" rx="3" fill="url(#icon_empty_history_g2)"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="icon_empty_history_g0" x1="9.5" y1="25" x2="9.5" y2="42" gradientUnits="userSpaceOnUse">
+<stop stop-color="#72CDDF"/>
+<stop offset="1" stop-color="#3AB7D1"/>
+</linearGradient>
+<linearGradient id="icon_empty_history_g1" x1="24" y1="16" x2="24" y2="42" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3AB7D1"/>
+<stop offset="1" stop-color="#1AA3C1"/>
+</linearGradient>
+<linearGradient id="icon_empty_history_g2" x1="38.5" y1="6" x2="38.5" y2="42" gradientUnits="userSpaceOnUse">
+<stop stop-color="#117E99"/>
+<stop offset="1" stop-color="#10677D"/>
+</linearGradient>
+</defs>
+</svg>

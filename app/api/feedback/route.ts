@@ -1,3 +1,4 @@
+import { isPreviewDeploy } from "@/lib/env";
 import { cleanFeedback } from "@/lib/feedback";
 import { allow, LIMITS, hashSubject, requesterIp } from "@/lib/server/rateLimit";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -15,6 +16,8 @@ function fail(code: Code) {
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return fail("FORBIDDEN");
+
+  if (isPreviewDeploy(process.env.NEXT_PUBLIC_DEPLOY_ENV, new URL(request.url).hostname)) return fail("NOT_CONFIGURED");
 
   const raw = await request.text();
   if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return fail("INVALID");

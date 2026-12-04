@@ -5,7 +5,7 @@ import { track } from "@/lib/analytics";
 import { WEEKDAYS } from "@/lib/date";
 import { buildPeriod, defaultBarIndex, type RecordMode } from "@/lib/stats";
 import type { Task } from "@/lib/types";
-import { ChevronIcon, EmptyState } from "./ui";
+import { ChevronIcon, EmptyState, Segmented } from "./ui";
 
 const WEEKDAY_FULL = WEEKDAYS.map((w) => `${w}요일`);
 
@@ -47,7 +47,7 @@ export default function RecordChart({
     requestAnimationFrame(() => group.current?.querySelectorAll<HTMLElement>("[data-bar]")[next]?.focus());
   };
 
-  const periodBtn = "flex h-10 w-10 items-center justify-center rounded-lg text-subtle hover:bg-surface-muted";
+  const periodBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-subtle active:bg-surface-muted";
 
   return (
     <section aria-labelledby="chart-title" className="rounded-[19px] border border-line bg-white px-[15px] pb-[17px] pt-[18px] shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
@@ -55,27 +55,18 @@ export default function RecordChart({
         <h2 id="chart-title" className="text-head-sm font-bold">
           얼마나 해냈을까?
         </h2>
-        <div role="group" aria-label="조회 방식" className="flex gap-0.5 rounded-xl bg-chip p-[3px]">
-          {(
-            [
-              ["week", "주간"],
-              ["month", "월간"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={mode === key}
-              onClick={() => {
-                if (key !== mode) track("History Period Changed", { period_type: key === "week" ? "weekly" : "monthly" });
-                change(key, 0);
-              }}
-              className={`min-h-8 rounded-[9px] px-3 text-caption-md ${mode === key ? "bg-white font-bold text-ink shadow-[0_1px_5px_rgba(0,0,0,0.05)]" : "text-subtle"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="조회 방식"
+          value={mode}
+          options={[
+            ["week", "주간"],
+            ["month", "월간"],
+          ]}
+          onChange={(key) => {
+            if (key !== mode) track("History Period Changed", { period_type: key === "week" ? "weekly" : "monthly" });
+            change(key, 0);
+          }}
+        />
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-1.5">
@@ -107,7 +98,7 @@ export default function RecordChart({
                 >
                   <span
                     className={`block rounded-t-[10px] transition-[height,background] duration-200 ${slots ? "w-[calc(100%-12.3px)] max-w-[42px]" : "w-full max-w-[69px]"} ${
-                      b.pct === null ? "rounded-none bg-line" : idx === i ? "bg-primary" : "bg-bar"
+                      b.pct === null ? "rounded-none bg-line" : idx === i ? "bg-linear-to-b from-progress-from to-progress-to" : "bg-bar"
                     }`}
                     style={{ height: h }}
                   />
@@ -150,7 +141,7 @@ export default function RecordChart({
           </div>
         </>
       ) : (
-        <EmptyState className="mt-3" icon="chart" title="이 기간에는 기록이 없어요" description="할 일을 완료하거나 다른 기간을 선택해 보세요." />
+        <EmptyState className="mt-3" icon="history" title="이 기간에는 기록이 없어요" description="할 일을 완료하거나 다른 기간을 선택해 보세요." />
       )}
     </section>
   );

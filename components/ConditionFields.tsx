@@ -8,8 +8,9 @@ import {
 } from "@/lib/constants";
 import { formatDotDate, formatKoreanTime } from "@/lib/date";
 import type { Effort, Importance } from "@/lib/types";
-import { CalendarIcon, DueTimeField } from "./DueSheet";
-import { OptionChip } from "./ui";
+import { DueTimeField } from "./DueSheet";
+import { AssetIcon } from "./icons";
+import { inputClass, OptionChip } from "./ui";
 
 export interface ConditionValue {
   importance: Importance;
@@ -34,10 +35,7 @@ export const DEFAULT_CONDITION: ConditionValue = {
 
 const IMPORTANCE_VALUES: Importance[] = ["low", "medium", "high"];
 
-export const conditionLabel = "mb-2 block text-caption-md font-semibold text-subtle";
-const fieldClass =
-  "w-full rounded-xl border border-border bg-white px-3 py-2.5 text-body-lg focus:border-selected";
-
+export const conditionLabel = "mb-2 block text-body-md font-medium text-ink";
 /** 편집 값 → 저장할 완료 기한. 날짜가 없으면 시간도 없다(시간만 저장되지 않는다) */
 export function dueFromCondition(
   c: ConditionValue,
@@ -105,7 +103,6 @@ export default function ConditionFields({
         <div className="flex flex-wrap gap-[6px]">
           {IMPORTANCE_VALUES.map((v) => (
             <OptionChip
-              size="condition"
               key={v}
               selected={value.importance === v}
               onClick={() => onChange({ ...value, importance: v })}
@@ -117,11 +114,10 @@ export default function ConditionFields({
       </div>
 
       <div>
-        <span className={conditionLabel}>예상 소요시간</span>
+        <span className={conditionLabel}>예상 소요 시간</span>
         <div className="flex flex-wrap gap-[6px]">
           {EFFORT_OPTIONS.map((o) => (
             <OptionChip
-              size="condition"
               key={o.value}
               selected={value.effort === o.value}
               onClick={() => onChange({ ...value, effort: o.value })}
@@ -130,7 +126,6 @@ export default function ConditionFields({
             </OptionChip>
           ))}
           <OptionChip
-            size="condition"
             selected={value.effort === null}
             onClick={() => onChange({ ...value, effort: null })}
           >
@@ -144,7 +139,6 @@ export default function ConditionFields({
         <div className="flex flex-wrap gap-[6px]">
           {DUE_MODE_OPTIONS.map((o) => (
             <OptionChip
-              size="condition"
               key={o.value}
               selected={value.dueMode === o.value}
               onClick={() => selectDue(o.value)}
@@ -159,18 +153,17 @@ export default function ConditionFields({
             onClick={onOpenDue}
             aria-haspopup="dialog"
             aria-label="완료 기한 날짜 선택"
-            className={`${fieldClass} mt-2 flex items-center justify-between gap-2 whitespace-nowrap text-left`}
+            data-field
+            className={`${inputClass} mt-2 flex w-full items-center justify-between gap-1 whitespace-nowrap text-left`}
           >
             <span
-              className={`min-w-0 truncate ${value.dueDate ? "" : "text-subtle"}`}
+              className={`min-w-0 truncate ${value.dueDate ? "" : "text-faint"}`}
             >
               {value.dueDate
                 ? `${formatDotDate(value.dueDate)}${value.dueTime ? ` ${formatKoreanTime(value.dueTime)}` : ""}`
                 : "완료 기한을 선택해 주세요"}
             </span>
-            <span className="shrink-0 text-subtle">
-              <CalendarIcon />
-            </span>
+            <AssetIcon name="icon_calendar" size={20} />
           </button>
         )}
         {value.dueMode === "today" && (
@@ -178,7 +171,7 @@ export default function ConditionFields({
             time={value.dueTime}
             onChange={(t) => onChange({ ...value, dueTime: t })}
             className="mt-2"
-            rowHeight="h-[42px]"
+            rowHeight="h-10"
           />
         )}
       </div>

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "마감과 중요도, 이날 쓸 수 있는 시간을 고려해 지금 가장 필요한 일부터 추천하는 우선순위 플래너",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
