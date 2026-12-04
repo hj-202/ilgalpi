@@ -1,34 +1,195 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
-    "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
-  --color-primary: #f44d52;
-  --color-primary-dark: #e23c41;
-  --color-primary-soft: #fff0f0;
-  --color-ink: #19191b;
-  --color-subtle: #767780;
-  --color-line: #e8e9ed;
-  --color-surface-muted: #f6f7f8;
-  --color-chip: #f0f1f3;
-  --color-selected: #242428;
-  --color-bar: #f6b8bc;
-  --color-rank2: #ffccd1;
-  --color-rank2-ink: #a73b45;
-  --color-rank-soft: #ffe7ea;
-  --color-rank-soft-ink: #b85a64;
-  --color-rec-bg: #fff8f8;
-  --color-rec-line: #ffe8e9;
+/*
+ * 디자인 토큰 (Figma `Primitive` 컬렉션 · Pretendard Text Styles와 동일 값)
+ * 1) Primitive: 팔레트 원본 값. UI 코드에서는 직접 쓰지 않고 아래 Semantic 토큰을 참조한다.
+ * 2) Semantic: 역할 이름. 컴포넌트는 `bg-primary`, `text-subtle`, `border-line`처럼 역할 토큰만 쓴다.
+ * 3) Typography: 9개 크기 × 4개 굵기. Line height는 정수 px가 아니라 unitless 1.5 / 1.4로 관리한다.
+ */
+@theme static {
+  /* ---------- Primitive: Teal (Primary) ---------- */
+  --color-teal-50: #e6f7f8;
+  --color-teal-100: #c9eef1;
+  --color-teal-200: #9bdde2;
+  --color-teal-300: #64cbd3;
+  --color-teal-400: #2ab4c0;
+  --color-teal-500: #009da8;
+  --color-teal-600: #00828b;
+  --color-teal-700: #006b75;
+  --color-teal-800: #00565e;
+  --color-teal-900: #004149;
+
+  /* ---------- Primitive: Yellow ---------- */
+  --color-yellow-50: #fffbea;
+  --color-yellow-100: #fff4c7;
+  --color-yellow-200: #ffec9b;
+  --color-yellow-300: #fce47d;
+  --color-yellow-400: #f8dd6a;
+  --color-yellow-500: #f5d75e;
+  --color-yellow-600: #d5b33e;
+  --color-yellow-700: #ad8c24;
+  --color-yellow-800: #866816;
+  --color-yellow-900: #634b0c;
+
+  /* ---------- Primitive: Gray (Neutral) ---------- */
+  --color-gray-50: #f8f8f8;
+  --color-gray-100: #f2f2f2;
+  --color-gray-200: #e5e5e5;
+  --color-gray-300: #d4d4d4;
+  --color-gray-400: #a3a3a3;
+  --color-gray-500: #737373;
+  --color-gray-600: #525252;
+  --color-gray-700: #404040;
+  --color-gray-800: #262626;
+  --color-gray-900: #191919;
+
+  /* ---------- Primitive: Cool Gray (UI 중립색 기본) ---------- */
+  --color-cool-50: #f8f9fa;
+  --color-cool-100: #f1f3f5;
+  --color-cool-200: #e4e7eb;
+  --color-cool-300: #d2d6db;
+  --color-cool-400: #b9bfc7;
+  --color-cool-500: #969da7;
+  --color-cool-600: #70757e;
+  --color-cool-700: #505760;
+  --color-cool-800: #30353d;
+  --color-cool-900: #191d22;
+
+  /* ---------- Primitive: Red ---------- */
+  --color-red-50: #fff1f1;
+  --color-red-100: #fde2e2;
+  --color-red-200: #fbc5c5;
+  --color-red-300: #f49b9b;
+  --color-red-400: #e96c6c;
+  --color-red-500: #dc4040;
+  --color-red-600: #c92f35;
+  --color-red-700: #a9222b;
+  --color-red-800: #861b23;
+  --color-red-900: #64151d;
+
+  /* ---------- Primitive: Orange ---------- */
+  --color-orange-50: #fff7ed;
+  --color-orange-100: #ffedd5;
+  --color-orange-200: #fed7aa;
+  --color-orange-300: #fdba74;
+  --color-orange-400: #fb923c;
+  --color-orange-500: #f59e0b;
+  --color-orange-600: #d97706;
+  --color-orange-700: #b45309;
+  --color-orange-800: #92400e;
+  --color-orange-900: #78350f;
+
+  /* ---------- Primitive: Green ---------- */
+  --color-green-50: #edf9f0;
+  --color-green-100: #d8f2df;
+  --color-green-200: #afe5bf;
+  --color-green-300: #7ad39a;
+  --color-green-400: #45b975;
+  --color-green-500: #22854d;
+  --color-green-600: #1b703f;
+  --color-green-700: #155c34;
+  --color-green-800: #104829;
+  --color-green-900: #0b3520;
+
+  /* ---------- Primitive: Violet ---------- */
+  --color-violet-50: #f7f4ff;
+  --color-violet-100: #efe9fc;
+  --color-violet-200: #ded3f7;
+  --color-violet-300: #c2b1ed;
+  --color-violet-400: #a18add;
+  --color-violet-500: #7962cb;
+  --color-violet-600: #674fb8;
+  --color-violet-700: #553da0;
+  --color-violet-800: #443080;
+  --color-violet-900: #332360;
+
+  /* ---------- Semantic: Brand (Teal) ---------- */
+  --color-primary: var(--color-teal-500); /* 주요 액션 배경 · 선택/강조 Fill (Enabled) */
+  --color-primary-hover: var(--color-teal-600);
+  --color-primary-pressed: var(--color-teal-700);
+  --color-primary-disabled: var(--color-teal-200);
+  --color-primary-soft: var(--color-teal-50); /* AI 추천 영역 등 브랜드 Tint 배경 */
+  --color-primary-line: var(--color-teal-100); /* Tint 배경 위 구분선·테두리 */
+  --color-primary-border: var(--color-teal-200); /* 브랜드 보조 버튼·툴팁 테두리 */
+  --color-primary-ink: var(--color-teal-600); /* 흰 배경 위 브랜드 텍스트(대비 4.5:1 이상) */
+  --color-primary-ink-strong: var(--color-teal-700); /* Tint 배경 위 브랜드 텍스트 */
+  --color-bar: var(--color-teal-200); /* 차트 비강조 막대 */
+
+  /* ---------- Semantic: 추천 순위 (기존 구분 유지: 1순위 진함 / 2순위 중간 / 그 외 연함) ---------- */
+  --color-rank2: var(--color-teal-200);
+  --color-rank2-ink: var(--color-teal-800);
+  --color-rank-soft: var(--color-teal-100);
+  --color-rank-soft-ink: var(--color-teal-700);
+  --color-rec-bg: var(--color-teal-50);
+  --color-rec-line: var(--color-teal-100);
+
+  /* ---------- Semantic: Status (브랜드와 분리) ---------- */
+  --color-danger: var(--color-red-600);
+  --color-danger-ink: var(--color-red-700); /* 오류·삭제·마감 지남 텍스트 */
+  --color-danger-soft: var(--color-red-50);
+  --color-danger-line: var(--color-red-200);
+  --color-warning: var(--color-orange-600);
+  --color-warning-soft: var(--color-orange-50);
+  --color-success: var(--color-green-500);
+  --color-success-soft: var(--color-green-50);
+
+  /* ---------- Semantic: Neutral (Cool Gray 사용 기준) ---------- */
+  --color-ink: var(--color-cool-900); /* Primary Text · 주요 타이틀 */
+  --color-secondary: var(--color-cool-700); /* Secondary Text · 비선택 칩 텍스트 */
+  --color-subtle: var(--color-cool-600); /* Placeholder · 보조 설명 */
+  --color-faint: var(--color-cool-500); /* 비활성 텍스트 · 장식 */
+  --color-disabled: var(--color-cool-400); /* 비활성화 요소 */
+  --color-border: var(--color-cool-300); /* 기본 테두리(Input · Chip · Button) */
+  --color-line: var(--color-cool-200); /* Divider · 연한 테두리 */
+  --color-chip: var(--color-cool-100); /* 정보 칩 · 보조 버튼 배경 */
+  --color-surface-muted: var(--color-cool-50); /* 연한 배경 · hover */
+  --color-selected: var(--color-cool-800); /* 선택 칩 · 다크 버튼 · 토스트 */
+  --color-page: var(--color-cool-100); /* 앱 바깥 배경 */
+
+  /* ---------- Typography: Font ---------- */
+  --font-sans: var(--font-pretendard), Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Malgun Gothic", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+
+  /* ---------- Typography: Size / Line height (9단계, 비율 1.5 · 1.4) ---------- */
+  --text-head-xl: 2rem; /* 32 / 48 */
+  --text-head-xl--line-height: 1.5;
+  --text-head-lg: 1.75rem; /* 28 / 42 */
+  --text-head-lg--line-height: 1.5;
+  --text-head-md: 1.5rem; /* 24 / 36 */
+  --text-head-md--line-height: 1.5;
+  --text-head-sm: 1.25rem; /* 20 / 30 */
+  --text-head-sm--line-height: 1.5;
+  --text-head-xs: 1.125rem; /* 18 / 27 */
+  --text-head-xs--line-height: 1.5;
+  --text-body-lg: 1rem; /* 16 / 24 */
+  --text-body-lg--line-height: 1.5;
+  --text-body-md: 0.875rem; /* 14 / 19.6 */
+  --text-body-md--line-height: 1.4;
+  --text-caption-md: 0.8125rem; /* 13 / 18.2 */
+  --text-caption-md--line-height: 1.4;
+  --text-caption-sm: 0.75rem; /* 12 / 16.8 */
+  --text-caption-sm--line-height: 1.4;
+
+  /* ---------- Typography: Weight (Regular 400 · Medium 500 · SemiBold 600 · Bold 700) ---------- */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --tracking-normal: 0em;
 }
 
 html {
-  background: #eceef1;
+  background: var(--color-page);
 }
 
 body {
-  background: #eceef1;
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0;
   word-break: keep-all;
   overflow-wrap: anywhere;
   overflow-x: hidden;
@@ -49,7 +210,7 @@ body {
   outline-offset: 2px;
 }
 
-/* 추천 로딩: 트랙과 시작점(12시)은 고정이고 레드 라인의 끝만 시계 방향으로 이동해 차오른다. 실제 진행률이 아니다.
+/* 추천 로딩: 트랙과 시작점(12시)은 고정이고 브랜드 라인의 끝만 시계 방향으로 이동해 차오른다. 실제 진행률이 아니다.
    가득 찬 뒤 투명하게 사라지고, 보이지 않는 동안 처음 상태로 돌아가 반복하므로 초기화가 눈에 띄지 않는다 */
 .rec-ring-arc {
   stroke-dasharray: 100 100;

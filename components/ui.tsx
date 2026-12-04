@@ -12,12 +12,12 @@ export function Chip({
 }) {
   const style =
     tone === "warn"
-      ? "bg-primary-soft text-primary-dark"
+      ? "bg-danger-soft text-danger-ink"
       : tone === "outline"
-        ? "border border-[#eedcde] bg-white font-medium text-[#5b5154]"
-        : "bg-chip text-[#65676e]";
+        ? "border border-primary-line bg-white font-medium text-secondary"
+        : "bg-chip text-secondary";
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs ${style}`}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-caption-md ${style}`}>
       {children}
     </span>
   );
@@ -47,10 +47,10 @@ export function OptionChip({
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      className={`relative whitespace-nowrap rounded-full border leading-none transition-colors ${size === "condition" ? "h-9 px-3 text-[13px]" : "min-h-[38px] px-3.5 text-[12.5px]"} after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] disabled:opacity-40 ${
+      className={`relative whitespace-nowrap rounded-full border leading-none transition-colors ${size === "condition" ? "h-9 px-3 text-body-md" : "min-h-[38px] px-3.5 text-body-md"} after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] disabled:opacity-40 ${
         selected
           ? "border-selected bg-selected font-semibold text-white"
-          : "border-[#dedee1] bg-white text-[#505156] hover:bg-surface-muted"
+          : "border-border bg-white text-secondary hover:bg-surface-muted"
       }`}
     >
       {children}
@@ -66,7 +66,7 @@ export function PrimaryButton({
   return (
     <button
       {...props}
-      className={`rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-45 ${className}`}
+      className={`rounded-xl bg-primary px-4 py-3 text-body-md font-bold text-white transition-colors hover:bg-primary-hover active:bg-primary-pressed disabled:cursor-not-allowed disabled:bg-primary-disabled ${className}`}
     >
       {children}
     </button>
@@ -81,7 +81,7 @@ export function GhostButton({
   return (
     <button
       {...props}
-      className={`rounded-xl border border-[#ddd] bg-white px-4 py-3 text-sm text-[#555] transition-colors hover:bg-surface-muted disabled:opacity-45 ${className}`}
+      className={`rounded-xl border border-border bg-white px-4 py-3 text-body-md text-secondary transition-colors hover:bg-surface-muted disabled:opacity-45 ${className}`}
     >
       {children}
     </button>
@@ -104,7 +104,7 @@ function starPoints(cx: number, cy: number, outer: number): string {
 const STAR = starPoints(12, 12.6, 6.7);
 
 /**
- * 하루 계획을 100% 완료했을 때의 기록 아이콘: 레드 원 + 흰색 5각 별(꼭짓점 라운딩).
+ * 하루 계획을 100% 완료했을 때의 기록 아이콘: 브랜드 Teal 원 + 흰색 5각 별(꼭짓점 라운딩).
  * 주간·월간 캘린더·온보딩이 같은 SVG를 쓴다.
  */
 export function Stamp({ size = 22, label = "모두 완료" }: { size?: number; label?: string | null }) {
@@ -125,7 +125,7 @@ export function ProgressCount({ done, total }: { done: number; total: number }) 
   );
 }
 
-/** 안내 문구 앞에 두는 작은 Info 아이콘(브랜드 레드) */
+/** 안내 문구 앞에 두는 작은 Info 아이콘(브랜드 Teal) */
 export function InfoIcon({ size = 14 }: { size?: number }) {
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden className="shrink-0 text-primary">
@@ -243,11 +243,11 @@ const EMPTY_ICONS = {
   task: (
     <svg viewBox="0 0 48 48" width="38" height="38" aria-hidden>
       <rect x="8" y="9" width="32" height="34" rx="7" fill="currentColor" />
-      <rect x="16" y="4" width="16" height="10" rx="4.5" fill="currentColor" stroke="#ffeded" strokeWidth="2.5" />
-      <circle cx="17" cy="25" r="2.3" fill="#ffeded" />
-      <rect x="22" y="23" width="12" height="4" rx="2" fill="#ffeded" />
-      <circle cx="17" cy="34" r="2.3" fill="#ffeded" />
-      <rect x="22" y="32" width="12" height="4" rx="2" fill="#ffeded" />
+      <rect x="16" y="4" width="16" height="10" rx="4.5" fill="currentColor" stroke="var(--color-primary-soft)" strokeWidth="2.5" />
+      <circle cx="17" cy="25" r="2.3" fill="var(--color-primary-soft)" />
+      <rect x="22" y="23" width="12" height="4" rx="2" fill="var(--color-primary-soft)" />
+      <circle cx="17" cy="34" r="2.3" fill="var(--color-primary-soft)" />
+      <rect x="22" y="32" width="12" height="4" rx="2" fill="var(--color-primary-soft)" />
     </svg>
   ),
   chart: (
@@ -269,7 +269,7 @@ const EMPTY_ICONS = {
   ),
 };
 
-/** 공통 Empty state: 연핑크 라운드 사각형 + Fill 아이콘 / 제목 / 설명 / CTA */
+/** 공통 Empty state: 연한 Teal Tint 라운드 사각형 + Fill 아이콘 / 제목 / 설명 / CTA */
 export function EmptyState({
   icon,
   title,
@@ -284,21 +284,21 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={`rounded-[20px] border border-[#eeeeef] bg-white px-3.5 pb-7 pt-[30px] text-center ${className}`}>
-      <div className="mx-auto mb-5 grid h-[70px] w-[70px] place-items-center rounded-[21px] bg-[#ffeded] text-primary">
+    <div className={`rounded-[20px] border border-line bg-white px-3.5 pb-7 pt-[30px] text-center ${className}`}>
+      <div className="mx-auto mb-5 grid h-[70px] w-[70px] place-items-center rounded-[21px] bg-primary-soft text-primary">
         {EMPTY_ICONS[icon]}
       </div>
-      <strong className="block text-base leading-snug tracking-tight">{title}</strong>
-      {description && <p className="mx-auto mt-2 max-w-[270px] text-[13px] leading-normal text-[#76777c]">{description}</p>}
+      <strong className="block text-head-xs font-bold">{title}</strong>
+      {description && <p className="mx-auto mt-2 max-w-[270px] text-caption-md text-subtle">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
 export const emptyCtaPrimary =
-  "inline-flex min-h-[40px] items-center justify-center rounded-xl bg-primary px-4 text-[13px] font-bold text-white hover:bg-primary-dark";
+  "inline-flex min-h-[40px] items-center justify-center rounded-xl bg-primary px-4 text-caption-md font-bold text-white hover:bg-primary-hover active:bg-primary-pressed";
 export const emptyCtaOutline =
-  "inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#dedee2] bg-white px-4 text-[13px] font-bold text-[#333437] hover:bg-surface-muted";
+  "inline-flex min-h-[40px] items-center justify-center rounded-xl border border-border bg-white px-4 text-caption-md font-bold text-ink hover:bg-surface-muted";
 
 // ---------- 모달 ----------
 
@@ -355,7 +355,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#191a2470] p-[18px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-[18px]"
       onMouseDown={(e) => {
         if (dismissible && e.target === e.currentTarget) onClose();
       }}
@@ -368,11 +368,11 @@ export function Modal({
         className="max-h-[90dvh] w-full max-w-[364px] overflow-y-auto rounded-[20px] bg-white p-[21px] shadow-[0_14px_60px_rgba(0,0,0,0.2)]"
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-base font-bold">
+          <h2 id={titleId} className="text-head-xs font-bold">
             {title}
           </h2>
           {dismissible && (
-            <button type="button" onClick={onClose} aria-label="닫기" className="-m-2.5 p-2.5 text-[#888] hover:text-ink">
+            <button type="button" onClick={onClose} aria-label="닫기" className="-m-2.5 p-2.5 text-subtle hover:text-ink">
               <CloseIcon size={24} />
             </button>
           )}
@@ -411,7 +411,7 @@ export function ToastHost() {
   return (
     <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-[80] flex justify-center px-4">
       {msg && (
-        <div className="max-w-[min(90vw,340px)] rounded-[11px] bg-[#292a2f] px-[17px] py-2.5 text-center text-[13px] text-white shadow-[0_8px_30px_rgba(0,0,0,0.2)]">
+        <div className="max-w-[min(90vw,340px)] rounded-[11px] bg-selected px-[17px] py-2.5 text-center text-caption-md text-white shadow-[0_8px_30px_rgba(0,0,0,0.2)]">
           {msg}
         </div>
       )}
@@ -423,12 +423,12 @@ export function ToastHost() {
 export function ProgressBar({ done, total }: { done: number; total: number }) {
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-[#f2f2f3]" role="progressbar" aria-label="완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-2.5 overflow-hidden rounded-full bg-chip" role="progressbar" aria-label="완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
 /** 온보딩·시작 화면 공통 카피 스타일(메인 24px Bold, 서브 16px) */
-export const introTitle = "text-balance text-[24px] font-bold leading-[1.4] tracking-[-0.02em] text-[#19191b]";
-export const introSub = "text-[16px] leading-[1.6] tracking-[-0.01em] text-[#8a8c93]";
+export const introTitle = "text-balance text-head-md font-bold text-ink";
+export const introSub = "text-body-lg text-subtle";

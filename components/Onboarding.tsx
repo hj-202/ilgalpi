@@ -41,10 +41,10 @@ export default function Onboarding() {
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="일갈피 소개" onKeyDown={onKey} className="fixed inset-0 z-50 flex justify-center bg-[#eceef1]">
+    <div role="dialog" aria-modal="true" aria-label="일갈피 소개" onKeyDown={onKey} className="fixed inset-0 z-50 flex justify-center bg-page">
       <div className="relative flex h-full w-full max-w-[480px] flex-col bg-[linear-gradient(180deg,#fff_0%,color-mix(in_srgb,var(--color-primary)_6%,white)_42%,#fff_100%)]">
         <div className="flex h-14 shrink-0 items-center justify-end px-4">
-          <button type="button" onClick={() => finishOnboarding("skipped")} className="min-h-[44px] px-3 text-sm text-[#767780]">
+          <button type="button" onClick={() => finishOnboarding("skipped")} className="min-h-[44px] px-3 text-body-md text-subtle">
             건너뛰기
           </button>
         </div>
@@ -87,11 +87,11 @@ export default function Onboarding() {
                 aria-selected={i === index}
                 aria-label={`${i + 1}번째 소개`}
                 onClick={() => goTo(i)}
-                className={`relative h-2 rounded-full transition-all after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] ${i === index ? "w-5 bg-primary" : "w-2 bg-[#dcdde1]"}`}
+                className={`relative h-2 rounded-full transition-all after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] ${i === index ? "w-5 bg-primary" : "w-2 bg-border"}`}
               />
             ))}
           </div>
-          <PrimaryButton type="button" onClick={() => (last ? finishOnboarding("completed") : goTo(index + 1))} className="min-h-14 w-full rounded-2xl !text-[18px]">
+          <PrimaryButton type="button" onClick={() => (last ? finishOnboarding("completed") : goTo(index + 1))} className="min-h-14 w-full rounded-2xl !text-head-xs">
             {last ? "시작하기" : "다음"}
           </PrimaryButton>
         </div>

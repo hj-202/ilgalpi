@@ -33,7 +33,7 @@ function MoveBody({
   return (
     <>
       <div className="flex shrink-0 items-center justify-between px-5 pb-1 pt-3">
-        <h3 id="move-sheet-title" className="text-lg font-bold">
+        <h3 id="move-sheet-title" className="text-head-sm font-bold">
           이동할 날짜 선택
         </h3>
         <HeaderCloseButton onClick={close} />
@@ -50,7 +50,7 @@ function MoveBody({
             >
               <ChevronIcon dir="left" size={20} />
             </button>
-            <strong className="text-[15px]">{formatYearMonth(month)}</strong>
+            <strong className="text-body-lg">{formatYearMonth(month)}</strong>
             <button
               type="button"
               onClick={() => setMonth(addMonths(month, 1))}
@@ -61,7 +61,7 @@ function MoveBody({
             </button>
           </div>
           <div
-            className="mt-1 grid grid-cols-7 text-center text-xs text-[#85878d]"
+            className="mt-1 grid grid-cols-7 text-center text-caption-sm text-subtle"
             aria-hidden
           >
             {WEEKDAY_SHORT_SUN_FIRST.map((w) => (
@@ -85,13 +85,13 @@ function MoveBody({
                     aria-label={`${formatMonthDay(d)}${isCurrent ? " (현재 날짜)" : ""}`}
                     aria-current={d === today ? "date" : undefined}
                     onClick={() => setTarget(isCurrent ? null : d)}
-                    className={`mx-auto grid h-10 w-10 place-items-center rounded-full text-[15px] ${
+                    className={`mx-auto grid h-10 w-10 place-items-center rounded-full text-body-lg ${
                       picked
                         ? "bg-primary font-bold text-white"
                         : isCurrent
                           ? "bg-chip font-bold text-ink"
                           : d === today
-                            ? "font-bold text-primary ring-1 ring-primary/50"
+                            ? "font-bold text-primary-ink ring-1 ring-primary/50"
                             : "text-ink hover:bg-chip"
                     }`}
                   >
@@ -102,15 +102,15 @@ function MoveBody({
           </div>
 
           <div
-            className="mt-3 flex items-center gap-1.5 text-xs text-[#85878d]"
+            className="mt-3 flex items-center gap-1.5 text-caption-sm text-subtle"
             aria-hidden
           >
-            <span className="inline-block h-3 w-3 rounded-full bg-chip ring-1 ring-[#dedee1]" />
+            <span className="inline-block h-3 w-3 rounded-full bg-chip ring-1 ring-border" />
             현재 날짜
           </div>
-          <p className="mt-2 min-h-5 text-sm font-semibold" aria-live="polite">
+          <p className="mt-2 min-h-5 text-body-md font-semibold" aria-live="polite">
             {target ? (
-              <span className="text-primary-dark">
+              <span className="text-primary-ink">
                 {formatMonthDay(current)} → {formatMonthDay(target)}로 이동해요
               </span>
             ) : (

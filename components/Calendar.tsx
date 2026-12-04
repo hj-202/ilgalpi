@@ -11,7 +11,7 @@ function Progress({ stat }: { stat: DayStat | undefined }) {
   if (!stat || stat.total === 0) return <span aria-hidden className="h-[18px]" />;
   if (stat.done === stat.total) return <Stamp size={18} label={null} />;
   return (
-    <span className="text-xs leading-[18px] text-subtle">
+    <span className="text-caption-sm text-subtle">
       {stat.done}/{stat.total}
     </span>
   );
@@ -42,8 +42,8 @@ function DayCell({
       className="flex min-h-[52px] w-full flex-col items-center justify-start gap-0.5 rounded-xl py-px"
     >
       <span
-        className={`flex items-center justify-center rounded-full text-sm h-[28px] w-[28px] ${
-          selected ? "bg-primary font-semibold text-white" : isToday ? "font-extrabold text-ink" : "font-medium text-ink"
+        className={`flex items-center justify-center rounded-full text-body-md h-[28px] w-[28px] ${
+          selected ? "bg-primary font-semibold text-white" : isToday ? "font-bold text-ink" : "font-medium text-ink"
         }`}
       >
         {day}
@@ -87,7 +87,7 @@ export default function Calendar({
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
   };
 
-  const navBtn = "flex h-10 w-10 items-center justify-center rounded-lg text-[#777] hover:bg-surface-muted";
+  const navBtn = "flex h-10 w-10 items-center justify-center rounded-lg text-subtle hover:bg-surface-muted";
 
   return (
     <section aria-label="캘린더" className="rounded-[19px] border border-line bg-white px-3 pb-3 pt-3.5 shadow-[0_2px_8px_rgba(15,17,19,0.03)]">
@@ -95,7 +95,7 @@ export default function Calendar({
         <button type="button" onClick={() => move(-1)} className={navBtn} aria-label={mode === "week" ? "이전 주" : "이전 달"}>
           <ChevronIcon dir="left" />
         </button>
-        <h2 className="text-sm font-bold">{formatYearMonth(anchor)}</h2>
+        <h2 className="text-body-md font-bold">{formatYearMonth(anchor)}</h2>
         <button type="button" onClick={() => move(1)} className={navBtn} aria-label={mode === "week" ? "다음 주" : "다음 달"}>
           <ChevronIcon dir="right" />
         </button>
@@ -104,12 +104,12 @@ export default function Calendar({
       <div className="mb-2 mt-1 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {selected !== today && (
-            <button type="button" onClick={() => onSelect(today)} className="rounded-full bg-chip px-2.5 py-1 text-xs text-[#65676e]">
+            <button type="button" onClick={() => onSelect(today)} className="rounded-full bg-chip px-2.5 py-1 text-caption-sm text-secondary">
               오늘
             </button>
           )}
         </div>
-        <div role="group" aria-label="보기 방식" className="flex gap-0.5 rounded-xl bg-[#f5f5f6] p-[3px]">
+        <div role="group" aria-label="보기 방식" className="flex gap-0.5 rounded-xl bg-chip p-[3px]">
           {(
             [
               ["week", "주간"],
@@ -121,7 +121,7 @@ export default function Calendar({
               type="button"
               aria-pressed={mode === key}
               onClick={() => setMode(key)}
-              className={`min-h-8 rounded-[9px] px-3 text-[13px] ${mode === key ? "bg-white font-bold text-ink shadow-[0_1px_5px_rgba(0,0,0,0.05)]" : "text-[#7b7c82]"}`}
+              className={`min-h-8 rounded-[9px] px-3 text-caption-md ${mode === key ? "bg-white font-bold text-ink shadow-[0_1px_5px_rgba(0,0,0,0.05)]" : "text-subtle"}`}
             >
               {label}
             </button>
@@ -130,7 +130,7 @@ export default function Calendar({
       </div>
 
       <div className="touch-pan-y" onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })} onTouchEnd={onTouchEnd}>
-        <div className="mb-1.5 grid grid-cols-7 gap-[3px] text-center text-xs text-[#85878d]">
+        <div className="mb-1.5 grid grid-cols-7 gap-[3px] text-center text-caption-sm text-subtle">
           {WEEKDAY_SHORT_SUN_FIRST.map((w) => (
             <span key={w}>{w}</span>
           ))}

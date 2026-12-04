@@ -42,7 +42,7 @@ export default function FeedbackModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title="의견 보내기" onClose={onClose} dismissible={!sending}>
-      <p className="mt-2 text-[13px] leading-relaxed text-[#6f7176]">사용하면서 불편했던 점이나 개선 의견을 적어 주세요.</p>
+      <p className="mt-2 text-caption-md text-subtle">사용하면서 불편했던 점이나 개선 의견을 적어 주세요.</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -58,11 +58,11 @@ export default function FeedbackModal({ onClose }: { onClose: () => void }) {
           maxLength={FEEDBACK_MAX}
           placeholder="의견을 입력해 주세요"
           aria-label="의견"
-          className="mt-3 h-[115px] w-full resize-y rounded-[11px] border border-[#ddd] p-[11px] text-sm"
+          className="mt-3 h-[115px] w-full resize-y rounded-[11px] border border-border p-[11px] text-body-lg"
         />
         <input tabIndex={-1} autoComplete="off" aria-hidden value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
-        <div className="mt-1 flex items-center justify-between gap-2 text-xs text-[#767780]">
-          <span role="alert" className="text-primary-dark">
+        <div className="mt-1 flex items-center justify-between gap-2 text-caption-sm text-subtle">
+          <span role="alert" className="text-danger-ink">
             {error}
           </span>
           <span>

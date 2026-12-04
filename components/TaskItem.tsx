@@ -13,10 +13,10 @@ import { Chip, EditFillIcon, GhostButton, Modal, MoreIcon, MoveArrowFillIcon, Pr
 /** 원형 체크 표시(완료 체크와 '할 일 옮기기' 선택이 같은 모양을 쓴다) */
 export function CheckCircle({ checked, disabled = false }: { checked: boolean; disabled?: boolean }) {
   const style = disabled
-    ? "border-[#d6d7dc] bg-[#d6d7dc]"
+    ? "border-disabled bg-disabled"
     : checked
       ? "border-primary bg-primary"
-      : "border-[#c9cad1] bg-white";
+      : "border-border bg-white";
   return (
     <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 ${style}`}>
       {checked && (
@@ -120,7 +120,7 @@ function TaskMenu({
     if (!open) place();
     setOpen(!open);
   };
-  const item = "flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-sm hover:bg-surface-muted active:bg-surface-muted";
+  const item = "flex min-h-[44px] w-full items-center gap-2.5 px-4 text-left text-body-md hover:bg-surface-muted active:bg-surface-muted";
 
   return (
     <div ref={wrap} className="relative -m-2">
@@ -130,14 +130,14 @@ function TaskMenu({
         aria-label={`‘${title}’ 더보기`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="grid h-11 w-11 place-items-center text-[#9b9ca3] hover:text-ink"
+        className="grid h-11 w-11 place-items-center text-faint hover:text-ink"
       >
         <MoreIcon />
       </button>
       {open && (
         <div
           role="menu"
-          className={`absolute right-0 z-30 w-[164px] overflow-hidden rounded-xl border border-[#e8e8e9] bg-white py-1 shadow-[0_6px_20px_rgba(0,0,0,0.1)] ${up ? "bottom-full mb-1" : "top-full mt-1"}`}
+          className={`absolute right-0 z-30 w-[164px] overflow-hidden rounded-xl border border-line bg-white py-1 shadow-[0_6px_20px_rgba(0,0,0,0.1)] ${up ? "bottom-full mb-1" : "top-full mt-1"}`}
         >
           <button
             type="button"
@@ -155,7 +155,7 @@ function TaskMenu({
             type="button"
             role="menuitem"
             disabled={!canMove}
-            className={`${item} text-ink disabled:cursor-not-allowed disabled:text-[#b4b5ba] disabled:hover:bg-transparent`}
+            className={`${item} text-ink disabled:cursor-not-allowed disabled:text-disabled disabled:hover:bg-transparent`}
             onClick={() => {
               setOpen(false);
               onMove();
@@ -164,11 +164,11 @@ function TaskMenu({
             <MoveArrowFillIcon />
             다른 날로 이동
           </button>
-          <div role="separator" className="mx-3 my-0.5 h-px bg-[#eee]" />
+          <div role="separator" className="mx-3 my-0.5 h-px bg-line" />
           <button
             type="button"
             role="menuitem"
-            className={`${item} text-primary-dark`}
+            className={`${item} text-danger-ink`}
             onClick={() => {
               setOpen(false);
               onDelete();
@@ -241,7 +241,7 @@ export default function TaskItem({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className={`text-[15px] font-semibold leading-[1.45] ${task.isCompleted ? "text-[#9a9ba1] line-through" : "text-ink"}`}>
+          <p className={`text-body-lg font-semibold ${task.isCompleted ? "text-faint line-through" : "text-ink"}`}>
             {task.title}
           </p>
           <ConditionChips task={task} today={today} nowTime={nowTime} />
@@ -271,7 +271,7 @@ export default function TaskItem({
       )}
       {confirming && (
         <Modal title="할 일을 삭제할까요?" onClose={() => setConfirming(false)}>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#6f7176]">삭제한 할 일은 복구할 수 없어요.</p>
+          <p className="mt-2 text-caption-md text-subtle">삭제한 할 일은 복구할 수 없어요.</p>
           <div className="mt-5 flex gap-[9px]">
             <GhostButton type="button" onClick={() => setConfirming(false)} className="min-h-[44px] flex-1 py-2.5">
               취소

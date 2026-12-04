@@ -53,7 +53,7 @@ function Banner({ children, onClose, tone = "plain", action }: { children: React
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`mb-3 flex items-start justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs ${tone === "error" ? "border-primary/40 text-primary-dark" : "border-line text-[#65676e]"}`}
+      className={`mb-3 flex items-start justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-caption-sm ${tone === "error" ? "border-danger-line text-danger-ink" : "border-line text-secondary"}`}
     >
       <p className="leading-relaxed">{children}</p>
       <div className="-my-1 flex shrink-0 items-center">
@@ -134,14 +134,14 @@ export default function App() {
   if (auth.status === "account" && accountLoad === "error") {
     return (
       <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col items-center justify-center gap-4 bg-white px-8 text-center">
-        <p role="alert" className="text-[15px] leading-relaxed">
+        <p role="alert" className="text-body-lg">
           계정 데이터를 불러오지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요.
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={retryAccountLoad} className="min-h-[44px] rounded-xl bg-primary px-5 text-sm font-bold text-white">
+          <button type="button" onClick={retryAccountLoad} className="min-h-[44px] rounded-xl bg-primary px-5 text-body-md font-bold text-white">
             다시 시도
           </button>
-          <button type="button" onClick={() => setConfirmLogout(true)} className="min-h-[44px] rounded-xl border border-line px-5 text-sm text-subtle">
+          <button type="button" onClick={() => setConfirmLogout(true)} className="min-h-[44px] rounded-xl border border-line px-5 text-body-md text-subtle">
             로그아웃
           </button>
         </div>
@@ -162,17 +162,17 @@ export default function App() {
 
   const selected = selectedState ?? today;
   const tabClass = (active: boolean) =>
-    `flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold ${active ? "text-primary" : "text-[#8a8b90]"}`;
+    `flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-caption-sm font-bold ${active ? "text-primary-ink" : "text-subtle"}`;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white shadow-[0_0_0_1px_#e3e5e9]">
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white shadow-[0_0_0_1px_var(--color-line)]">
       <main className="flex-1 px-5 pb-28 pt-6">
         {view === "home" && (
           <header className="mb-[21px]">
-            <h1 className="text-[23px] font-extrabold leading-tight tracking-[-0.765px]">
+            <h1 className="text-head-md font-bold">
               일갈피<span className="text-primary">.</span>
             </h1>
-            <p className="text-[13px] text-[#76777c]">복잡한 하루 속, 지금 해야 할 일부터</p>
+            <p className="text-caption-md text-subtle">복잡한 하루 속, 지금 해야 할 일부터</p>
           </header>
         )}
 
@@ -201,7 +201,7 @@ export default function App() {
       </main>
 
       {view !== "history" && (
-        <nav aria-label="주요 화면" className="fixed bottom-0 left-1/2 z-30 flex w-full max-w-[480px] -translate-x-1/2 border-t border-[#ededf0] bg-white/95 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
+        <nav aria-label="주요 화면" className="fixed bottom-0 left-1/2 z-30 flex w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-white/95 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
           <button type="button" aria-current={view === "home" ? "page" : undefined} onClick={() => setView("home")} className={tabClass(view === "home")}>
             <HomeIcon />홈
           </button>

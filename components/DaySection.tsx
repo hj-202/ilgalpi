@@ -70,10 +70,10 @@ export default function DaySection({
     <>
       <section aria-labelledby="day-title" className="mx-0.5 mb-[15px] mt-[19px]">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="day-title" className="text-lg font-bold tracking-tight">
+          <h2 id="day-title" className="text-head-sm font-bold">
             {title}
           </h2>
-          <span className="text-[13px] text-subtle">
+          <span className="text-caption-md text-subtle">
             {total > 0 ? (
               <ProgressCount done={done} total={total} />
             ) : (
@@ -85,7 +85,7 @@ export default function DaySection({
           <ProgressBar done={done} total={total} />
         </div>
         {total > 0 && done === total && (
-          <p className="mt-2.5 text-sm font-semibold text-primary-dark">
+          <p className="mt-2.5 text-body-md font-semibold text-primary-ink">
             {selected === today ? "오늘 할 일을 모두 마쳤어요. 수고했어요!" : "이 날의 할 일을 모두 마쳤어요."}
           </p>
         )}
@@ -93,13 +93,13 @@ export default function DaySection({
 
       <section aria-label="할 일 목록" className="mt-[23px]">
         <div className="flex min-h-[28px] items-center justify-between">
-          <span className="text-lg font-bold tracking-tight">오늘의 할 일</span>
-          <span className="flex items-center gap-2 text-[13px] text-subtle">
+          <span className="text-head-sm font-bold">오늘의 할 일</span>
+          <span className="flex items-center gap-2 text-caption-md text-subtle">
             {hasRecommendation && (
               <button
                 type="button"
                 onClick={onShowRecommendation}
-                className="inline-flex min-h-[36px] items-center gap-0.5 rounded-full border border-[#ebd6d8] bg-white px-3 text-xs text-[#b43d46] hover:bg-[#fff1f2]"
+                className="inline-flex min-h-[36px] items-center gap-0.5 rounded-full border border-primary-border bg-white px-3 text-caption-sm text-primary-ink hover:bg-primary-soft"
               >
                 추천 결과 보기
                 <ChevronIcon dir="right" size={14} />
@@ -113,7 +113,7 @@ export default function DaySection({
         </div>
 
         {(SHOW_BULK_MOVE_ENTRY || carrying) && incompleteIds.length > 0 && (
-          <div className={`mt-2 flex items-center text-xs ${carrying ? "justify-between" : "justify-end"}`}>
+          <div className={`mt-2 flex items-center text-caption-sm ${carrying ? "justify-between" : "justify-end"}`}>
             <button
               type="button"
               onClick={() => {
@@ -122,7 +122,7 @@ export default function DaySection({
                 setPicked(new Set());
               }}
               aria-pressed={carrying}
-              className="min-h-[40px] text-[#707277] underline underline-offset-2"
+              className="min-h-[40px] text-subtle underline underline-offset-2"
             >
               {carrying ? "옮기기 취소" : "할 일 옮기기"}
             </button>
@@ -130,7 +130,7 @@ export default function DaySection({
               <button
                 type="button"
                 onClick={() => setPicked(pickedCount === incompleteIds.length ? new Set() : new Set(incompleteIds))}
-                className="min-h-[40px] px-1 text-[#707277]"
+                className="min-h-[40px] px-1 text-subtle"
               >
                 {pickedCount === incompleteIds.length ? "선택 해제" : "모두 선택"}
               </button>
@@ -139,12 +139,12 @@ export default function DaySection({
         )}
         {carrying && (
           <div role="group" aria-label="옮길 날짜" className="mt-1 flex flex-wrap items-center gap-2 rounded-xl border border-line p-3">
-            <span className="mr-1 text-sm">{pickedCount > 0 ? `${pickedCount}개 선택` : "옮길 작업을 선택해 주세요"}</span>
+            <span className="mr-1 text-body-md">{pickedCount > 0 ? `${pickedCount}개 선택` : "옮길 작업을 선택해 주세요"}</span>
             <button
               type="button"
               disabled={pickedCount === 0}
               onClick={() => move(nextDay)}
-              className="min-h-[38px] rounded-full bg-selected px-3.5 text-[13px] text-white disabled:opacity-30"
+              className="min-h-[38px] rounded-full bg-selected px-3.5 text-caption-md text-white disabled:opacity-30"
             >
               내일로 이동
             </button>
@@ -153,7 +153,7 @@ export default function DaySection({
                 type="button"
                 disabled={pickedCount === 0}
                 onClick={() => move(today)}
-                className="min-h-[38px] rounded-full border border-line px-3.5 text-[13px] disabled:opacity-30"
+                className="min-h-[38px] rounded-full border border-line px-3.5 text-caption-md disabled:opacity-30"
               >
                 오늘로 이동
               </button>
@@ -162,7 +162,7 @@ export default function DaySection({
         )}
 
         {total > 0 ? (
-          <ul className="mt-1 divide-y divide-[#eee] border-b border-[#eee]">
+          <ul className="mt-1 divide-y divide-line border-b border-line">
             {dayTasks.map((t) => (
               <TaskItem
                 key={t.id}

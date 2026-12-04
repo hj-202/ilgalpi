@@ -26,7 +26,7 @@ export default function StartScreen() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white px-6 pb-[max(28px,env(safe-area-inset-bottom))] pt-[max(clamp(56px,10.5dvh,96px),env(safe-area-inset-top))]">
-      <p className="text-center text-[44px] font-black leading-none tracking-[-2.14px] text-[#19191b]" aria-label="일갈피">
+      <p className="text-center text-[44px] font-black leading-none tracking-[-2.14px] text-ink" aria-label="일갈피">
         일갈피<span className="text-primary">.</span>
       </p>
 
@@ -56,7 +56,7 @@ export default function StartScreen() {
           type="button"
           onClick={startAsGuest}
           disabled={busy}
-          className="mt-2 inline-flex min-h-12 items-center justify-center px-4 text-[13.5px] font-normal text-[#6b6c73] hover:text-ink"
+          className="mt-2 inline-flex min-h-12 items-center justify-center px-4 text-caption-md font-normal text-subtle hover:text-ink"
         >
           로그인 없이 시작하기
         </button>

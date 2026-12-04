@@ -130,7 +130,7 @@ function FrameBody({
             >
               <ChevronIcon dir="left" size={22} />
             </button>
-            <h3 id={titleId} className="text-lg font-bold">
+            <h3 id={titleId} className="text-head-sm font-bold">
               완료 기한
             </h3>
           </div>
@@ -190,7 +190,7 @@ function FrameBody({
   return (
     <>
       <div key="h-edit" className={headerClass}>
-        <h3 id={titleId} className="text-lg font-bold">
+        <h3 id={titleId} className="text-head-sm font-bold">
           {title}
         </h3>
         <HeaderCloseButton onClick={close} />
@@ -209,7 +209,7 @@ function FrameBody({
           />
           {bottom}
           {error && (
-            <p role="alert" className="text-xs text-primary-dark">
+            <p role="alert" className="text-caption-sm text-danger-ink">
               {error}
             </p>
           )}

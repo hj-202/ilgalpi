@@ -92,8 +92,8 @@ export function Wheel({
             role="option"
             aria-selected={i === index}
             onClick={() => goTo(i)}
-            className={`flex cursor-pointer snap-center items-center justify-center text-[17px] transition-colors ${
-              i === index ? "font-bold text-ink" : "text-[#a9aab2]"
+            className={`flex cursor-pointer snap-center items-center justify-center text-body-lg transition-colors ${
+              i === index ? "font-bold text-ink" : "text-faint"
             }`}
             style={{ height: ITEM_H }}
           >

@@ -14,10 +14,10 @@ function starPoints(cx: number, cy: number, outer: number): string {
 // 별의 가로·세로 범위가 배경 중앙에 오도록 중심을 살짝(1.7) 내려 배치한다
 const STAR = starPoints(32, 33.7, 18.9);
 
-/** 파비콘·앱 아이콘 공통 도형: 브랜드 레드 배경 + 흰색 단색 별(꼭짓점 라운딩). 폰트 없이 도형으로 그린다. */
+/** 파비콘·앱 아이콘 공통 도형: 브랜드 Teal 배경 + 흰색 단색 별(꼭짓점 라운딩). 폰트 없이 도형으로 그린다. */
 export default function IconArt({ size, radius }: { size: number; radius: number }) {
   return (
-    <div style={{ width: size, height: size, display: "flex", background: "#F44D52", borderRadius: radius }}>
+    <div style={{ width: size, height: size, display: "flex", background: "#009DA8", borderRadius: radius }}>
       <svg width={size} height={size} viewBox="0 0 64 64">
         <polygon points={STAR} fill="#fff" stroke="#fff" strokeWidth="3.24" strokeLinejoin="round" />
       </svg>

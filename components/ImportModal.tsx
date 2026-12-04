@@ -13,11 +13,11 @@ export default function ImportModal({ offer, state }: { offer: ImportOffer; stat
   };
   return (
     <Modal title="이 기기의 기록을 계정으로 가져올까요?" onClose={declineImport} dismissible={!running}>
-      <p className="mt-3 text-[13px] leading-relaxed text-[#6f7176]">
+      <p className="mt-3 text-caption-md text-subtle">
         할 일 {offer.tasks}개{range ? ` · ${range}` : ""}의 기록이 이 기기에 있어요. 가져와도 이 기기의 원본 기록은 그대로 남아요.
       </p>
       {state === "error" && (
-        <p role="alert" className="mt-3 text-[13px] text-primary-dark">
+        <p role="alert" className="mt-3 text-caption-md text-danger-ink">
           가져오지 못했어요. 이 기기의 기록은 그대로 보관되어 있어요. 다시 시도해 주세요.
         </p>
       )}

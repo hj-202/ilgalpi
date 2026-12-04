@@ -25,18 +25,18 @@ export default function HistoryView({
   }, []);
   return (
     <div className="min-h-[70vh] bg-white">
-      <header className="mb-[23px] flex items-center gap-[7px] border-b border-[#eee] pb-[18px]">
-        <button type="button" onClick={onBack} aria-label="내 기록으로 돌아가기" className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-[#33363a] hover:bg-[#f5f5f6]">
+      <header className="mb-[23px] flex items-center gap-[7px] border-b border-line pb-[18px]">
+        <button type="button" onClick={onBack} aria-label="내 기록으로 돌아가기" className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-chip">
           <ChevronIcon dir="left" size={22} />
         </button>
-        <h1 className="text-xl font-extrabold tracking-tight">지난 실행 기록</h1>
+        <h1 className="text-head-sm font-bold">지난 실행 기록</h1>
       </header>
       <div className="mb-2 flex items-center justify-between gap-2.5">
-        <strong className="text-[15px]">날짜별 완료 현황</strong>
-        <span className="whitespace-nowrap text-[13px] text-[#76777c]">{records.length}일의 기록</span>
+        <strong className="text-body-lg">날짜별 완료 현황</strong>
+        <span className="whitespace-nowrap text-caption-md text-subtle">{records.length}일의 기록</span>
       </div>
       {records.length > 0 ? (
-        <div className="border-t border-[#f0f0f1]">
+        <div className="border-t border-line">
           {records.map((r) => (
             <RecordRow key={r.date} {...r} large onOpen={onOpenDate} />
           ))}

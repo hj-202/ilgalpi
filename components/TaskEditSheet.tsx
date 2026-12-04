@@ -13,7 +13,7 @@ import {
 import { ConditionSheetFrame } from "./ConditionSheet";
 
 const fieldClass =
-  "w-full rounded-xl border border-[#e3e3e5] bg-white px-3 py-2.5 text-sm focus:border-selected";
+  "w-full rounded-xl border border-border bg-white px-3 py-2.5 text-body-lg focus:border-selected";
 
 /**
  * 할 일 수정 바텀시트. 편집 중인 값은 시트 안의 임시 상태이고 `저장하기`를 눌러야 patchTask로 저장된다.

@@ -13,7 +13,7 @@ export function loadingSub(slow: boolean) {
   return slow ? LOADING_SUB_SLOW : LOADING_SUB;
 }
 
-/** 추천 요청 중 목록·결과 영역을 대신하는 미니멀 로딩(시안: design-references/loading/03). 회색 트랙은 고정, 레드 라인이 12시부터 시계 방향으로 차오르기를 반복한다 */
+/** 추천 요청 중 목록·결과 영역을 대신하는 미니멀 로딩(시안: design-references/loading/03). 회색 트랙은 고정, 브랜드 Teal 라인이 12시부터 시계 방향으로 차오르기를 반복한다 */
 /** 로딩 직전 영역 높이를 그대로 유지하되 너무 작거나 크지 않게 제한한다(화면이 갑자기 줄거나 늘어나지 않도록) */
 export const LOADING_MIN_H = 290;
 export const LOADING_MAX_H = 480;
@@ -45,8 +45,8 @@ export default function RecommendLoading({ prevHeight = null }: { prevHeight?: n
           transform="rotate(-90 70 70)"
         />
       </svg>
-      <p className="mt-8 text-xl font-bold tracking-tight">{LOADING_MAIN}</p>
-      <p className="mt-2.5 text-base text-subtle">{loadingSub(slow)}</p>
+      <p className="mt-8 text-head-sm font-bold">{LOADING_MAIN}</p>
+      <p className="mt-2.5 text-body-lg text-subtle">{loadingSub(slow)}</p>
     </div>
   );
 }

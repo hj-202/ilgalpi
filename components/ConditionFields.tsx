@@ -34,9 +34,9 @@ export const DEFAULT_CONDITION: ConditionValue = {
 
 const IMPORTANCE_VALUES: Importance[] = ["low", "medium", "high"];
 
-export const conditionLabel = "mb-2 block text-xs font-semibold text-[#707277]";
+export const conditionLabel = "mb-2 block text-caption-md font-semibold text-subtle";
 const fieldClass =
-  "w-full rounded-xl border border-[#e3e3e5] bg-white px-3 py-2.5 text-sm focus:border-selected";
+  "w-full rounded-xl border border-border bg-white px-3 py-2.5 text-body-lg focus:border-selected";
 
 /** 편집 값 → 저장할 완료 기한. 날짜가 없으면 시간도 없다(시간만 저장되지 않는다) */
 export function dueFromCondition(
@@ -162,7 +162,7 @@ export default function ConditionFields({
             className={`${fieldClass} mt-2 flex items-center justify-between gap-2 whitespace-nowrap text-left`}
           >
             <span
-              className={`min-w-0 truncate ${value.dueDate ? "" : "text-[#9b9ca3]"}`}
+              className={`min-w-0 truncate ${value.dueDate ? "" : "text-subtle"}`}
             >
               {value.dueDate
                 ? `${formatDotDate(value.dueDate)}${value.dueTime ? ` ${formatKoreanTime(value.dueTime)}` : ""}`

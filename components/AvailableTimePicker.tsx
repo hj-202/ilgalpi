@@ -6,7 +6,7 @@ import { AVAIL_MAX, AVAIL_MIN, AVAIL_PRESETS } from "@/lib/constants";
 import { formatAvailable, formatMinutes } from "@/lib/format";
 import { OptionChip } from "./ui";
 
-const numInput = "h-10 w-16 rounded-lg border border-[#e5e5e7] px-2 text-center text-sm";
+const numInput = "h-10 w-16 rounded-lg border border-border px-2 text-center text-body-lg";
 
 /** 선택한 날짜의 '이날 작업 가능한 시간'. 값은 분 단위로 날짜마다 따로 저장되며, 작업 완료로 자동 차감되지 않는다. */
 export default function AvailableTimePicker({
@@ -53,8 +53,8 @@ export default function AvailableTimePicker({
   return (
     <div className="border-b border-line pb-[18px] pt-[22px]">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-lg font-bold tracking-tight">이날 작업 가능한 시간</h2>
-        <span className={readOnly ? "text-[13px] font-semibold text-[#222222]" : "text-[13px] text-subtle"}>{formatAvailable(value)}</span>
+        <h2 className="text-head-sm font-bold">이날 작업 가능한 시간</h2>
+        <span className={readOnly ? "text-caption-md font-semibold text-ink" : "text-caption-md text-subtle"}>{formatAvailable(value)}</span>
       </div>
       {!readOnly && (
       <>
@@ -86,10 +86,10 @@ export default function AvailableTimePicker({
           className="mt-3 flex flex-wrap items-center gap-2"
         >
           <input autoFocus type="number" inputMode="numeric" min={0} max={24} value={hours} onChange={(e) => setHours(e.target.value)} aria-label="시간" className={numInput} />
-          <span className="text-sm text-subtle">시간</span>
+          <span className="text-body-md text-subtle">시간</span>
           <input type="number" inputMode="numeric" min={0} max={59} value={mins} onChange={(e) => setMins(e.target.value)} aria-label="분" className={numInput} />
-          <span className="text-sm text-subtle">분</span>
-          <button type="submit" className="h-10 rounded-lg bg-selected px-4 text-sm font-semibold text-white">
+          <span className="text-body-md text-subtle">분</span>
+          <button type="submit" className="h-10 rounded-lg bg-selected px-4 text-body-md font-semibold text-white">
             적용
           </button>
           <button
@@ -98,14 +98,14 @@ export default function AvailableTimePicker({
               setEditing(false);
               setError(null);
             }}
-            className="h-10 px-2 text-sm text-subtle"
+            className="h-10 px-2 text-body-md text-subtle"
           >
             취소
           </button>
         </form>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-xs text-primary-dark">
+        <p role="alert" className="mt-2 text-caption-sm text-danger-ink">
           {error}
         </p>
       )}

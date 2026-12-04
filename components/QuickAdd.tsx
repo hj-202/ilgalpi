@@ -73,12 +73,12 @@ export default function QuickAdd({
             aria-label="할 일 입력"
             aria-invalid={!!error}
             enterKeyHint="done"
-            className="min-w-0 flex-1 rounded-xl border border-[#e8e8e9] bg-white px-3 py-3 text-[15px] text-[#242424] placeholder:text-[#9b9ca3] focus:border-selected"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-white px-3 py-3 text-body-lg text-ink placeholder:text-subtle focus:border-selected"
           />
         </div>
 
         {error && (
-          <p role="alert" className="text-xs text-primary-dark">
+          <p role="alert" className="text-caption-sm text-danger-ink">
             {error}
           </p>
         )}
@@ -88,7 +88,7 @@ export default function QuickAdd({
             type="button"
             onClick={() => setOpen(true)}
             aria-haspopup="dialog"
-            className="h-11 w-[100px] shrink-0 rounded-xl bg-[#f0f0f2] text-sm font-semibold text-[#4a4b50] transition-colors hover:bg-[#e8e8eb] active:bg-[#e3e3e7]"
+            className="h-11 w-[100px] shrink-0 rounded-xl bg-chip text-body-md font-semibold text-secondary transition-colors hover:bg-line active:bg-border"
           >
             조건 설정
           </button>

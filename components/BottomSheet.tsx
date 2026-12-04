@@ -106,7 +106,7 @@ export default function BottomSheet({
           className="sheet-panel flex max-h-[min(92dvh,720px)] w-full max-w-[480px] flex-col rounded-t-3xl bg-white shadow-xl outline-none"
         >
           <div
-            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#dedee1]"
+            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border"
             aria-hidden
           />
           {children}

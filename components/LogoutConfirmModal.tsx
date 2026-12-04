@@ -18,7 +18,7 @@ export default function LogoutConfirmModal({
   return (
     <Modal title="로그아웃하시겠어요?" onClose={onCancel}>
       {unsavedChanges && (
-        <p role="alert" className="mt-2 text-[13px] leading-relaxed text-[#6f7176]">
+        <p role="alert" className="mt-2 text-caption-md text-subtle">
           아직 저장되지 않은 변경이 있어요. 지금 로그아웃하면 변경 내용이 사라질 수 있어요.
         </p>
       )}

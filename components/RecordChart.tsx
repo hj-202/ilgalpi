@@ -47,15 +47,15 @@ export default function RecordChart({
     requestAnimationFrame(() => group.current?.querySelectorAll<HTMLElement>("[data-bar]")[next]?.focus());
   };
 
-  const periodBtn = "flex h-10 w-10 items-center justify-center rounded-lg text-[#777] hover:bg-surface-muted";
+  const periodBtn = "flex h-10 w-10 items-center justify-center rounded-lg text-subtle hover:bg-surface-muted";
 
   return (
-    <section aria-labelledby="chart-title" className="rounded-[19px] border border-[#e6e6e8] bg-white px-[15px] pb-[17px] pt-[18px] shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+    <section aria-labelledby="chart-title" className="rounded-[19px] border border-line bg-white px-[15px] pb-[17px] pt-[18px] shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
       <div className="flex items-center justify-between gap-1.5">
-        <h2 id="chart-title" className="text-lg font-extrabold tracking-tight">
+        <h2 id="chart-title" className="text-head-sm font-bold">
           얼마나 해냈을까?
         </h2>
-        <div role="group" aria-label="조회 방식" className="flex gap-0.5 rounded-xl bg-[#f5f5f6] p-[3px]">
+        <div role="group" aria-label="조회 방식" className="flex gap-0.5 rounded-xl bg-chip p-[3px]">
           {(
             [
               ["week", "주간"],
@@ -70,7 +70,7 @@ export default function RecordChart({
                 if (key !== mode) track("History Period Changed", { period_type: key === "week" ? "weekly" : "monthly" });
                 change(key, 0);
               }}
-              className={`min-h-8 rounded-[9px] px-3 text-[13px] ${mode === key ? "bg-white font-bold text-ink shadow-[0_1px_5px_rgba(0,0,0,0.05)]" : "text-[#7b7c82]"}`}
+              className={`min-h-8 rounded-[9px] px-3 text-caption-md ${mode === key ? "bg-white font-bold text-ink shadow-[0_1px_5px_rgba(0,0,0,0.05)]" : "text-subtle"}`}
             >
               {label}
             </button>
@@ -79,7 +79,7 @@ export default function RecordChart({
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-1.5">
-        <span className="text-[13px] text-[#76777c]">{period.heading}</span>
+        <span className="text-caption-md text-subtle">{period.heading}</span>
         <div className="-mr-2 flex items-center">
           <button type="button" className={periodBtn} onClick={() => change(mode, offset - 1)} aria-label={mode === "week" ? "이전 주" : "이전 달"}>
             <ChevronIcon dir="left" size={18} />
@@ -92,7 +92,7 @@ export default function RecordChart({
 
       {period.hasRecords ? (
         <>
-          <div ref={group} role="group" aria-label="완료율 막대그래프" onKeyDown={onKey} className={`mt-[54px] flex h-[174px] items-end border-b border-[#e9e9eb] min-[461px]:h-[196px] ${slots ? "px-2" : "gap-2.5"}`}>
+          <div ref={group} role="group" aria-label="완료율 막대그래프" onKeyDown={onKey} className={`mt-[54px] flex h-[174px] items-end border-b border-line min-[461px]:h-[196px] ${slots ? "px-2" : "gap-2.5"}`}>
             {period.bars.map((b, i) => {
               const h = b.pct === null ? "2px" : b.pct === 0 ? "6px" : `${b.pct}%`;
               return (
@@ -107,13 +107,13 @@ export default function RecordChart({
                 >
                   <span
                     className={`block rounded-t-[10px] transition-[height,background] duration-200 ${slots ? "w-[calc(100%-12.3px)] max-w-[42px]" : "w-full max-w-[69px]"} ${
-                      b.pct === null ? "rounded-none bg-[#ececee]" : idx === i ? "bg-primary" : "bg-bar"
+                      b.pct === null ? "rounded-none bg-line" : idx === i ? "bg-primary" : "bg-bar"
                     }`}
                     style={{ height: h }}
                   />
                   {idx === i && b.pct !== null && (
                     <span
-                      className="absolute left-1/2 z-[1] flex h-8 w-[58px] -translate-x-1/2 items-center justify-center rounded-[9px] border border-[#f0d6d8] bg-white text-[13px] font-extrabold text-primary shadow-[0_2px_6px_rgba(0,0,0,0.07)] after:absolute after:-bottom-[6px] after:left-1/2 after:h-[9px] after:w-[9px] after:-translate-x-1/2 after:rotate-45 after:border-b after:border-r after:border-[#f0d6d8] after:bg-white after:content-['']"
+                      className="absolute left-1/2 z-[1] flex h-8 w-[58px] -translate-x-1/2 items-center justify-center rounded-[9px] border border-primary-border bg-white text-caption-md font-bold text-primary-ink shadow-[0_2px_6px_rgba(0,0,0,0.07)] after:absolute after:-bottom-[6px] after:left-1/2 after:h-[9px] after:w-[9px] after:-translate-x-1/2 after:rotate-45 after:border-b after:border-r after:border-primary-border after:bg-white after:content-['']"
                       style={{ bottom: `calc(${h} + 11px)` }}
                       aria-hidden
                     >
@@ -126,7 +126,7 @@ export default function RecordChart({
           </div>
           <div className={`mt-[7px] flex ${slots ? "px-2" : "gap-2.5"}`} aria-hidden>
             {period.bars.map((b, i) => (
-              <span key={b.key} className={`flex-1 whitespace-nowrap text-center text-xs ${idx === i ? "font-extrabold text-primary" : "text-[#7b7c82]"}`}>
+              <span key={b.key} className={`flex-1 whitespace-nowrap text-center text-caption-sm ${idx === i ? "font-bold text-primary-ink" : "text-subtle"}`}>
                 {b.label}
               </span>
             ))}
@@ -135,17 +135,17 @@ export default function RecordChart({
             {sel && sel.pct !== null ? (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <strong className="text-sm">{mode === "week" ? `${WEEKDAY_FULL[idx]} 실행 기록` : `${sel.label} 실행 기록`}</strong>
-                  <span className="text-sm">
-                    <b className="text-primary">{sel.pct}%</b> · 완료 {sel.done}/{sel.total}
+                  <strong className="text-body-md">{mode === "week" ? `${WEEKDAY_FULL[idx]} 실행 기록` : `${sel.label} 실행 기록`}</strong>
+                  <span className="text-body-md">
+                    <b className="text-primary-ink">{sel.pct}%</b> · 완료 {sel.done}/{sel.total}
                   </span>
                 </div>
-                <p className="mt-1.5 text-[13px] text-[#76777c]">
+                <p className="mt-1.5 text-caption-md text-subtle">
                   계획한 {sel.total}개의 할 일 중 {sel.done}개를 완료했어요.
                 </p>
               </>
             ) : (
-              <strong className="text-sm">선택한 항목에는 기록이 없어요</strong>
+              <strong className="text-body-md">선택한 항목에는 기록이 없어요</strong>
             )}
           </div>
         </>

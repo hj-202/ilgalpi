@@ -143,7 +143,7 @@ export function DueTimeField({
   return (
     <section aria-label="마감 시간" className={className}>
       <div className={`flex items-center justify-between ${rowHeight}`}>
-        <span className="text-sm font-bold">마감 시간</span>
+        <span className="text-body-md font-bold">마감 시간</span>
         {time ? (
           <span className="flex items-center">
             <button
@@ -151,7 +151,7 @@ export function DueTimeField({
               aria-expanded={expanded}
               onClick={() => setOpen(!expanded)}
               aria-label={`마감 시간 ${formatKoreanTime(time)} 수정`}
-              className="min-h-[44px] text-sm font-bold"
+              className="min-h-[44px] text-body-md font-bold"
             >
               {formatKoreanTime(time)}
             </button>
@@ -175,14 +175,14 @@ export function DueTimeField({
               onChange("18:00");
               setOpen(true);
             }}
-            className="min-h-[44px] px-2 text-sm font-bold text-primary disabled:cursor-not-allowed disabled:text-[#c3c4ca]"
+            className="min-h-[44px] px-2 text-body-md font-bold text-primary-ink disabled:cursor-not-allowed disabled:text-disabled"
           >
             + 추가
           </button>
         )}
       </div>
       {disabled && !time && (
-        <p className="text-xs text-[#85878d]">
+        <p className="text-caption-sm text-subtle">
           날짜를 먼저 선택하면 시간을 추가할 수 있어요.
         </p>
       )}
@@ -213,7 +213,7 @@ export function DueCalendar({
   return (
     <section aria-label="완료 기한">
       {past && (
-        <p className="mt-1 text-xs text-[#767780]">이미 지난 날짜예요.</p>
+        <p className="mt-1 text-caption-sm text-subtle">이미 지난 날짜예요.</p>
       )}
       <div className="mt-2 flex items-center justify-between">
         <button
@@ -224,7 +224,7 @@ export function DueCalendar({
         >
           <ChevronIcon dir="left" size={20} />
         </button>
-        <strong className="text-[15px]">{formatYearMonth(month)}</strong>
+        <strong className="text-body-lg">{formatYearMonth(month)}</strong>
         <button
           type="button"
           onClick={() => onMonth(addMonths(month, 1))}
@@ -235,7 +235,7 @@ export function DueCalendar({
         </button>
       </div>
       <div
-        className="mt-1 grid grid-cols-7 text-center text-xs text-[#85878d]"
+        className="mt-1 grid grid-cols-7 text-center text-caption-sm text-subtle"
         aria-hidden
       >
         {WEEKDAY_SHORT_SUN_FIRST.map((w) => (
@@ -258,11 +258,11 @@ export function DueCalendar({
                 aria-label={formatDotDate(d)}
                 aria-current={d === today ? "date" : undefined}
                 onClick={() => onSelect(d)}
-                className={`mx-auto grid h-10 w-10 place-items-center rounded-full text-[15px] ${
+                className={`mx-auto grid h-10 w-10 place-items-center rounded-full text-body-lg ${
                   selected
                     ? "bg-primary font-bold text-white"
                     : d === today
-                      ? "font-bold text-primary ring-1 ring-primary/50"
+                      ? "font-bold text-primary-ink ring-1 ring-primary/50"
                       : "text-ink hover:bg-chip"
                 }`}
               >
