@@ -19,6 +19,9 @@ const NOTE_TEXT = "text-caption-md font-medium";
 
 export const STALE_MESSAGE = "할 일이나 조건이 변경됐어요. 최신 우선순위를 확인하려면 다시 추천받아 주세요.";
 
+/** 기본 추천은 자유 입력을 해석하지 못한다 */
+export const CONTEXT_NOT_APPLIED = "입력한 추가 상황은 이번 기본 추천에 반영하지 못했어요. 다시 추천받으면 AI 추천을 시도해요.";
+
 /** 추천 방식 구분: 실제 Gemini 호출이 성공한 결과만 'AI 추천' */
 export function TypeBadge({ type }: { type: StoredRecommendation["recommendationType"] }) {
   const style = type === "ai" ? "bg-highlight text-highlight-ink" : "bg-chip text-secondary";
@@ -83,7 +86,11 @@ export function RecommendResult({
   const projectById = new Map(projects.map((p) => [p.id, p]));
   const ranked = rec ? rec.taskRankings.filter((r) => taskById.has(r.taskId)) : [];
   const title = selected === today ? "오늘의 우선순위" : `${formatMonthDay(selected)}의 우선순위`;
-  const summary = !rec ? [] : rec.recommendationType === "basic" ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...rec.warnings] : rec.warnings;
+  const summary = !rec
+    ? []
+    : rec.recommendationType === "basic"
+      ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...(rec.userContext ? [CONTEXT_NOT_APPLIED] : []), ...rec.warnings]
+      : rec.warnings;
 
   return (
     <section aria-labelledby="rec-title" className="flex flex-col gap-3">
@@ -190,7 +197,7 @@ export function BottomActionBar({
   canRecommend,
   loading,
   notice,
-  needsMoreTasks,
+  hint,
   onRecommend,
   onShowList,
   onShowRec,
@@ -201,15 +208,15 @@ export function BottomActionBar({
   loading: boolean;
   /** 목록 화면에서만 오류 안내를 버튼 위에 보인다 */
   notice: PanelNotice | null;
-  /** 이날 등록한 할 일이 1개뿐이라 추천할 수 없는 상태: 버튼 위에 안내 말풍선을 띄운다 */
-  needsMoreTasks: boolean;
+  /** 추천 버튼이 꺼진 이유. 있으면 버튼 위에 안내 말풍선을 띄운다 */
+  hint: string | null;
   onRecommend: () => void;
   onShowList: () => void;
   onShowRec: () => void;
 }) {
   const scrollable = useScrollable();
   // 오류 안내가 같은 자리에 있으면 겹치지 않도록 말풍선은 띄우지 않는다
-  const tooltip = needsMoreTasks && !canRecommend && !loading && !notice;
+  const tooltip = !canRecommend && !loading && !notice ? hint : null;
   const secondary = loading ? null : showingRec ? { label: "할 일 목록", onClick: onShowList } : hasRec ? { label: "추천 결과", onClick: onShowRec } : null;
   return (
     <div
@@ -245,7 +252,7 @@ export function BottomActionBar({
           >
             {loading ? "분석 중" : hasRec ? "다시 추천받기" : "우선순위 추천받기"}
           </Button>
-          {tooltip && <CtaTooltip id="recommend-tooltip">할 일 2개부터 추천받을 수 있어요.</CtaTooltip>}
+          {tooltip && <CtaTooltip id="recommend-tooltip">{tooltip}</CtaTooltip>}
         </div>
       </div>
     </div>

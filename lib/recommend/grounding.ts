@@ -29,7 +29,8 @@ export function buildFacts(input: {
   currentTime?: string | null;
   planDate: string;
   availableMinutes: number;
-  tasks: Array<{ dueDate: string | null; dueTime: string | null; minutesUntilDue?: number | null }>;
+  userContext?: string | null;
+  tasks: Array<{ title?: string; dueDate: string | null; dueTime: string | null; minutesUntilDue?: number | null }>;
 }): Facts {
   const dates = new Set<string>([md(input.currentDate), md(input.planDate)]);
   const times = new Set<string>();
@@ -42,6 +43,12 @@ export function buildFacts(input: {
     if (t.dueDate) dates.add(md(t.dueDate));
     if (t.dueTime) times.add(t.dueTime);
     if (typeof t.minutesUntilDue === "number") addDuration(durations, Math.abs(t.minutesUntilDue));
+  }
+  // 이유에서 작업 제목·추가 상황을 인용할 수 있으므로 거기에 적힌 날짜·시간 표현도 사실로 본다
+  for (const text of [...input.tasks.map((t) => t.title ?? ""), input.userContext ?? ""]) {
+    for (const m of text.matchAll(/(\d+)\s*(분|시간)/g)) durations.add(`${m[1]}${m[2]}`);
+    for (const m of text.matchAll(/(\d{1,2})\s*(?:월\s*|\/)(\d{1,2})/g)) dates.add(`${Number(m[1])}-${Number(m[2])}`);
+    for (const m of text.matchAll(/(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)/g)) times.add(`${m[1].padStart(2, "0")}:${m[2]}`);
   }
   return { dates, times, durations };
 }

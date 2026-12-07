@@ -6,12 +6,12 @@ import { track } from "@/lib/analytics";
 import { TITLE_MAX } from "@/lib/constants";
 import { DEFAULT_CONDITION, dueFromCondition, type ConditionValue } from "./ConditionFields";
 import { ConditionSheetFrame } from "./ConditionSheet";
-import { AssetIcon, ResetIcon } from "./icons";
+import { ResetIcon } from "./icons";
 import { inputClass } from "./ui";
 
 export const SAVE_FAILED_MESSAGE = "저장하지 못했어요. 입력한 내용은 그대로 두었어요. 브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요.";
 
-/** 할 일 입력 + 추천 조건(선택)을 한 시트에서 입력하고 `추가하기` 한 번으로 함께 저장한다. AI 추천은 실행하지 않는다 */
+/** 할 일 입력 + 추천 조건을 한 시트에서 입력하고 `추가하기` 한 번으로 함께 저장한다. AI 추천은 실행하지 않는다 */
 export default function AddTaskSheet({
   plannedDate,
   today,
@@ -78,50 +78,38 @@ export default function AddTaskSheet({
         },
       }}
       top={
-        <>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="add-task-input" className="text-body-lg font-semibold">
-              할 일
-            </label>
-            <input
-              id="add-task-input"
-              ref={input}
-              value={title}
-              maxLength={TITLE_MAX + 20}
-              onChange={(e) => {
-                const v = e.target.value;
-                setTitle(v);
-                if (!v.trim()) started.current = false;
-                else if (!started.current) {
-                  started.current = true;
-                  track("Entry Started");
-                }
-                setError(null);
-              }}
-              onKeyDown={(e) => {
-                // 한글 조합 중의 Enter는 무시한다
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  if (submit()) onClose();
-                }
-              }}
-              placeholder="예: 회의 자료 준비하기"
-              enterKeyHint="done"
-              aria-invalid={!!error}
-              className={`w-full ${inputClass}`}
-            />
-          </div>
-          <div className="h-px bg-line" />
-          <div className="flex flex-col gap-2">
-            <h4 className="text-body-lg font-semibold">
-              추천 조건 <span className="text-body-md font-normal text-subtle">(선택)</span>
-            </h4>
-            <p className="flex items-start gap-2 rounded-xl bg-chip px-4 py-3 text-body-md font-medium text-secondary">
-              <AssetIcon name="icon_ai_sparkle" size={20} />
-              <span>조건을 구체적으로 설정하면 내 상황에 더 잘 맞는 우선순위를 추천받을 수 있어요.</span>
-            </p>
-          </div>
-        </>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="add-task-input" className="text-body-lg font-semibold">
+            할 일
+          </label>
+          <input
+            id="add-task-input"
+            ref={input}
+            value={title}
+            maxLength={TITLE_MAX + 20}
+            onChange={(e) => {
+              const v = e.target.value;
+              setTitle(v);
+              if (!v.trim()) started.current = false;
+              else if (!started.current) {
+                started.current = true;
+                track("Entry Started");
+              }
+              setError(null);
+            }}
+            onKeyDown={(e) => {
+              // 한글 조합 중의 Enter는 무시한다
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                if (submit()) onClose();
+              }
+            }}
+            placeholder="예: 회의 자료 준비하기"
+            enterKeyHint="done"
+            aria-invalid={!!error}
+            className={`w-full ${inputClass}`}
+          />
+        </div>
       }
     />
   );

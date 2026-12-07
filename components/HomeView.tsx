@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { setDailyAvailableMinutes, setRecommendation } from "@/hooks/useAppStore";
+import { setDailyAvailableMinutes, setDailyContext, setRecommendation } from "@/hooks/useAppStore";
 import { track, trackPage } from "@/lib/analytics";
-import { availableFor, staleBaselineFor } from "@/lib/availability";
+import { availableFor, contextFor, staleBaselineFor } from "@/lib/availability";
 import { MAX_AI_TASKS } from "@/lib/constants";
 import { nowTimeLocal } from "@/lib/date";
 import { dayWhen } from "@/lib/progress";
@@ -17,6 +17,7 @@ import type { AppState, RecommendErrorCode, RecommendResponse } from "@/lib/type
 import AddTaskSheet from "./AddTaskSheet";
 import AvailableTimePicker from "./AvailableTimePicker";
 import Calendar from "./Calendar";
+import ContextSection from "./ContextSection";
 import DaySection, { consumeAddRequest } from "./DaySection";
 import ProgressCard from "./ProgressCard";
 import RecommendLoading from "./RecommendLoading";
@@ -71,8 +72,9 @@ export default function HomeView({
   const dayTasks = app.tasks.filter((t) => t.plannedDate === selected);
   const incomplete = getIncompleteTasks(dayTasks);
   const availableMinutes = availableFor(app, selected);
+  const userContext = contextFor(app, selected);
   const rec = app.recommendations[selected] ?? null;
-  const stale = rec ? isRecommendationStale(rec, dayTasks, staleBaselineFor(app, selected), today) : false;
+  const stale = rec ? isRecommendationStale(rec, dayTasks, staleBaselineFor(app, selected), today, userContext) : false;
   const tooMany = incomplete.length > MAX_AI_TASKS;
   const showingRec = viewRec && rec !== null && !loading;
 
@@ -92,7 +94,7 @@ export default function HomeView({
         today,
         nowTime,
       });
-      setRecommendation(selected, createStoredRecommendation(result, "basic", { tasks: incomplete, availableMinutes, date: today, excludedCompletedCount }));
+      setRecommendation(selected, createStoredRecommendation(result, "basic", { tasks: incomplete, availableMinutes, date: today, userContext, excludedCompletedCount }));
     } catch {
       return false;
     }
@@ -120,7 +122,7 @@ export default function HomeView({
     try {
       // 요청 생성·전송 중 어떤 예외가 나도 오류 코드로 돌려받는다(생성 실패는 INVALID_REQUEST). 아래 finally가 로딩을 푼다
       const result = await executeRecommend(
-        () => buildRecommendRequest({ tasks: dayTasks, projects: app.projects, availableMinutes, today, planDate, nowTime }),
+        () => buildRecommendRequest({ tasks: dayTasks, projects: app.projects, availableMinutes, today, planDate, nowTime, userContext }),
         async (request) => {
           const res = await fetch("/api/recommend", {
             method: "POST",
@@ -142,7 +144,7 @@ export default function HomeView({
           createStoredRecommendation(
             data.recommendation,
             "ai",
-            { tasks: request.tasks, availableMinutes: request.availableMinutes, date: request.currentDate, excludedCompletedCount },
+            { tasks: request.tasks, availableMinutes: request.availableMinutes, date: request.currentDate, userContext: request.userContext, excludedCompletedCount },
             data.meta.model,
           ),
         );
@@ -184,6 +186,17 @@ export default function HomeView({
   // 새 추천은 미완료 2개 이상이고 작업 가능 시간이 유효할 때만. 저장된 결과 보기는 이 조건과 별개다.
   const timeOk = showingRec ? availableMinutes !== null : timeReady;
   const canRecommend = incomplete.length >= 2 && !tooMany && !busy && timeOk;
+  // 버튼이 꺼진 이유를 말풍선으로 알린다. 추천 결과 화면에서 할 일을 완료해 개수가 줄어든 경우는 알리지 않는다
+  const disabledHint =
+    canRecommend || busy || tooMany
+      ? null
+      : incomplete.length < 2
+        ? showingRec && dayTasks.length >= 2
+          ? null
+          : "할 일 2개부터 추천받을 수 있어요"
+        : !timeOk
+          ? "작업 가능한 시간을 선택해 주세요"
+          : null;
   const showList = () => setViewRec(false);
   const showRec = () => {
     if (!rec) return;
@@ -233,17 +246,8 @@ export default function HomeView({
           readOnly={showingRec}
         />
 
-        {/* 할 일이 1개뿐이고 미완료인 경우의 안내는 하단 버튼의 말풍선이 대신한다 */}
-        {!showingRec && !loading && dayTasks.length > 0 && incomplete.length < 2 && !(dayTasks.length === 1 && incomplete.length === 1) && (
-          <p className="text-center text-caption-md text-subtle">
-            {incomplete.length === 1 ? "할 일을 1개 더 추가하면 우선순위를 추천받을 수 있어요." : "미완료 할 일이 2개 이상이면 추천받을 수 있어요."}
-          </p>
-        )}
-        {!loading && incomplete.length >= 2 && availableMinutes === null && !(timeReady && !showingRec) && (
-          <p className="text-center text-caption-md text-subtle">
-            {showingRec ? "할 일 목록에서 이날 작업 가능한 시간을 선택하면 다시 추천받을 수 있어요." : "이날 작업 가능한 시간을 선택하면 우선순위를 추천받을 수 있어요."}
-          </p>
-        )}
+        {!showingRec && <ContextSection key={selected} value={userContext} onChange={(text) => setDailyContext(selected, text)} />}
+
         {tooMany && (
           <p className="text-caption-md text-danger-ink">
             AI 분석은 한 번에 최대 30개까지 가능해요. 완료했거나 필요 없는 작업을 정리해 주세요. (현재 {incomplete.length}개)
@@ -257,7 +261,7 @@ export default function HomeView({
         canRecommend={canRecommend}
         loading={busy}
         notice={showingRec ? null : notice}
-        needsMoreTasks={dayTasks.length === 1 && !busy}
+        hint={disabledHint}
         onRecommend={runAI}
         onShowList={showList}
         onShowRec={showRec}

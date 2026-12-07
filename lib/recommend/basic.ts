@@ -1,14 +1,15 @@
 import { MAX_WARNINGS } from "../constants";
 import { daysUntilDue, formatDueChip, minutesUntilDue } from "../date";
-import { formatMinutes, truncate } from "../format";
+import { truncate } from "../format";
 import type { Importance, Project, RecommendationResult, Task } from "../types";
+import { cleanDependencies, inferDependencies, orderByDependencies, timeWarnings, type Dependency } from "./plan";
 
 export interface BasicInput {
   /** 추천 대상 날짜의 미완료 작업 */
   tasks: Task[];
   /** 미완료 작업이 있는 프로젝트 */
   projects: Project[];
-  /** 이날 작업 가능한 시간(분). 순위 기준이 아니라 주의사항 판단에만 쓴다 */
+  /** 이날 작업 가능한 시간(분). 순위 점수가 아니라 시간 부족 안내에 쓴다 */
   availableMinutes: number;
   /** 사용자 로컬 '오늘' */
   today: string;
@@ -131,6 +132,14 @@ function explain(cur: Scored, prev: Scored | null, next: Scored | null, all: Sco
 
 const q = (title: string) => `‘${truncate(title, 30)}’`;
 
+/** 관계가 있는 작업의 이유. 제목으로 추정한 관계이므로 단정하지 않는다 */
+function relationReason(id: string, deps: Dependency[], byId: Map<string, Scored>): string {
+  const next = deps.find((d) => d.before === id);
+  if (next) return `${q(byId.get(next.after)!.task.title)}에 앞서 준비해 두어야 할 작업으로 보여요.`;
+  const prev = deps.find((d) => d.after === id)!;
+  return `${q(byId.get(prev.before)!.task.title)}을(를) 마친 뒤 이어서 제출하는 순서가 자연스러워 보여요.`;
+}
+
 /** 규칙 기반 기본 추천. AI 분석이 아니며 입력된 조건(마감·중요도·규모)만으로 설명한다. */
 export function basicRecommend(input: BasicInput): RecommendationResult {
   const { tasks, projects, availableMinutes, today, nowTime } = input;
@@ -140,8 +149,8 @@ export function basicRecommend(input: BasicInput): RecommendationResult {
     const chip = formatDueChip(task.dueDate, task.dueTime, today, nowTime);
     // 오늘 마감 시각이 이미 지났다면 점수에서는 마감 지남으로 취급(문구는 실제 d 기준)
     const scoreD = d === 0 && chip === "마감 지남" ? -1 : d;
-    const left = minutesUntilDue(task.dueDate, task.dueTime, today, nowTime);
-    // 시각이 있는 오늘 마감이 3시간 안이면 날짜만 있는 오늘 마감보다 조금 더 급하게 본다
+    const left = minutesUntilDue(task.dueDate, task.dueTime ?? "23:59", today, nowTime);
+    // 오늘 마감까지 실제로 3시간 이내면 조금 더 급하게 본다. 시각을 지정했는지와 무관하게 남은 시간으로 판단한다
     const timeBonus = d === 0 && left !== null && left <= 180 ? 5 : 0;
     // 규모가 큰 작업은 마감이 가까울수록 일찍 착수해야 하므로 가점. 미정은 가감 없음
     const earlyStart = task.effort === "long" && scoreD !== null && scoreD <= 3 ? 5 : 0;
@@ -162,13 +171,22 @@ export function basicRecommend(input: BasicInput): RecommendationResult {
     return a.task.createdAt.localeCompare(b.task.createdAt);
   });
 
+  // 제목으로 확실한 선후관계가 있으면, 선행 작업이 후행 작업 앞자리로 올라온다
+  const deps = cleanDependencies(inferDependencies(tasks), tasks.map((t) => t.id));
+  const byId = new Map(scored.map((s) => [s.task.id, s]));
+  const ordered = orderByDependencies(scored.map((s) => s.task.id), deps).map((id) => byId.get(id)!);
+  const linked = new Set(deps.flatMap((d) => [d.before, d.after]));
+
   const rankOf = new Map<string, number>();
 
   // 이유는 '왜 이 순위인가'를 설명한다. 점수·정렬에 실제로 쓰인 값(마감·중요도·규모·동점 기준)만 근거로 쓰고,
   // 순위를 바꾸지 않는다. 입력에서 확인되지 않는 사실이나 점수에 쓰이지 않은 조건은 근거로 삼지 않는다.
-  const taskRankings = scored.map((cur, i) => {
+  // 관계로 묶인 작업은 동점 안내의 비교 대상에서 뺀다(순서를 가른 것이 점수가 아니기 때문)
+  const peer = (s: Scored | undefined) => (s && !linked.has(s.task.id) ? s : null);
+  const taskRankings = ordered.map((cur, i) => {
     rankOf.set(cur.task.id, i + 1);
-    return { taskId: cur.task.id, rank: i + 1, reason: explain(cur, scored[i - 1] ?? null, scored[i + 1] ?? null, scored) };
+    const reason = linked.has(cur.task.id) ? relationReason(cur.task.id, deps, byId) : explain(cur, peer(ordered[i - 1]), peer(ordered[i + 1]), scored);
+    return { taskId: cur.task.id, rank: i + 1, reason };
   });
 
   // 프로젝트 순위
@@ -195,19 +213,11 @@ export function basicRecommend(input: BasicInput): RecommendationResult {
     return { projectId: s.project.id, rank: i + 1, reason };
   });
 
-  // 주의사항: 마감 지남, 이날 작업 시간이 2시간 미만인데 큰 작업이 있는 경우
+  // 주의사항: 마감 지남, 시간 부족
   const warnings: string[] = [];
   const overdue = scored.filter((s) => s.scoreD !== null && s.scoreD < 0).length;
   if (overdue > 0) warnings.push(`마감이 지난 작업이 ${overdue}개 있어요. 일정을 다시 확인해 보세요.`);
-  if (availableMinutes < 120) {
-    for (const s of scored) {
-      if (s.task.effort === "long") {
-        warnings.push(
-          `${q(s.task.title)}은(는) 2시간을 넘을 수 있어요. 이날 작업 가능 시간(${formatMinutes(availableMinutes)})보다 길 수 있으니 따로 시간을 확보해 보세요.`,
-        );
-      }
-    }
-  }
+  warnings.push(...timeWarnings({ ordered: ordered.map((s) => s.task), deps, availableMinutes, today, nowTime }));
 
   return {
     projectRankings,

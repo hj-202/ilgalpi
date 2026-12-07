@@ -122,7 +122,7 @@ export default function BottomSheet({
           data-closing={closing}
           onClick={(e) => e.stopPropagation()}
           style={viewport ? { maxHeight: viewport.height - 8 } : undefined}
-          className="sheet-panel flex max-h-[min(92dvh,720px)] w-full max-w-[480px] flex-col rounded-t-3xl bg-white shadow-xl outline-none"
+          className="sheet-panel flex max-h-[calc(100dvh-max(37px,env(safe-area-inset-top)+8px))] w-full max-w-[480px] flex-col rounded-t-3xl bg-white shadow-xl outline-none"
         >
           <div
             className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line"
@@ -140,8 +140,12 @@ export default function BottomSheet({
  * 높이가 바뀌는 동안 스크롤바가 깜빡이며 폭을 차지하지 않도록 스크롤바는 숨기고(no-scrollbar) 스크롤은 그대로 둔다.
  * 높이는 안쪽 콘텐츠를 ResizeObserver로 재서 CSS transition으로 바꾼다. 첫 측정 전에는 transition을 걸지 않는다.
  */
-export function SheetBody({ children }: { children: ReactNode }) {
+export function SheetBody({ children, resetKey }: { children: ReactNode; /** 바뀌면(내부 화면 전환) 맨 위부터 보여준다 */ resetKey?: string }) {
+  const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (outer.current) outer.current.scrollTop = 0;
+  }, [resetKey]);
   const [h, setH] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -160,6 +164,7 @@ export function SheetBody({ children }: { children: ReactNode }) {
   }, []);
   return (
     <div
+      ref={outer}
       style={{ height: h ?? undefined }}
       className={`no-scrollbar min-h-0 shrink overflow-y-auto overscroll-contain ${ready ? "transition-[height] duration-200 ease-out" : ""}`}
     >

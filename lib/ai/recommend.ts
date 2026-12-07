@@ -1,7 +1,8 @@
-import { EFFORT_LABEL } from "../constants";
+import { EFFORT_LABEL, MAX_WARNINGS } from "../constants";
 import { daysUntilDue, minutesUntilDue } from "../date";
 import { buildValidationContext } from "../recommend/buildRequest";
 import { buildFacts } from "../recommend/grounding";
+import { exceedsAvailable, orderByDependencies, timeWarnings, type Dependency } from "../recommend/plan";
 import { checkReasonQuality } from "../recommend/reasonQuality";
 import { validateRecommendation } from "../recommend/validate";
 import type { RecommendationResult, RecommendErrorCode, RecommendRequest } from "../types";
@@ -77,6 +78,8 @@ export function buildAiInput(req: RecommendRequest, toShort: Map<string, string>
     planDate: req.planDate,
     timezone: req.timezone,
     availableMinutes: req.availableMinutes,
+    workloadExceedsAvailable: exceedsAvailable(req.tasks, req.availableMinutes),
+    userContext: req.userContext ?? null,
     projects: req.projects.map((p) => ({ id: toShort.get(p.id)!, name: p.name })),
     tasks: req.tasks.map((t) => ({
       id: toShort.get(t.id)!,
@@ -85,7 +88,8 @@ export function buildAiInput(req: RecommendRequest, toShort: Map<string, string>
       dueDate: t.dueDate,
       dueTime: t.dueTime,
       daysUntilDue: daysUntilDue(t.dueDate, req.currentDate),
-      minutesUntilDue: minutesUntilDue(t.dueDate, t.dueTime, req.currentDate, req.currentTime),
+      // 시각이 없는 마감은 그날 끝까지로 계산한다. 시각을 지정한 작업에만 남은 시간이 보이면 그쪽이 더 급해 보인다
+      minutesUntilDue: minutesUntilDue(t.dueDate, t.dueTime ?? "23:59", req.currentDate, req.currentTime),
       importance: t.importance,
       effort: t.effort ? EFFORT_LABEL[t.effort] : null,
     })),
@@ -99,8 +103,10 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
     input.tasks.map((t) => t.id),
     input.projects.map((p) => p.id),
     buildFacts(input),
-    Object.fromEntries(input.tasks.map((t) => [t.id, { hasDue: t.dueDate !== null, importance: t.importance }])),
+    Object.fromEntries(input.tasks.map((t) => [t.id, { hasDue: t.dueDate !== null, importance: t.importance, title: t.title }])),
+    req.userContext,
   );
+  const planTasks = req.tasks.map((t) => ({ ...t, id: toShort.get(t.id)! }));
 
   const started = Date.now();
   let prompt = buildUserPrompt(input);
@@ -152,7 +158,8 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
             input.tasks.map((t) => ({ id: t.id, dueDate: t.dueDate, dueTime: t.dueTime, daysUntilDue: t.daysUntilDue, minutesUntilDue: t.minutesUntilDue, importance: t.importance, effort: t.effort })),
           );
           const quality = { duplicates: report.duplicates.length, contradictions: report.contradictions.length };
-          return { ok: true, recommendation: restoreIds(outcome.result, toOrig), attempts: n, model, trail, quality, ...summarizeCalls(calls) };
+          const planned = applyPlan(outcome.result, outcome.dependencies, planTasks, req);
+          return { ok: true, recommendation: restoreIds(planned, toOrig), attempts: n, model, trail, quality, ...summarizeCalls(calls) };
         }
         violations = outcome.violations;
       } catch {
@@ -170,6 +177,30 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
     }
   }
   return { ok: false, code: "AI_INVALID_RESPONSE", detail: lastDetail, attempts: formatTries, trail, ...summarizeCalls(calls) };
+}
+
+/** 선후관계에 맞게 순서를 바로잡고, 입력으로 판단 가능한 시간 부족 안내를 앞에 붙인다 */
+function applyPlan(
+  result: RecommendationResult,
+  deps: Dependency[],
+  tasks: RecommendRequest["tasks"],
+  req: RecommendRequest,
+): RecommendationResult {
+  const order = orderByDependencies(result.taskRankings.map((r) => r.taskId), deps);
+  const reason = new Map(result.taskRankings.map((r) => [r.taskId, r.reason]));
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const time = timeWarnings({
+    ordered: order.map((id) => byId.get(id)!),
+    deps,
+    availableMinutes: req.availableMinutes,
+    today: req.currentDate,
+    nowTime: req.currentTime,
+  });
+  return {
+    ...result,
+    taskRankings: order.map((taskId, i) => ({ taskId, rank: i + 1, reason: reason.get(taskId)! })),
+    warnings: [...time, ...result.warnings].slice(0, MAX_WARNINGS),
+  };
 }
 
 function restoreIds(result: RecommendationResult, toOrig: Map<string, string>): RecommendationResult {

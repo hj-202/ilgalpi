@@ -10,6 +10,7 @@ import {
   monthGrid,
   WEEKDAY_SHORT_SUN_FIRST,
 } from "@/lib/date";
+import { PlusIcon } from "./icons";
 import { AMPM, HOURS, MINUTES, parseHm, toHm, Wheel } from "./TimeWheels";
 import { ChevronIcon, CloseIcon } from "./ui";
 
@@ -78,14 +79,11 @@ export function DueTimeField({
   onChange,
   disabled = false,
   className = "",
-  rowHeight = "min-h-[48px]",
 }: {
   time: string | null;
   onChange: (time: string | null) => void;
   disabled?: boolean;
   className?: string;
-  /** 행 높이 클래스. 조건 화면에서는 날짜 선택 필드(40px)와 같게 맞춘다 */
-  rowHeight?: string;
 }) {
   const [open, setOpen] = useState(false);
   const wheel = useRef<HTMLDivElement>(null);
@@ -104,16 +102,16 @@ export function DueTimeField({
 
   return (
     <section aria-label="마감 시간" className={className}>
-      <div className={`flex items-center justify-between ${rowHeight}`}>
-        <span className="text-body-md font-bold">마감 시간</span>
+      <div className="flex h-10 items-center justify-between">
+        <span className="text-body-md font-medium text-ink">마감 시간</span>
         {time ? (
-          <span className="flex items-center">
+          <span className="flex items-center gap-1">
             <button
               type="button"
               aria-expanded={expanded}
               onClick={() => setOpen(!expanded)}
               aria-label={`마감 시간 ${formatKoreanTime(time)} 수정`}
-              className="min-h-[44px] text-body-md font-bold"
+              className="min-h-[44px] text-body-md font-bold text-ink"
             >
               {formatKoreanTime(time)}
             </button>
@@ -124,7 +122,7 @@ export function DueTimeField({
                 onChange(null);
               }}
               aria-label="마감 시간 삭제"
-              className="-mr-2 grid h-11 w-8 place-items-center text-subtle active:text-ink"
+              className="relative grid size-4 place-items-center text-faint after:absolute after:-inset-y-3.5 after:-left-1 after:-right-3 after:content-[''] active:text-ink"
             >
               <CloseIcon size={16} />
             </button>
@@ -137,9 +135,10 @@ export function DueTimeField({
               onChange("18:00");
               setOpen(true);
             }}
-            className="min-h-[44px] px-2 text-body-md font-bold text-primary-ink disabled:cursor-not-allowed disabled:text-disabled"
+            className="flex min-h-[44px] items-center gap-0.5 pl-3 text-caption-md font-semibold text-primary disabled:cursor-not-allowed disabled:text-disabled"
           >
-            + 추가
+            <PlusIcon />
+            추가
           </button>
         )}
       </div>
@@ -149,7 +148,7 @@ export function DueTimeField({
         </p>
       )}
       {expanded && (
-        <div ref={wheel} className="sheet-view mt-1 pb-1">
+        <div ref={wheel} className="sheet-view">
           <CompactWheels value={time} onChange={onChange} />
         </div>
       )}

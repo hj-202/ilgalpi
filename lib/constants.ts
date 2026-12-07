@@ -18,6 +18,8 @@ export const REASON_MAX = {
 export const AVAIL_PRESETS = [60, 120, 180, 240, 300, 360];
 
 export const FEEDBACK_MAX = 1000;
+/** 홈 '추가 상황' 자유 입력 최대 글자 수(클라이언트·서버 공통) */
+export const CONTEXT_MAX = 300;
 
 export const EFFORT_OPTIONS = [
   { value: "short", label: "1시간 이내" },

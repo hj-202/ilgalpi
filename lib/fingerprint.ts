@@ -20,9 +20,11 @@ export function isRecommendationStale(
   tasks: Task[],
   availableMinutes: number,
   today: string,
+  userContext = "",
 ): boolean {
   if (rec.generatedForDate !== today) return true; // S5
   if (rec.availableMinutes !== availableMinutes) return true; // S4
+  if ((rec.userContext ?? "") !== userContext.trim()) return true; // 추가 상황 변경
 
   const byId = new Map(tasks.map((t) => [t.id, t]));
   for (const [id, fp] of Object.entries(rec.taskFingerprints)) {

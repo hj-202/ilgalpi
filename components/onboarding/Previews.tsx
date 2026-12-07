@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IMPORTANCE_LABEL } from "@/lib/constants";
 import type { Effort, Importance, Task } from "@/lib/types";
 import { DayMark, DayNumber } from "../Calendar";
 import { Metric } from "../MyPage";
 import ProgressCard from "../ProgressCard";
 import { RankCircle, SummaryNote, TypeBadge } from "../RecommendSection";
 import { CheckCircle, ConditionChips } from "../TaskItem";
-import { inputClass, MoreIcon, OptionChip } from "../ui";
+import { inputClass, MoreIcon } from "../ui";
 
 /*
  * 온보딩 1~4의 시각화 영역. 실제 서비스의 컴포넌트와 토큰을 그대로 쓰고, 노출 개수와 배치만 줄인 미리보기다.
@@ -20,6 +19,14 @@ import { inputClass, MoreIcon, OptionChip } from "../ui";
 /** 설계 크기. 네 단계가 같은 배율을 써서 컨테이너 너비가 단계마다 달라지지 않는다 */
 const WIDTH = 345;
 const HEIGHT = 420;
+/** 설계 크기보다 줄여 보여주는 비율. 393px 화면에서 좌우 여백이 9px씩 늘고, 안의 글자·아이콘·그래프도 같은 비율로 줄어든다 */
+const SHRINK = 327 / WIDTH;
+/** 카드 그림자가 들어갈 여백(px). 마스크 안에 있어야 그림자가 잘리지 않고 카드와 함께 사라진다 */
+const BLEED = 24;
+
+/** 아래에서부터 height만큼 서서히 사라지는 마스크. 직선 구간이 경계처럼 보이지 않도록 여러 단계로 완만하게 한다 */
+const fadeMask = (height: number) =>
+  `linear-gradient(to top, transparent, rgb(0 0 0 / 0.06) ${height * 0.2}px, rgb(0 0 0 / 0.22) ${height * 0.4}px, rgb(0 0 0 / 0.5) ${height * 0.6}px, rgb(0 0 0 / 0.82) ${height * 0.82}px, black ${height}px)`;
 
 /**
  * 컨테이너를 영역 아래쪽에 맞춰 놓는다(설명 문구와의 간격이 단계마다 같다).
@@ -27,29 +34,26 @@ const HEIGHT = 420;
  */
 function Frame({ children, fade, className = "" }: { children: React.ReactNode; fade: number; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(SHRINK);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const fit = () => {
-      if (el.clientHeight) setScale(Math.min(1, el.clientHeight / HEIGHT, el.clientWidth / WIDTH));
+      if (el.clientHeight) setScale(Math.min(1, el.clientHeight / HEIGHT, el.clientWidth / WIDTH) * SHRINK);
     };
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const mask = `linear-gradient(to bottom, black calc(100% - ${fade}px), transparent)`;
+  const mask = fadeMask(fade);
   return (
     <div ref={box} aria-hidden inert className="relative h-full w-full select-none">
-      {/* 그림자가 잘려 사각형 자국이 남지 않도록, 넘침을 자르는 영역은 좌우·위로 넉넉히 잡는다 */}
-      <div className="absolute -inset-x-6 -top-6 bottom-0 overflow-hidden">
-        <div
-          style={{ width: WIDTH, transform: `translateX(-50%) scale(${scale})` }}
-          className="absolute bottom-0 left-1/2 origin-bottom drop-shadow-[0_6px_20px_rgb(10_57_72/0.06)]"
-        >
-          <div data-preview style={{ maskImage: mask, WebkitMaskImage: mask }} className={`flex flex-col rounded-3xl bg-white p-5 text-left ${className}`}>
-            {children}
-          </div>
+      <div
+        style={{ width: WIDTH + BLEED * 2, paddingInline: BLEED, paddingTop: BLEED, transform: `translateX(-50%) scale(${scale})`, maskImage: mask, WebkitMaskImage: mask }}
+        className="absolute bottom-0 left-1/2 origin-bottom"
+      >
+        <div data-preview className={`flex flex-col rounded-3xl bg-white p-5 text-left shadow-[0_6px_20px_rgb(10_57_72/0.06)] ${className}`}>
+          {children}
         </div>
       </div>
     </div>
@@ -68,25 +72,17 @@ const TASKS = [
   sample("b", "회의 자료 준비하기", "high", "short"),
 ];
 
-/** 1. 할 일을 적고 필요한 조건만 고르면 바로 목록에 쌓인다 */
+/** 1. 할 일을 적으면 바로 목록에 쌓인다 */
 export function TasksPreview() {
   const [first, second] = TASKS;
   return (
-    <Frame fade={104} className="pb-3">
+    <Frame fade={56} className="pb-8">
       <p className="text-head-sm font-bold">할 일 추가</p>
       <div className={`${inputClass} mt-3 flex items-center`}>{first.title}</div>
-      <span className="mb-2 mt-3 text-body-md font-medium">중요도</span>
-      <div className="flex gap-[6px]">
-        {(["low", "medium", "high"] as const).map((v) => (
-          <OptionChip key={v} selected={v === first.importance} onClick={() => {}}>
-            {IMPORTANCE_LABEL[v]}
-          </OptionChip>
-        ))}
-      </div>
-      <p className="mt-4 border-t border-line pt-4 text-head-sm font-bold">오늘의 할 일</p>
+      <p className="mt-6 border-t border-line pt-6 text-head-sm font-bold">오늘의 할 일</p>
       <ul className="divide-y divide-line">
         {[first, second].map((t) => (
-          <li key={t.id} className="flex items-start gap-3 py-3">
+          <li key={t.id} className="flex items-start gap-3 py-4">
             <CheckCircle checked={false} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-body-lg font-medium">{t.title}</p>
@@ -104,7 +100,7 @@ export function TasksPreview() {
 
 /** 2. 우선순위 추천 결과: 순위 · 조건 · 이유 + AI 요약 */
 export function RankingPreview() {
-  const reasons = ["오늘 마감이고 중요도가 높아 가장 먼저 처리하는 것이 좋아요.", "중요도가 높아 미리 준비해 두면 부담을 줄일 수 있어요."];
+  const reasons = ["먼저 시작해야 고칠 부분이 생겨도 오늘 안에 여유 있게 보낼 수 있어요.", "짧게 끝나는 일이라 제안서를 보낸 뒤에 이어서 해도 부담이 적어요."];
   return (
     <Frame fade={56} className="pb-8">
       <div className="flex items-center justify-between gap-2">
@@ -124,7 +120,7 @@ export function RankingPreview() {
           </li>
         ))}
       </ol>
-      <SummaryNote lines={["고객사 제안서 수정 및 전달 작업의 마감이 오늘입니다."]} />
+      <SummaryNote lines={["집중이 필요한 일을 앞에, 가벼운 일을 뒤에 두면 하루 흐름이 편해져요."]} />
     </Frame>
   );
 }
@@ -134,7 +130,7 @@ const SUN_WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 /** 3. 날짜별 원형 달성률 + 선택한 날(오늘, 22일)의 진행 카드. 캘린더와 카드의 수치가 같다 */
 export function RecordPreview() {
   const selected = 4;
-  const days: Array<[done: number, total: number]> = [[1, 3], [3, 3], [2, 3], [4, 4], [3, 4], [0, 0], [0, 0]];
+  const days: Array<[done: number, total: number]> = [[1, 3], [3, 3], [2, 3], [4, 4], [3, 4], [0, 3], [0, 0]];
   const [done, total] = days[selected];
   return (
     <Frame fade={56} className="gap-4 pb-12">

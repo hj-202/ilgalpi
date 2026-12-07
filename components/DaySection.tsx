@@ -131,7 +131,7 @@ export default function DaySection({
         )}
 
         {total > 0 ? (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line [&>li:last-child]:pb-0">
             {dayTasks.map((t) => (
               <TaskItem
                 key={t.id}

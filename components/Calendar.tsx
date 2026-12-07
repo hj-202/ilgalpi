@@ -9,14 +9,14 @@ import { ChevronIcon, Segmented } from "./ui";
 
 export type DayState = "none" | "untouched" | "partial" | "complete";
 
-/** 할 일 없음(none)과 완료 0개(untouched)는 모양은 같고(Gray 원, 시안 기준) 상태·접근성 이름으로 구분한다 */
+/** 계획 없음(none)은 Gray 100 채움 원, 계획이 있고 완료 0개(untouched)는 Gray 200 테두리 원 */
 export function dayState(stat: DayStat | undefined): DayState {
   if (!stat || stat.total === 0) return "none";
   if (stat.done === 0) return "untouched";
   return stat.done >= stat.total ? "complete" : "partial";
 }
 
-/** 날짜별 완료 비율 원형 그래프(36px, 두께 3.5) / 전체 완료는 체크 배지 */
+/** 날짜별 완료 비율 원형 그래프(36px, 두께 3.5) / 계획만 있으면 빈 테두리 / 전체 완료는 체크 배지 */
 export function DayMark({ stat }: { stat: DayStat | undefined }) {
   const state = dayState(stat);
   if (state === "complete") return <CompleteBadge />;
@@ -39,6 +39,8 @@ export function DayMark({ stat }: { stat: DayStat | undefined }) {
             transform="rotate(-90 18 18)"
           />
         </>
+      ) : state === "untouched" ? (
+        <circle cx="18" cy="18" r={r} fill="none" stroke="var(--color-line)" strokeWidth="3.5" />
       ) : (
         <circle cx="18" cy="18" r="18" fill="var(--color-chip)" />
       )}

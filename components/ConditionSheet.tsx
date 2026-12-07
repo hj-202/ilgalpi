@@ -5,7 +5,7 @@ import BottomSheet, { SheetBody, useSheetClose } from "./BottomSheet";
 import Button from "./Button";
 import ConditionFields, { type ConditionValue } from "./ConditionFields";
 import { DueCalendar, DueTimeField } from "./DueSheet";
-import { ResetIcon } from "./icons";
+import { AssetIcon, ResetIcon } from "./icons";
 import { ChevronIcon, HeaderCloseButton } from "./ui";
 
 /**
@@ -126,9 +126,11 @@ function FrameBody({
   };
 
   const headerClass =
-    "sheet-view flex shrink-0 items-center justify-between px-5 pt-3";
+    "sheet-view flex shrink-0 items-center justify-between px-5 pt-2";
   const footerClass =
-    "sheet-view flex shrink-0 items-center gap-2 px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-2";
+    "sheet-view flex shrink-0 items-center gap-2 px-5 pb-[calc(16px+env(safe-area-inset-bottom))]";
+  // 아이콘 24px·터치 44px를 유지하면서 헤더 줄 높이는 제목(30px)에 맞춘다
+  const closeClass = "-my-[7px] -mr-2.5 grid h-11 w-11 place-items-center text-subtle";
 
   if (view === "due") {
     return (
@@ -139,7 +141,7 @@ function FrameBody({
               type="button"
               onClick={() => setView("edit")}
               aria-label="뒤로"
-              className="grid h-11 w-9 place-items-center text-ink"
+              className="-my-[7px] grid h-11 w-9 place-items-center text-ink"
             >
               <ChevronIcon dir="left" size={22} />
             </button>
@@ -147,10 +149,10 @@ function FrameBody({
               완료 기한
             </h3>
           </div>
-          <HeaderCloseButton onClick={close} />
+          <HeaderCloseButton onClick={close} className={closeClass} />
         </div>
-        <SheetBody>
-          <div key="b-due" className="sheet-view px-5 pb-3">
+        <SheetBody resetKey={view}>
+          <div key="b-due" className="sheet-view px-5 pb-5 pt-3">
             <DueCalendar
               date={date}
               onSelect={setDate}
@@ -162,7 +164,7 @@ function FrameBody({
               time={time}
               onChange={setTime}
               disabled={!date}
-              className="mt-3 border-t border-line pt-1"
+              className="mt-3 border-t border-line pt-2"
             />
           </div>
         </SheetBody>
@@ -206,15 +208,23 @@ function FrameBody({
         <h3 id={titleId} className="text-head-sm font-bold">
           {title}
         </h3>
-        <HeaderCloseButton onClick={close} />
+        <HeaderCloseButton onClick={close} className={closeClass} />
       </div>
-      <SheetBody>
+      <SheetBody resetKey={view}>
         <div
           key="b-edit"
           className="sheet-view flex flex-col gap-4 p-5"
         >
           {top}
+          <div className="h-px shrink-0 bg-line" />
           <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <h4 className="text-body-lg font-semibold">추천 조건</h4>
+              <p className="flex items-start gap-2 rounded-xl bg-chip px-4 py-3 text-body-md font-medium text-secondary">
+                <AssetIcon name="icon_ai_sparkle" size={20} />
+                <span>조건을 구체적으로 설정하면 내 상황에 더 잘 맞는 우선순위를 추천받을 수 있어요.</span>
+              </p>
+            </div>
             <ConditionFields
               value={cond}
               onChange={onCond}

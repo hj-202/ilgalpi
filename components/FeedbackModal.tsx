@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { track } from "@/lib/analytics";
 import { FEEDBACK_MAX } from "@/lib/constants";
+import Textarea from "./Textarea";
 import { Modal, showToast } from "./ui";
 import Button from "./Button";
 
@@ -50,26 +51,25 @@ export default function FeedbackModal({ onClose }: { onClose: () => void }) {
           void send();
         }}
       >
-        <textarea
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setError(null);
-          }}
-          maxLength={FEEDBACK_MAX}
-          placeholder="의견을 입력해 주세요"
-          aria-label="의견"
-          className="mt-3 h-[115px] w-full resize-y rounded-lg border border-border bg-white p-4 text-body-lg placeholder:text-faint"
-        />
-        <input tabIndex={-1} autoComplete="off" aria-hidden value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
-        <div className="mt-1 flex items-center justify-between gap-2 text-caption-sm text-subtle">
-          <span role="alert" className="text-danger-ink">
-            {error}
-          </span>
-          <span>
-            {text.length}/{FEEDBACK_MAX}
-          </span>
+        <div className="mt-3">
+          <Textarea
+            value={text}
+            onValueChange={(v) => {
+              setText(v);
+              setError(null);
+            }}
+            maxLength={FEEDBACK_MAX}
+            heightClass="h-[115px]"
+            placeholder="의견을 입력해 주세요"
+            aria-label="의견"
+            footer={
+              <span role="alert" className="text-caption-sm text-danger-ink">
+                {error}
+              </span>
+            }
+          />
         </div>
+        <input tabIndex={-1} autoComplete="off" aria-hidden value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
         <div className="mt-4 flex gap-[9px]">
           <Button variant="tertiary" onClick={onClose} disabled={sending} className="flex-1">
             취소

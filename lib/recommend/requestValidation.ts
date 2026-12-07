@@ -1,4 +1,4 @@
-import { AVAIL_MAX, AVAIL_MIN, MAX_AI_TASKS, PROJECT_NAME_MAX, TITLE_MAX } from "../constants";
+import { AVAIL_MAX, AVAIL_MIN, CONTEXT_MAX, MAX_AI_TASKS, PROJECT_NAME_MAX, TITLE_MAX } from "../constants";
 import { isValidHm, isValidYmd } from "../date";
 import type { RecommendErrorCode, RecommendRequest } from "../types";
 
@@ -19,12 +19,13 @@ const isText = (v: unknown, max: number): v is string =>
 export function validateRecommendRequest(body: unknown): Result {
   const invalid = { ok: false, code: "INVALID_REQUEST" } as const;
   if (!isObj(body)) return invalid;
-  const { currentDate, planDate, currentTime, timezone, availableMinutes, projects, tasks } = body;
+  const { currentDate, planDate, currentTime, timezone, availableMinutes, userContext, projects, tasks } = body;
 
   if (!isValidYmd(currentDate) || !isValidYmd(planDate)) return invalid;
   if (currentTime !== undefined && !isValidHm(currentTime)) return invalid;
   if (typeof timezone !== "string" || timezone.length === 0 || timezone.length > 64) return invalid;
   if (!isIntIn(availableMinutes, AVAIL_MIN, AVAIL_MAX)) return invalid;
+  if (userContext !== undefined && (typeof userContext !== "string" || userContext.trim().length > CONTEXT_MAX)) return invalid;
   if (!Array.isArray(projects) || !Array.isArray(tasks)) return invalid;
 
   if (tasks.length === 0) return { ok: false, code: "NO_TASKS" };
@@ -79,6 +80,7 @@ export function validateRecommendRequest(body: unknown): Result {
       ...(currentTime !== undefined ? { currentTime: currentTime as string } : {}),
       timezone,
       availableMinutes,
+      ...(typeof userContext === "string" && userContext.trim() ? { userContext: userContext.trim() } : {}),
       projects: cleanProjects.filter((p) => used.has(p.id)),
       tasks: cleanTasks,
     },

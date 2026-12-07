@@ -178,7 +178,8 @@ async function loadAccount(sb: SupabaseClient, user: AccountInfo, first: boolean
     const server = await fetchAccount(sb);
     const cur = ensureLoaded();
     if (cur.auth.user?.id !== user.id) return; // 그 사이 다른 계정으로 바뀜
-    commit({ accountApp: applyPending(server, pending.values()), accountLoad: "idle" });
+    // 추가 상황은 서버에 저장하지 않으므로 다시 읽을 때 화면의 값을 유지한다
+    commit({ accountApp: { ...applyPending(server, pending.values()), dailyContext: cur.accountApp?.dailyContext }, accountLoad: "idle" });
     if (first) maybeOfferImport(user.id);
   } catch (err) {
     console.error("[loadAccount error]", err);
@@ -351,7 +352,7 @@ export async function runImport(): Promise<boolean> {
   commit({
     importState: "idle",
     importOffer: null,
-    ...(server ? { accountApp: applyPending(server, pending.values()) } : {}),
+    ...(server ? { accountApp: { ...applyPending(server, pending.values()), dailyContext: ensureLoaded().accountApp?.dailyContext } } : {}),
   });
   return true;
 }
@@ -559,6 +560,11 @@ export function setDailyAvailableMinutes(date: string, minutes: number | null) {
     else daily[date] = minutes;
     return { ...app, dailyAvailableMinutes: daily };
   });
+}
+
+/** 날짜별 '추가 상황'. 지운 경우도 빈 문자열로 남겨, 이전 추천에 썼던 값이 다시 채워지지 않게 한다 */
+export function setDailyContext(date: string, text: string) {
+  update((app) => ({ ...app, dailyContext: { ...app.dailyContext, [date]: text } }));
 }
 
 /** 계획 날짜별 추천 결과 저장 */

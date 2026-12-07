@@ -171,7 +171,6 @@ export default function ConditionFields({
             time={value.dueTime}
             onChange={(t) => onChange({ ...value, dueTime: t })}
             className="mt-2"
-            rowHeight="h-10"
           />
         )}
       </div>

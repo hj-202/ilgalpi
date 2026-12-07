@@ -62,6 +62,8 @@ export interface StoredRecommendation extends RecommendationResult {
   generatedForDate: string;
   availableMinutes: number;
   taskFingerprints: Record<string, string>;
+  /** 이 추천을 만들 때 함께 보낸 '추가 상황'. 입력하지 않았으면 없다 */
+  userContext?: string;
   /** 이 추천을 만들 때 목록에서 제외한 완료 작업 수. 없으면(이전 데이터) 제외하지 않은 것으로 본다 */
   excludedCompletedCount?: number;
   model?: string;
@@ -74,6 +76,11 @@ export interface AppState {
   preferences: UserPreferences;
   /** 날짜(YYYY-MM-DD)별 이날 작업 가능한 시간(분) */
   dailyAvailableMinutes: Record<string, number>;
+  /**
+   * 날짜별 '추가 상황' 입력. 이전 데이터에는 없다.
+   * 비회원은 이 기기에 저장한다. 로그인 사용자는 DB 열이 없어 화면을 연 동안만 유지하고, 추천에 쓴 값은 추천 결과에 함께 저장된다.
+   */
+  dailyContext?: Record<string, string>;
   /** 계획 날짜(YYYY-MM-DD)별 추천 결과 */
   recommendations: Record<string, StoredRecommendation>;
 }
@@ -98,6 +105,8 @@ export interface RecommendRequest {
   currentTime?: string;
   timezone: string;
   availableMinutes: number;
+  /** 사용자가 적은 planDate의 '추가 상황'(참고 데이터). 비어 있으면 보내지 않는다 */
+  userContext?: string;
   projects: Array<{ id: string; name: string }>;
   tasks: Array<AnalysisTask & { isCompleted: false }>;
 }

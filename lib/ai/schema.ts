@@ -10,14 +10,23 @@ const ranking = (idKey: string) => ({
   propertyOrdering: [idKey, "rank", "reason"],
 });
 
+/** 작업 간 선후관계. 서버가 순서를 맞추는 데만 쓰고 저장하지 않는다 */
+const dependency = {
+  type: "OBJECT",
+  properties: { before: { type: "STRING" }, after: { type: "STRING" } },
+  required: ["before", "after"],
+  propertyOrdering: ["before", "after"],
+};
+
 export const RESPONSE_SCHEMA = {
   type: "OBJECT",
   properties: {
+    dependencies: { type: "ARRAY", items: dependency },
     taskRankings: { type: "ARRAY", items: ranking("taskId") },
     projectRankings: { type: "ARRAY", items: ranking("projectId") },
     warnings: { type: "ARRAY", items: { type: "STRING" } },
   },
-  required: ["taskRankings", "projectRankings", "warnings"],
-  // 작업 단위 판단을 먼저 생성한 뒤 프로젝트 순위를 맞추도록 유도
-  propertyOrdering: ["taskRankings", "projectRankings", "warnings"],
+  required: ["dependencies", "taskRankings", "projectRankings", "warnings"],
+  // 선후관계 → 작업 순위 → 프로젝트 순위 순으로 판단하도록 유도
+  propertyOrdering: ["dependencies", "taskRankings", "projectRankings", "warnings"],
 };

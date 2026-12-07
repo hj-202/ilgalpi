@@ -1,6 +1,7 @@
 import { MAX_WARNINGS, REASON_MAX } from "../constants";
 import { truncate } from "../format";
 import { findUngrounded, type Facts } from "./grounding";
+import { cleanDependencies, dependentsOf, type Dependency } from "./plan";
 import type {
   ProjectRanking,
   RecommendationResult,
@@ -15,11 +16,13 @@ export interface ValidationContext {
   /** 주어지면 이유·주의사항에 입력에 없는 날짜·시각·시간 표현이 있는지 검사한다 */
   facts?: Facts;
   /** 주어지면 입력에 없는 마감·중요도를 이유에서 단정하지 않았는지 검사한다 */
-  taskMeta?: Record<string, { hasDue: boolean; importance: string }>;
+  taskMeta?: Record<string, { hasDue: boolean; importance: string; title?: string }>;
+  /** 사용자가 적은 '추가 상황'. 여기에 적힌 마감·우선순위는 근거로 말할 수 있다 */
+  userContext?: string;
 }
 
 export type ValidationOutcome =
-  | { valid: true; result: RecommendationResult }
+  | { valid: true; result: RecommendationResult; dependencies: Dependency[] }
   | { valid: false; violations: string[] };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -143,19 +146,29 @@ export function validateRecommendation(
     }
   }
 
+  // 잘못된 관계는 결과를 거부하지 않고 버린다
+  const dependencies = cleanDependencies(raw.dependencies, taskIds);
+
   if (ctx.taskMeta) {
+    const titles = Object.values(ctx.taskMeta).flatMap((m) => (m.title ? [m.title] : []));
+    const contextHasDue = /마감|기한|까지/.test(ctx.userContext ?? "");
+    const contextHasPriority = /중요|우선|먼저|급/.test(ctx.userContext ?? "");
     for (const r of taskRankings) {
       const meta = ctx.taskMeta[r.taskId];
       if (!meta) continue;
-      if (!meta.hasDue && /마감/.test(r.reason) && !/(없|않|미정|아직)/.test(r.reason)) {
+      // 작업 제목을 인용한 부분은 이 작업에 대한 주장이 아니다
+      const claim = titles.reduce((text, title) => text.split(title).join(""), r.reason);
+      // 선행 작업은 이어지는 작업의 마감·중요도를 근거로 말할 수 있다
+      const next = dependentsOf(r.taskId, dependencies).map((id) => ctx.taskMeta![id]);
+      if (!contextHasDue && !meta.hasDue && !next.some((m) => m?.hasDue) && /마감/.test(claim) && !/(없|않|미정|아직)/.test(claim)) {
         violations.push(`마감일이 없는 작업에 마감을 언급했습니다: "${r.reason}"`);
       }
-      if (meta.importance !== "high" && /중요(한|도가 높|합니다|해요)/.test(r.reason) && !/(낮|아니|않)/.test(r.reason)) {
+      if (!contextHasPriority && meta.importance !== "high" && !next.some((m) => m?.importance === "high") && /중요(한|도가 높|합니다|해요)/.test(claim) && !/(낮|아니|않)/.test(claim)) {
         violations.push(`중요도가 높지 않은 작업을 중요하다고 했습니다: "${r.reason}"`);
       }
     }
   }
 
   if (violations.length > 0) return { valid: false, violations };
-  return { valid: true, result: { projectRankings, taskRankings, warnings } };
+  return { valid: true, result: { projectRankings, taskRankings, warnings }, dependencies };
 }
