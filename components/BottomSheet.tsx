@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createBackdropPress } from "@/lib/backdropPress";
 
 const SheetContext = createContext<() => void>(() => {});
 
@@ -39,6 +40,7 @@ export default function BottomSheet({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef({ onClose, onEscape });
   const panel = useRef<HTMLDivElement>(null);
+  const [backdrop] = useState(createBackdropPress);
   useEffect(() => {
     latest.current = { onClose, onEscape };
   });
@@ -110,7 +112,11 @@ export default function BottomSheet({
       <div
         data-closing={closing}
         className="sheet-dim fixed inset-0 z-40 flex items-end justify-center bg-black/40"
-        onClick={close}
+        onPointerDown={backdrop.down}
+        onPointerUp={backdrop.up}
+        onClick={(e) => {
+          if (backdrop.click(e)) close();
+        }}
         style={viewport ? { paddingBottom: viewport.bottom } : undefined}
       >
         <div
