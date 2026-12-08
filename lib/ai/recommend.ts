@@ -4,6 +4,7 @@ import { buildValidationContext } from "../recommend/buildRequest";
 import { buildFacts } from "../recommend/grounding";
 import { exceedsAvailable, orderByDependencies, timeWarnings, type Dependency } from "../recommend/plan";
 import { checkReasonQuality } from "../recommend/reasonQuality";
+import { sanitizeRecommendation } from "../recommend/sanitize";
 import { validateRecommendation } from "../recommend/validate";
 import type { RecommendationResult, RecommendErrorCode, RecommendRequest } from "../types";
 import { callGemini, type TokenUsage } from "./gemini";
@@ -158,7 +159,14 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
             input.tasks.map((t) => ({ id: t.id, dueDate: t.dueDate, dueTime: t.dueTime, daysUntilDue: t.daysUntilDue, minutesUntilDue: t.minutesUntilDue, importance: t.importance, effort: t.effort })),
           );
           const quality = { duplicates: report.duplicates.length, contradictions: report.contradictions.length };
-          const planned = applyPlan(outcome.result, outcome.dependencies, planTasks, req);
+          // 문장에 섞인 ID·내부 용어만 바꾼다(순위는 그대로). 서비스가 붙이는 시간 안내는 applyPlan에서 추가한다
+          const readable = sanitizeRecommendation(outcome.result, {
+            tasks: input.tasks,
+            projects: input.projects,
+            userContext: req.userContext,
+            dependencies: outcome.dependencies,
+          });
+          const planned = applyPlan(readable, outcome.dependencies, planTasks, req);
           return { ok: true, recommendation: restoreIds(planned, toOrig), attempts: n, model, trail, quality, ...summarizeCalls(calls) };
         }
         violations = outcome.violations;
