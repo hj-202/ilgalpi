@@ -169,7 +169,7 @@ function TaskMenu({
           <button
             type="button"
             role="menuitem"
-            className={`${item} text-danger-ink`}
+            className={`${item} text-red-500`}
             onClick={() => {
               setOpen(false);
               onDelete();

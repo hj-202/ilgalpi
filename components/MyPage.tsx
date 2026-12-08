@@ -141,7 +141,7 @@ export default function MyPage({
       )}
 
       {auth.status === "account" && auth.user ? (
-        <section aria-label="계정" className="mb-[23px] rounded-[15px] border border-line p-[11px]">
+        <section aria-label="계정" className="mb-[23px] rounded-2xl border border-line bg-white p-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <span aria-hidden className="grid h-[34px] min-w-[34px] place-items-center rounded-full bg-primary-soft font-bold text-primary-ink-strong">
@@ -177,7 +177,7 @@ export default function MyPage({
           )}
         </section>
       ) : (
-        <section aria-label="로그인 안내" className="mb-[23px] rounded-[17px] border border-primary-line bg-primary-soft px-[15px] py-3.5">
+        <section aria-label="로그인 안내" className="mb-[23px] rounded-2xl border border-line bg-white p-4">
           <strong className="block text-body-lg">지금은 이 기기에만 저장돼요</strong>
           <p className="mt-1 text-body-md text-subtle">로그인하면 다른 기기에도 동기화돼요.</p>
           <GoogleLoginButton size="small" onClick={login} disabled={!supabaseConfigured || busy} dimmed={!supabaseConfigured || busy} className="mt-3" />
