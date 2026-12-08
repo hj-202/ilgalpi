@@ -1,4 +1,4 @@
-import { EFFORT_LABEL, MAX_WARNINGS, REASON_MAX } from "../constants";
+import { EFFORT_LABEL, MAX_WARNINGS } from "../constants";
 import { daysUntilDue, minutesUntilDue } from "../date";
 import { buildValidationContext } from "../recommend/buildRequest";
 import { dependencyNote, evidenceNote } from "../recommend/contextNote";
@@ -7,7 +7,6 @@ import { exceedsAvailable, orderByDependencies, timeWarnings, type Dependency } 
 import { checkReasonQuality } from "../recommend/reasonQuality";
 import { sanitizeNote, sanitizeRecommendation, type SanitizeContext } from "../recommend/sanitize";
 import { validateRecommendation } from "../recommend/validate";
-import { truncate } from "../format";
 import type { RecommendationResult, RecommendErrorCode, RecommendRequest } from "../types";
 import { callGemini, type TokenUsage } from "./gemini";
 import { buildRetryPrompt, buildUserPrompt } from "./prompt";
@@ -236,7 +235,7 @@ function addSummary(
   let note = "";
   // 입력에 없는 날짜·시간을 말하면 쓰지 않는다(이 문장 때문에 다시 호출하지는 않는다)
   if (!reordered && typeof said === "string" && said.trim() && findUngrounded(said, facts).length === 0) {
-    note = sanitizeNote(truncate(said.trim(), REASON_MAX.warning), words);
+    note = sanitizeNote(said.trim(), words); // 길이는 프롬프트로만 안내하고 자르지 않는다
     if ((!userContext && note.includes("추가 상황")) || repeated.some((t) => t.includes(compact(note)))) note = "";
   }
   note ||=

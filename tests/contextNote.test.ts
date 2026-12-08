@@ -69,6 +69,14 @@ describe("AI 추천 종합 안내", () => {
     expect(await warningsFor(undefined, { summary, warnings: full })).toEqual(full);
   });
 
+  it("긴 종합 안내도 중간에서 자르지 않는다", async () => {
+    const summary = `${"자료를 먼저 모아 두면 보고서를 쓰기가 한결 수월해요. ".repeat(6)}팀 공유는 마지막에 해 보세요.`;
+    expect(summary.length).toBeGreaterThan(180);
+    const [note] = await warningsFor(undefined, { summary });
+    expect(note.endsWith("팀 공유는 마지막에 해 보세요.")).toBe(true);
+    expect(note).not.toContain("…");
+  });
+
   it("summary를 쓸 수 없으면 선후 관계로 대신한다", async () => {
     const fallback = ["‘자료 정리’를 끝내야 ‘보고서 작성’을 이어서 할 수 있어 이 순서로 정리했어요."];
     for (const summary of ["", "추가 상황을 반영했어요.", "workloadExceedsAvailable이 true예요.", "15:00 전에 끝내도록 두었어요."]) {
