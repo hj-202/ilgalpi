@@ -1,11 +1,11 @@
 import { EFFORT_LABEL, MAX_WARNINGS, REASON_MAX } from "../constants";
 import { daysUntilDue, minutesUntilDue } from "../date";
 import { buildValidationContext } from "../recommend/buildRequest";
-import { evidenceNote } from "../recommend/contextNote";
-import { buildFacts, findUngrounded } from "../recommend/grounding";
+import { dependencyNote, evidenceNote } from "../recommend/contextNote";
+import { buildFacts, findUngrounded, type Facts } from "../recommend/grounding";
 import { exceedsAvailable, orderByDependencies, timeWarnings, type Dependency } from "../recommend/plan";
 import { checkReasonQuality } from "../recommend/reasonQuality";
-import { sanitizeNote, sanitizeRecommendation } from "../recommend/sanitize";
+import { sanitizeNote, sanitizeRecommendation, type SanitizeContext } from "../recommend/sanitize";
 import { validateRecommendation } from "../recommend/validate";
 import { truncate } from "../format";
 import type { RecommendationResult, RecommendErrorCode, RecommendRequest } from "../types";
@@ -165,16 +165,7 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
           const words = { tasks: input.tasks, projects: input.projects, userContext: req.userContext, dependencies: outcome.dependencies };
           const readable = sanitizeRecommendation(outcome.result, words);
           const planned = applyPlan(readable, outcome.dependencies, planTasks, req);
-          // 추가 상황 설명이 안내에 아직 없으면 맨 앞에 붙인다. 근거가 없으면 아무것도 붙이지 않는다
-          if (req.userContext && !readable.warnings.some((w) => w.includes("추가 상황"))) {
-            const said = (parsed as { contextNote?: unknown }).contextNote;
-            // 입력에 없는 날짜·시간을 말하면 쓰지 않는다(이 문장 때문에 다시 호출하지는 않는다)
-            const note =
-              typeof said === "string" && said.trim() && findUngrounded(said, ctx.facts!).length === 0
-                ? sanitizeNote(truncate(said.trim(), REASON_MAX.warning), words)
-                : evidenceNote({ userContext: req.userContext, tasks: input.tasks, dependencies: outcome.dependencies, order: planned.taskRankings.map((r) => r.taskId) });
-            if (note) planned.warnings = [note, ...planned.warnings].slice(0, MAX_WARNINGS);
-          }
+          addSummary(planned, readable, (parsed as { summary?: unknown }).summary, outcome.dependencies, words, ctx.facts!);
           return { ok: true, recommendation: restoreIds(planned, toOrig), attempts: n, model, trail, quality, ...summarizeCalls(calls) };
         }
         violations = outcome.violations;
@@ -217,6 +208,43 @@ function applyPlan(
     taskRankings: order.map((taskId, i) => ({ taskId, rank: i + 1, reason: reason.get(taskId)! })),
     warnings: [...time, ...result.warnings].slice(0, MAX_WARNINGS),
   };
+}
+
+/**
+ * 종합 안내를 `warnings` 맨 앞에 붙인다(화면은 warnings를 그대로 보여준다).
+ * AI의 summary를 우선하고, 쓸 수 없으면 결과에서 확인되는 근거로 대신한다. 근거가 없으면 아무것도 붙이지 않는다.
+ */
+function addSummary(
+  planned: RecommendationResult,
+  readable: RecommendationResult,
+  said: unknown,
+  deps: Dependency[],
+  words: SanitizeContext,
+  facts: Facts,
+) {
+  const userContext = words.userContext;
+  // AI 안내가 이미 추가 상황을 설명했으면 덧붙이지 않는다
+  if (userContext && readable.warnings.some((w) => w.includes("추가 상황"))) return;
+  // 추가 상황 반영 설명은 다른 안내에 밀리지 않는다. 그 밖의 종합 안내는 자리가 남을 때만 붙인다
+  if (!userContext && planned.warnings.length >= MAX_WARNINGS) return;
+
+  const order = planned.taskRankings.map((r) => r.taskId);
+  const compact = (s: string) => s.replace(/[\s.!?]/g, "");
+  const repeated = [...planned.taskRankings.map((r) => r.reason), ...planned.warnings].map(compact);
+  // 서버가 순서를 바로잡았으면 AI가 설명한 순서와 다를 수 있다
+  const reordered = readable.taskRankings.some((r, i) => r.taskId !== order[i]);
+  let note = "";
+  // 입력에 없는 날짜·시간을 말하면 쓰지 않는다(이 문장 때문에 다시 호출하지는 않는다)
+  if (!reordered && typeof said === "string" && said.trim() && findUngrounded(said, facts).length === 0) {
+    note = sanitizeNote(truncate(said.trim(), REASON_MAX.warning), words);
+    if ((!userContext && note.includes("추가 상황")) || repeated.some((t) => t.includes(compact(note)))) note = "";
+  }
+  note ||=
+    (userContext && evidenceNote({ userContext, tasks: words.tasks, dependencies: deps, order })) ||
+    // 보여줄 안내가 하나도 없을 때만 선후 관계로 채운다(개별 사유와 겹치기 쉽다)
+    (planned.warnings.length === 0 && dependencyNote({ tasks: words.tasks, dependencies: deps, order })) ||
+    "";
+  if (note) planned.warnings = [note, ...planned.warnings].slice(0, MAX_WARNINGS);
 }
 
 function restoreIds(result: RecommendationResult, toOrig: Map<string, string>): RecommendationResult {

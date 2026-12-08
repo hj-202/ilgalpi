@@ -86,9 +86,9 @@ function replaceWithParticle(text: string, pattern: RegExp, word: (m: RegExpExec
   return out + rest;
 }
 
-/** 종합 안내에 덧붙이는 '추가 상황' 설명 한 문장을 같은 기준으로 정리한다 */
+/** 종합 안내(summary)를 같은 기준으로 정리한다. 고칠 수 없는 문장은 뺀다 */
 export function sanitizeNote(note: string, ctx: SanitizeContext): string {
-  return createCleaner(ctx)(note, () => "추가 상황을 함께 고려해 순서를 정리했어요.");
+  return createCleaner(ctx)(note, () => "").trim();
 }
 
 function createCleaner(ctx: SanitizeContext) {

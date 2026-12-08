@@ -1,6 +1,6 @@
 /**
- * '추가 상황'이 추천에 반영됐을 때 종합 안내에 붙일 한 문장.
- * AI가 같은 응답에서 설명한 문장(contextNote)을 쓰고, 없으면 결과에서 확인되는 근거가 있을 때만 만든다.
+ * AI 추천의 종합 안내에 붙일 문장의 예비안.
+ * AI가 같은 응답에서 쓴 summary를 우선하고, 없거나 쓸 수 없으면 결과에서 확인되는 근거가 있을 때만 만든다.
  */
 import { quote, withParticle } from "./sanitize";
 import type { Dependency } from "./plan";
@@ -26,6 +26,16 @@ function mentioned(userContext: string, tasks: Array<{ id: string; title: string
   );
 }
 
+const object = (title: string) => withParticle(title, quote(title), "을");
+
+/** 최종 순서가 따르는 선후 관계를 설명한다 */
+export function dependencyNote(input: { tasks: Array<{ id: string; title: string }>; dependencies: Dependency[]; order: string[] }): string | null {
+  const title = new Map(input.tasks.map((t) => [t.id, t.title]));
+  const dep = input.dependencies.find((d) => input.order.indexOf(d.before) < input.order.indexOf(d.after));
+  if (!dep) return null;
+  return `${object(title.get(dep.before)!)} 끝내야 ${object(title.get(dep.after)!)} 이어서 할 수 있어 이 순서로 정리했어요.`;
+}
+
 export function evidenceNote(input: {
   userContext: string;
   tasks: Array<{ id: string; title: string }>;
@@ -39,6 +49,5 @@ export function evidenceNote(input: {
     (d) => named.has(d.before) && named.has(d.after) && input.order.indexOf(d.before) < input.order.indexOf(d.after),
   );
   if (!dep) return null;
-  const object = (id: string) => withParticle(title.get(id)!, quote(title.get(id)!), "을");
-  return `추가 상황을 반영해 ${object(dep.before)} 먼저 하고 ${object(dep.after)} 이어서 하는 순서로 정리했어요.`;
+  return `추가 상황을 반영해 ${object(title.get(dep.before)!)} 먼저 하고 ${object(title.get(dep.after)!)} 이어서 하는 순서로 정리했어요.`;
 }
