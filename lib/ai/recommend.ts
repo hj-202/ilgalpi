@@ -1,11 +1,13 @@
-import { EFFORT_LABEL, MAX_WARNINGS } from "../constants";
+import { EFFORT_LABEL, MAX_WARNINGS, REASON_MAX } from "../constants";
 import { daysUntilDue, minutesUntilDue } from "../date";
 import { buildValidationContext } from "../recommend/buildRequest";
-import { buildFacts } from "../recommend/grounding";
+import { evidenceNote } from "../recommend/contextNote";
+import { buildFacts, findUngrounded } from "../recommend/grounding";
 import { exceedsAvailable, orderByDependencies, timeWarnings, type Dependency } from "../recommend/plan";
 import { checkReasonQuality } from "../recommend/reasonQuality";
-import { sanitizeRecommendation } from "../recommend/sanitize";
+import { sanitizeNote, sanitizeRecommendation } from "../recommend/sanitize";
 import { validateRecommendation } from "../recommend/validate";
+import { truncate } from "../format";
 import type { RecommendationResult, RecommendErrorCode, RecommendRequest } from "../types";
 import { callGemini, type TokenUsage } from "./gemini";
 import { buildRetryPrompt, buildUserPrompt } from "./prompt";
@@ -160,13 +162,19 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
           );
           const quality = { duplicates: report.duplicates.length, contradictions: report.contradictions.length };
           // 문장에 섞인 ID·내부 용어만 바꾼다(순위는 그대로). 서비스가 붙이는 시간 안내는 applyPlan에서 추가한다
-          const readable = sanitizeRecommendation(outcome.result, {
-            tasks: input.tasks,
-            projects: input.projects,
-            userContext: req.userContext,
-            dependencies: outcome.dependencies,
-          });
+          const words = { tasks: input.tasks, projects: input.projects, userContext: req.userContext, dependencies: outcome.dependencies };
+          const readable = sanitizeRecommendation(outcome.result, words);
           const planned = applyPlan(readable, outcome.dependencies, planTasks, req);
+          // 추가 상황 설명이 안내에 아직 없으면 맨 앞에 붙인다. 근거가 없으면 아무것도 붙이지 않는다
+          if (req.userContext && !readable.warnings.some((w) => w.includes("추가 상황"))) {
+            const said = (parsed as { contextNote?: unknown }).contextNote;
+            // 입력에 없는 날짜·시간을 말하면 쓰지 않는다(이 문장 때문에 다시 호출하지는 않는다)
+            const note =
+              typeof said === "string" && said.trim() && findUngrounded(said, ctx.facts!).length === 0
+                ? sanitizeNote(truncate(said.trim(), REASON_MAX.warning), words)
+                : evidenceNote({ userContext: req.userContext, tasks: input.tasks, dependencies: outcome.dependencies, order: planned.taskRankings.map((r) => r.taskId) });
+            if (note) planned.warnings = [note, ...planned.warnings].slice(0, MAX_WARNINGS);
+          }
           return { ok: true, recommendation: restoreIds(planned, toOrig), attempts: n, model, trail, quality, ...summarizeCalls(calls) };
         }
         violations = outcome.violations;

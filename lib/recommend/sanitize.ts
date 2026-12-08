@@ -48,7 +48,7 @@ const ID = "[tTpP]\\d{1,3}";
 const HOLD = "\\u0000(\\d+)\\u0000";
 const ascii = /[A-Za-z0-9_]/;
 
-const quote = (title: string) => `‘${title}’`;
+export const quote = (title: string) => `‘${title}’`;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** 마지막 글자의 받침: 0 없음, 1 있음, 2 ㄹ */
@@ -61,7 +61,7 @@ function batchim(word: string): 0 | 1 | 2 {
 }
 
 /** 바꿔 넣은 말 뒤의 조사를 받침에 맞춘다 */
-function withParticle(word: string, shown: string, rest: string): string {
+export function withParticle(word: string, shown: string, rest: string): string {
   const m = /^(은\(는\)|이\(가\)|을\(를\)|과\(와\)|\(으\)로|으로|은|는|이|가|을|를|과|와|로)(?=$|[^가-힣]|는|도|만|의|부터|까지|서|써)/.exec(rest);
   if (!m) return shown + rest;
   const b = batchim(word);
@@ -86,7 +86,12 @@ function replaceWithParticle(text: string, pattern: RegExp, word: (m: RegExpExec
   return out + rest;
 }
 
-export function sanitizeRecommendation(result: RecommendationResult, ctx: SanitizeContext): RecommendationResult {
+/** 종합 안내에 덧붙이는 '추가 상황' 설명 한 문장을 같은 기준으로 정리한다 */
+export function sanitizeNote(note: string, ctx: SanitizeContext): string {
+  return createCleaner(ctx)(note, () => "추가 상황을 함께 고려해 순서를 정리했어요.");
+}
+
+function createCleaner(ctx: SanitizeContext) {
   const names = new Map<string, string>([...ctx.tasks.map((t) => [t.id, t.title] as const), ...ctx.projects.map((p) => [p.id, p.name] as const)]);
   const userTexts = [...ctx.tasks.map((t) => t.title), ...ctx.projects.map((p) => p.name), ctx.userContext ?? ""].map((s) => s.trim()).filter(Boolean);
   // 사용자가 직접 쓴 영문 낱말(T1, JSON 등)은 AI가 일부만 인용해도 내부 용어로 보지 않는다
@@ -136,7 +141,11 @@ export function sanitizeRecommendation(result: RecommendationResult, ctx: Saniti
     });
     return [...new Set(sentences)].join(" ");
   };
+  return clean;
+}
 
+export function sanitizeRecommendation(result: RecommendationResult, ctx: SanitizeContext): RecommendationResult {
+  const clean = createCleaner(ctx);
   const title = new Map(ctx.tasks.map((t) => [t.id, t.title]));
   const asObject = (word: string) => withParticle(word, quote(word), "을");
 
