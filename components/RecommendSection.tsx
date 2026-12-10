@@ -2,6 +2,7 @@
 
 import { useScrollable } from "@/hooks/useScrollable";
 import { formatMonthDay } from "@/lib/date";
+import { fitNote } from "@/lib/recommend/overview";
 import type { Project, StoredRecommendation, Task } from "@/lib/types";
 import Button from "./Button";
 import { AssetIcon, ResetIcon } from "./icons";
@@ -90,7 +91,7 @@ export function RecommendResult({
     ? []
     : rec.recommendationType === "basic"
       ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...(rec.userContext ? [CONTEXT_NOT_APPLIED] : []), ...rec.warnings]
-      : rec.warnings;
+      : fitNote(rec.warnings); // 이전에 저장한 긴 안내도 같은 한도로 보여준다
 
   return (
     <section aria-labelledby="rec-title" className="flex flex-col gap-3">

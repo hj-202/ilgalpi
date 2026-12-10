@@ -1,9 +1,10 @@
-import { EFFORT_LABEL, MAX_WARNINGS } from "../constants";
+import { EFFORT_LABEL } from "../constants";
 import { daysUntilDue, minutesUntilDue } from "../date";
 import { buildValidationContext } from "../recommend/buildRequest";
 import { dependencyNote, evidenceNote } from "../recommend/contextNote";
 import { buildFacts, findUngrounded, type Facts } from "../recommend/grounding";
 import { exceedsAvailable, orderByDependencies, timeWarnings, type Dependency } from "../recommend/plan";
+import { fitNote } from "../recommend/overview";
 import { checkReasonQuality } from "../recommend/reasonQuality";
 import { sanitizeNote, sanitizeRecommendation, type SanitizeContext } from "../recommend/sanitize";
 import { validateRecommendation } from "../recommend/validate";
@@ -163,8 +164,17 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
           // 문장에 섞인 ID·내부 용어만 바꾼다(순위는 그대로). 서비스가 붙이는 시간 안내는 applyPlan에서 추가한다
           const words = { tasks: input.tasks, projects: input.projects, userContext: req.userContext, dependencies: outcome.dependencies };
           const readable = sanitizeRecommendation(outcome.result, words);
-          const planned = applyPlan(readable, outcome.dependencies, planTasks, req);
-          addSummary(planned, readable, (parsed as { summary?: unknown }).summary, outcome.dependencies, words, ctx.facts!);
+          const planned = applyPlan(readable, outcome.dependencies);
+          const byId = new Map(planTasks.map((t) => [t.id, t]));
+          const time = timeWarnings({
+            ordered: planned.taskRankings.map((r) => byId.get(r.taskId)!),
+            deps: outcome.dependencies,
+            availableMinutes: req.availableMinutes,
+            today: req.currentDate,
+            nowTime: req.currentTime,
+            brief: true,
+          });
+          addSummary(planned, readable, (parsed as { summary?: unknown }).summary, outcome.dependencies, words, ctx.facts!, time);
           return { ok: true, recommendation: restoreIds(planned, toOrig), attempts: n, model, trail, quality, ...summarizeCalls(calls) };
         }
         violations = outcome.violations;
@@ -185,33 +195,22 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
   return { ok: false, code: "AI_INVALID_RESPONSE", detail: lastDetail, attempts: formatTries, trail, ...summarizeCalls(calls) };
 }
 
-/** 선후관계에 맞게 순서를 바로잡고, 입력으로 판단 가능한 시간 부족 안내를 앞에 붙인다 */
+/** 선후관계에 맞게 순서를 바로잡고, 안내(warnings)는 addSummary에서 합친다 */
 function applyPlan(
   result: RecommendationResult,
   deps: Dependency[],
-  tasks: RecommendRequest["tasks"],
-  req: RecommendRequest,
 ): RecommendationResult {
   const order = orderByDependencies(result.taskRankings.map((r) => r.taskId), deps);
   const reason = new Map(result.taskRankings.map((r) => [r.taskId, r.reason]));
-  const byId = new Map(tasks.map((t) => [t.id, t]));
-  const time = timeWarnings({
-    ordered: order.map((id) => byId.get(id)!),
-    deps,
-    availableMinutes: req.availableMinutes,
-    today: req.currentDate,
-    nowTime: req.currentTime,
-  });
   return {
     ...result,
     taskRankings: order.map((taskId, i) => ({ taskId, rank: i + 1, reason: reason.get(taskId)! })),
-    warnings: [...time, ...result.warnings].slice(0, MAX_WARNINGS),
   };
 }
 
 /**
- * 종합 안내를 `warnings` 맨 앞에 붙인다(화면은 warnings를 그대로 보여준다).
- * AI의 summary를 우선하고, 쓸 수 없으면 결과에서 확인되는 근거로 대신한다. 근거가 없으면 아무것도 붙이지 않는다.
+ * 종합 안내(`warnings`, 화면은 그대로 보여준다)를 만든다: 전체 근거 → 시간 부족 → 그 밖의 주의사항.
+ * AI의 summary를 우선하고, 쓸 수 없으면 결과에서 확인되는 근거로 대신한다. 근거가 없으면 비운다.
  */
 function addSummary(
   planned: RecommendationResult,
@@ -220,30 +219,33 @@ function addSummary(
   deps: Dependency[],
   words: SanitizeContext,
   facts: Facts,
+  time: string[],
 ) {
   const userContext = words.userContext;
-  // AI 안내가 이미 추가 상황을 설명했으면 덧붙이지 않는다
-  if (userContext && readable.warnings.some((w) => w.includes("추가 상황"))) return;
-  // 추가 상황 반영 설명은 다른 안내에 밀리지 않는다. 그 밖의 종합 안내는 자리가 남을 때만 붙인다
-  if (!userContext && planned.warnings.length >= MAX_WARNINGS) return;
-
   const order = planned.taskRankings.map((r) => r.taskId);
   const compact = (s: string) => s.replace(/[\s.!?]/g, "");
-  const repeated = [...planned.taskRankings.map((r) => r.reason), ...planned.warnings].map(compact);
-  // 서버가 순서를 바로잡았으면 AI가 설명한 순서와 다를 수 있다
-  const reordered = readable.taskRankings.some((r, i) => r.taskId !== order[i]);
+  const reasons = planned.taskRankings.map((r) => compact(r.reason));
+  const repeats = (s: string) => reasons.some((r) => r.includes(compact(s)));
+  // 개별 사유를 되풀이하거나, 시간 안내와 겹치는 AI 주의사항은 뺀다
+  const warnings = readable.warnings.filter((w) => !repeats(w) && !(time.length && /작업 가능 시간|시간 안에|시간이 (부족|모자)/.test(w)));
+
   let note = "";
-  // 입력에 없는 날짜·시간을 말하면 쓰지 않는다(이 문장 때문에 다시 호출하지는 않는다)
-  if (!reordered && typeof said === "string" && said.trim() && findUngrounded(said, facts).length === 0) {
-    note = sanitizeNote(said.trim(), words); // 길이는 프롬프트로만 안내하고 자르지 않는다
-    if ((!userContext && note.includes("추가 상황")) || repeated.some((t) => t.includes(compact(note)))) note = "";
+  // AI 안내가 이미 추가 상황을 설명했으면 덧붙이지 않는다
+  if (!(userContext && warnings.some((w) => w.includes("추가 상황")))) {
+    // 서버가 순서를 바로잡았으면 AI가 설명한 순서와 다를 수 있다
+    const reordered = readable.taskRankings.some((r, i) => r.taskId !== order[i]);
+    // 입력에 없는 날짜·시간을 말하면 쓰지 않는다(이 문장 때문에 다시 호출하지는 않는다)
+    if (!reordered && typeof said === "string" && said.trim() && findUngrounded(said, facts).length === 0) {
+      note = sanitizeNote(said.trim(), words);
+      if ((!userContext && note.includes("추가 상황")) || repeats(note)) note = "";
+    }
+    note ||=
+      (userContext && evidenceNote({ userContext, tasks: words.tasks, dependencies: deps, order })) ||
+      // 보여줄 안내가 하나도 없을 때만 선후 관계로 채운다(개별 사유와 겹치기 쉽다)
+      (time.length + warnings.length === 0 && dependencyNote({ dependencies: deps, order })) ||
+      "";
   }
-  note ||=
-    (userContext && evidenceNote({ userContext, tasks: words.tasks, dependencies: deps, order })) ||
-    // 보여줄 안내가 하나도 없을 때만 선후 관계로 채운다(개별 사유와 겹치기 쉽다)
-    (planned.warnings.length === 0 && dependencyNote({ tasks: words.tasks, dependencies: deps, order })) ||
-    "";
-  if (note) planned.warnings = [note, ...planned.warnings].slice(0, MAX_WARNINGS);
+  planned.warnings = fitNote([note, ...time, ...warnings].filter(Boolean), time);
 }
 
 function restoreIds(result: RecommendationResult, toOrig: Map<string, string>): RecommendationResult {

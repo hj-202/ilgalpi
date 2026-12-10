@@ -129,8 +129,17 @@ export function timeWarnings(input: {
   availableMinutes: number;
   today: string;
   nowTime?: string;
+  /** 제목 없이 가장 중요한 안내 하나만 짧게(AI 추천의 종합 안내용) */
+  brief?: boolean;
 }): string[] {
-  const { ordered, deps, availableMinutes, today, nowTime } = input;
+  const { ordered, deps, availableMinutes, today, nowTime, brief } = input;
+  if (brief) {
+    // 종류별 짧은 문장. 앞에 있을수록 중요하다
+    const full = timeWarnings({ ...input, brief: false });
+    if (full.some((w) => w.includes("모두 끝내기는 어려워"))) return [`이날 ${formatMinutes(availableMinutes)} 안에 모두 끝내기는 어려워 보여요. 앞 순서부터 해 보세요.`];
+    if (full.some((w) => w.includes("빠듯해요"))) return ["오늘 마감인 일은 시간이 넉넉하지 않아 먼저 챙기면 좋아요."];
+    return full.length ? ["2시간을 넘을 수 있는 일은 시간을 따로 잡아 보세요."] : [];
+  }
   const warnings: string[] = [];
   const byId = new Map(ordered.map((t) => [t.id, t]));
   const minimum = (t: PlanTask) => (t.effort ? AT_LEAST[t.effort] : 0);

@@ -132,7 +132,7 @@ export function validateRecommendation(
     violations.push("warnings가 배열이 아닙니다.");
   }
   const warnings = (Array.isArray(raw.warnings) ? raw.warnings : [])
-    .map((w) => cleanText(w, REASON_MAX.warning))
+    .map((w) => (typeof w === "string" ? w.trim() || null : null)) // 분량은 종합 안내 단계에서 문장 단위로 맞춘다
     .filter((w): w is string => w !== null)
     .slice(0, MAX_WARNINGS);
 

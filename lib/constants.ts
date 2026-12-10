@@ -11,7 +11,6 @@ export const MAX_WARNINGS = 5;
 export const REASON_MAX = {
   task: 100,
   project: 120,
-  warning: 150,
 } as const;
 
 /** 이날 작업 가능한 시간 프리셋(분). 60은 '1시간 이내'(총시간 상한) */
