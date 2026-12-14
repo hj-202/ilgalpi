@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPreviewDeploy } from "../lib/env";
+import { isPreviewDeploy, shouldCollectAnalytics } from "../lib/env";
 import { dayWhen, progressCopy, progressTier } from "../lib/progress";
 
 describe("달성률 구간", () => {
@@ -35,5 +35,20 @@ describe("Preview 데이터 분리", () => {
     expect(isPreviewDeploy("", "ilgalpi-git-feat-x.vercel.app")).toBe(true);
     expect(isPreviewDeploy("", "ilgalpi.vercel.app")).toBe(false);
     expect(isPreviewDeploy(undefined, "localhost")).toBe(false);
+  });
+});
+
+describe("분석 수집 판별", () => {
+  it("운영 빌드 또는 운영 도메인(환경 값 없음)에서만 수집", () => {
+    expect(shouldCollectAnalytics("production", "anything.example")).toBe(true);
+    expect(shouldCollectAnalytics("", "ilgalpi.vercel.app")).toBe(true);
+    expect(shouldCollectAnalytics(undefined, "ilgalpi.vercel.app")).toBe(true);
+  });
+  it("localhost·Preview·알 수 없는 환경은 수집하지 않는다", () => {
+    expect(shouldCollectAnalytics("", "localhost")).toBe(false);
+    expect(shouldCollectAnalytics(undefined, undefined)).toBe(false);
+    expect(shouldCollectAnalytics("preview", "ilgalpi.vercel.app")).toBe(false);
+    expect(shouldCollectAnalytics("development", "ilgalpi.vercel.app")).toBe(false);
+    expect(shouldCollectAnalytics("", "ilgalpi-git-x.vercel.app")).toBe(false);
   });
 });

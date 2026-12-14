@@ -15,11 +15,14 @@ vi.mock("mixpanel-browser", () => ({ default: mp }));
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-async function loadAnalytics(token: string | undefined, withWindow = true) {
+const PROD_HOST = "ilgalpi.vercel.app";
+
+async function loadAnalytics(token: string | undefined, withWindow = true, host = PROD_HOST, deployEnv?: string) {
   vi.resetModules();
   vi.unstubAllEnvs();
   if (token !== undefined) vi.stubEnv("NEXT_PUBLIC_MIXPANEL_TOKEN", token);
-  if (withWindow) vi.stubGlobal("window", {});
+  if (deployEnv !== undefined) vi.stubEnv("NEXT_PUBLIC_DEPLOY_ENV", deployEnv);
+  if (withWindow) vi.stubGlobal("window", { location: { hostname: host } }); // 기본은 실제 운영 도메인
   return import("@/lib/analytics");
 }
 
@@ -388,7 +391,7 @@ describe("analytics — 인증 확인 중 이벤트 보류", () => {
     try {
       vi.resetModules();
       vi.stubEnv("NEXT_PUBLIC_MIXPANEL_TOKEN", "tok");
-      vi.stubGlobal("window", {});
+      vi.stubGlobal("window", { location: { hostname: PROD_HOST } });
       props.$user_id = "A"; // 이전 방문의 식별이 남아 있다
       props.distinct_id = "A";
       const a = await import("@/lib/analytics");
@@ -446,5 +449,39 @@ describe("Recommendation Completed 이벤트", () => {
     a.track("Recommendation Completed", { outcome: "fallback", duration_ms: 15900, is_retry: false, error_code: "AI_TIMEOUT" });
     await flush();
     expect(mp.track).toHaveBeenCalledWith("Recommendation Completed", { outcome: "fallback", duration_ms: 15900, is_retry: false, error_code: "AI_TIMEOUT" });
+  });
+});
+
+describe("수집 환경 분리: 실제 운영 배포에서만 Mixpanel로 보낸다", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    installFake();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const sent = async (host: string, deployEnv?: string) => {
+    const a = await loadAnalytics("tok", true, host, deployEnv);
+    a.markAuthUncertain();
+    a.track("Task Created");
+    await flush();
+    await flush();
+    return { init: mp.init.mock.calls.length, tracked: mp.track.mock.calls.length };
+  };
+
+  it("운영 도메인에서는 초기화하고 이벤트를 보낸다", async () => {
+    expect(await sent(PROD_HOST)).toEqual({ init: 1, tracked: 1 });
+  });
+  it("Vercel 운영 빌드는 도메인과 무관하게 보낸다(운영 환경 값)", async () => {
+    expect(await sent("custom.example.com", "production")).toEqual({ init: 1, tracked: 1 });
+  });
+  it.each(["localhost", "127.0.0.1", "[::1]", "192.168.0.12", "10.0.0.5"])("%s(로컬)에서는 보내지 않는다", async (host) => {
+    expect(await sent(host)).toEqual({ init: 0, tracked: 0 });
+  });
+  it("Preview 배포는 보내지 않는다(환경 값 또는 도메인으로 판별)", async () => {
+    expect(await sent(PROD_HOST, "preview")).toEqual({ init: 0, tracked: 0 });
+    expect(await sent("ilgalpi-git-feat-x.vercel.app")).toEqual({ init: 0, tracked: 0 });
+  });
+  it("환경 값이 development여도 보내지 않는다", async () => {
+    expect(await sent("localhost", "development")).toEqual({ init: 0, tracked: 0 });
   });
 });

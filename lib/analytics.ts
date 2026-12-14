@@ -7,7 +7,7 @@
  * - 이메일은 로그인 사용자의 Mixpanel 사용자 프로필(`$email`)에만 등록한다. distinct_id나 이벤트 속성에는 쓰지 않는다.
  */
 import type { Mixpanel } from "mixpanel-browser";
-import { isPreview } from "./env";
+import { collectAnalytics } from "./env";
 
 export type PageName = "home" | "recommendation" | "records" | "history";
 export type ConditionType = "importance" | "effort" | "due";
@@ -55,8 +55,8 @@ interface EventMap {
 }
 export type EventName = keyof EventMap;
 
-// Preview 배포에서는 운영 Mixpanel 프로젝트에 테스트 이벤트가 섞이지 않도록 수집하지 않는다
-const TOKEN = isPreview ? undefined : process.env.NEXT_PUBLIC_MIXPANEL_TOKEN?.trim();
+// 실제 운영 배포에서만 수집한다. localhost·사설 IP·Preview 배포에서는 운영 Mixpanel 프로젝트에 테스트 이벤트가 섞이지 않도록 보내지 않는다
+const TOKEN = collectAnalytics ? process.env.NEXT_PUBLIC_MIXPANEL_TOKEN?.trim() : undefined;
 
 let ready: Promise<Mixpanel | null> | null = null;
 
