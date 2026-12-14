@@ -34,6 +34,7 @@ export default function HomeView({
   selected,
   onSelect,
   active,
+  listToken = 0,
 }: {
   app: AppState;
   today: string;
@@ -41,6 +42,8 @@ export default function HomeView({
   onSelect: (ymd: string) => void;
   /** 홈이 화면에 보이는 중인지. 다른 화면에 가려져 있어도 상태는 유지된다 */
   active: boolean;
+  /** 값이 바뀌면 보던 추천 결과 화면을 닫고 오늘의 할 일 목록으로 돌아간다(캘린더도 오늘 주로 되돌린다) */
+  listToken?: number;
 }) {
   const [viewRec, setViewRec] = useState(false);
   // 요청 중인 계획 날짜. 중복 요청 방지(busy)와 로딩 표시(해당 날짜를 보고 있을 때만)에 쓴다
@@ -65,6 +68,13 @@ export default function HomeView({
   const [prevSelected, setPrevSelected] = useState(selected);
   if (prevSelected !== selected) {
     setPrevSelected(selected);
+    setViewRec(false);
+    setNotice(null);
+  }
+
+  const [prevToken, setPrevToken] = useState(listToken);
+  if (prevToken !== listToken) {
+    setPrevToken(listToken);
     setViewRec(false);
     setNotice(null);
   }
@@ -227,7 +237,7 @@ export default function HomeView({
   return (
     <>
       <div className="flex flex-col gap-8">
-        <Calendar tasks={app.tasks} selected={selected} today={today} onSelect={onSelect} />
+        <Calendar key={listToken} tasks={app.tasks} selected={selected} today={today} onSelect={onSelect} />
         <ProgressCard done={doneCount} total={dayTasks.length} when={dayWhen(selected, today)} motionKey={selected} />
 
         <div ref={regionRef}>

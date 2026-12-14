@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
+import { RECORDS_VISITED_KEY } from "./ProfileHint";
 import { watchInputModality } from "@/lib/inputModality";
 import {
   dismissAuthMessage,
@@ -13,7 +14,7 @@ import {
   useAppStore,
   type AuthMessage,
 } from "@/hooks/useAppStore";
-import type { LoadNotice } from "@/lib/storage";
+import { saveFlag, type LoadNotice } from "@/lib/storage";
 import { HomeHeader, PageHeader } from "./AppHeader";
 import Button from "./Button";
 import HistoryView from "./HistoryView";
@@ -77,10 +78,16 @@ export default function App() {
   const store = useAppStore();
   const [view, setView] = useState<View>("home");
   const [selectedState, setSelected] = useState<string | null>(null);
+  const [listToken, setListToken] = useState(0); // 홈 아이콘으로 올 때마다 +1: 홈이 오늘의 할 일 목록으로 되돌아간다
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   useEffect(() => watchInputModality(), []);
+
+  // 나의 일갈피에 한 번이라도 들어오면 프로필 안내는 더 보이지 않는다(사용자 기록과 분리된 별도 플래그)
+  useEffect(() => {
+    if (view === "records") saveFlag(RECORDS_VISITED_KEY, "1");
+  }, [view]);
 
   // 세션 복원·탭 복귀·자정 경과 때 오늘 날짜를 다시 계산한다(AI는 자동 호출하지 않는다)
   useEffect(() => {
@@ -163,6 +170,17 @@ export default function App() {
     restoreScroll.current = true;
     setView("home");
   };
+  /**
+   * 기록 화면의 홈 아이콘: 선택 날짜·추천 결과 화면과 상관없이 '오늘의 할 일 목록'으로 간다.
+   * 홈은 마운트된 채라 추천 API는 호출되지 않고 저장된 추천·입력값도 그대로다(보던 화면만 오늘 목록으로 되돌린다).
+   */
+  const goToday = () => {
+    detailFrom.current = null;
+    restoreScroll.current = false;
+    setSelected(null);
+    setListToken((n) => n + 1);
+    setView("home");
+  };
   /** 헤더 로고: 홈 맨 위로 */
   const goHome = () => {
     window.scrollTo(0, 0);
@@ -205,9 +223,18 @@ export default function App() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white shadow-[0_0_0_1px_var(--color-line)]">
       {/* 모든 화면이 같은 헤더 규격(높이 64 · 좌우 20)을 쓴다. 본문은 헤더 아래 16px부터 시작한다 */}
-      {view === "home" && <HomeHeader onHome={goHome} onProfile={() => leaveHome("records")} />}
-      {view === "records" && <PageHeader title="나의 일갈피" backLabel="홈으로 돌아가기" onBack={backToHome} />}
-      {view === "history" && <PageHeader title="지난 기록" backLabel="나의 일갈피로 돌아가기" onBack={leaveHistory} />}
+      {view === "home" && (
+        <HomeHeader
+          onHome={goHome}
+          onProfile={() => {
+            if (document.querySelector("[data-profile-hint]")) track("Profile Hint Clicked");
+            leaveHome("records");
+          }}
+          today={today}
+        />
+      )}
+      {view === "records" && <PageHeader title="나의 일갈피" backLabel="홈으로 돌아가기" onBack={backToHome} onHome={goToday} />}
+      {view === "history" && <PageHeader title="지난 기록" backLabel="나의 일갈피로 돌아가기" onBack={leaveHistory} onHome={goToday} />}
       <main className={`flex-1 px-5 pt-4 ${view === "home" ? "pb-[calc(112px+env(safe-area-inset-bottom))]" : "pb-[calc(40px+env(safe-area-inset-bottom))]"}`}>
 
         {notice && !dismissedNotice && <Banner onClose={() => setDismissedNotice(true)}>{NOTICE_TEXT[notice]}</Banner>}
@@ -230,7 +257,7 @@ export default function App() {
         )}
 
         <div hidden={view !== "home"}>
-          <HomeView app={app} today={today} selected={selected} onSelect={setSelected} active={view === "home"} />
+          <HomeView app={app} today={today} selected={selected} onSelect={setSelected} active={view === "home"} listToken={listToken} />
         </div>
         {view === "records" && <MyPage store={store} onOpenDate={openDate} onOpenHistory={openHistory} onGoHome={() => setView("home")} />}
         {view === "history" && <HistoryView tasks={app.tasks} today={today} onOpenDate={openDate} />}

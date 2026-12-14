@@ -121,7 +121,7 @@ export default function MyPage({
             >
               <div className="flex flex-col gap-1">
                 <strong className="text-body-lg font-semibold text-ink">
-                  지금은 이 기기에만 저장돼요
+                  지금은 이 브라우저에만 저장돼요
                 </strong>
                 <p className="text-body-md text-subtle">
                   로그인하면 다른 기기에도 동기화돼요

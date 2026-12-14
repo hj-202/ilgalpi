@@ -36,10 +36,29 @@ describe("표정 이모지 단계(실제 개수로 판단)", () => {
     expect(faceLevel(1, 4)).toBe(1);
     expect(faceLevel(49, 100)).toBe(1);
     expect(faceLevel(2, 4)).toBe(2); // 50%
-    expect(faceLevel(79, 100)).toBe(2);
+    expect(faceLevel(50, 100)).toBe(2);
+    expect(faceLevel(74, 100)).toBe(2); // 74%
+    expect(faceLevel(75, 100)).toBe(3); // 75%
+    expect(faceLevel(3, 4)).toBe(3); // 4개 중 3개 = 75%
     expect(faceLevel(4, 5)).toBe(3); // 80%
     expect(faceLevel(99, 100)).toBe(3);
     expect(faceLevel(4, 4)).toBe(4);
+  });
+  it("4개 이하에서도 경험할 수 있다: 1/4=무표정, 2/4=미소, 3/4=볼터치 미소", () => {
+    expect([1, 2, 3, 4].map((d) => faceLevel(d, 4))).toEqual([1, 2, 3, 4]);
+    expect([1, 2, 3].map((d) => faceLevel(d, 3))).toEqual([1, 2, 4]); // 2/3=66%는 미소
+  });
+  it("지난 기록 리스트·그래프·주간·월간이 같은 기준이다(75%는 모두 볼터치 미소)", () => {
+    expect(day_(day("2026-12-07", 3, 4), "2026-12-07").face).toBe(3);
+    expect(weekFeedback({ tasks: day("2026-12-08", 3, 4), recommendations: {}, from: "2026-12-06", to: "2026-12-12", today: TODAY }).face).toBe(3);
+  });
+  it("이모지 기준만 바뀌고 기본 문구·하락 메시지 분기는 기존(80%) 그대로다", () => {
+    const at75 = day_(day("2026-12-07", 3, 4), "2026-12-07");
+    const at50 = day_(day("2026-12-07", 2, 4), "2026-12-07");
+    expect(text(at75)).toBe(text(at50)); // 문구는 기존 구간(50~80%) 그대로
+    const low = day_([...day("2026-12-06", 4, 4), ...day("2026-12-07", 3, 4)], "2026-12-07");
+    expect(low.kind).toBe("lower"); // 75%라도 하락 메시지는 80% 미만 기준 유지
+    expect(low.face).toBe(3);
   });
   it("반올림하면 100%가 되는 값(199/200)은 100%로 보지 않는다", () => {
     expect(Math.round((199 / 200) * 100)).toBe(100);

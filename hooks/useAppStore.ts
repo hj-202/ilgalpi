@@ -7,6 +7,7 @@ import { applyPending, diffState, type Op } from "@/lib/account/rows";
 import { fetchAccount, importLocal, pushOps } from "@/lib/account/remote";
 import { PROJECT_NAME_MAX } from "@/lib/constants";
 import { todayLocal } from "@/lib/date";
+import { decideImport, nextLedger, parseImportFlag, planNewRecords, serializeLedger } from "@/lib/importPlan";
 import {
   importHandledByOtherAccount,
   loadFlag,
@@ -202,14 +203,31 @@ function localRange(app: AppState): { from: string | null; to: string | null } {
  */
 function maybeOfferImport(uid: string) {
   const cur = ensureLoaded();
-  if (loadFlag(`import:${uid}`) || cur.guestApp.tasks.length === 0) return;
-  if (!importHandledByOtherAccount(uid)) {
-    void runImport();
-    return;
+  const d = decideImport({ flag: parseImportFlag(importFlag(uid)), guest: cur.guestApp, server: cur.accountApp, otherAccountHandled: importHandledByOtherAccount(uid) });
+  switch (d.action) {
+    case "first-auto":
+    case "auto-new":
+      void runImport();
+      return;
+    case "first-ask":
+      commit({ importOffer: { tasks: cur.guestApp.tasks.length, projects: cur.guestApp.projects.length, ...localRange(cur.guestApp) } });
+      return;
+    case "ask-new":
+      commit({ importOffer: { tasks: d.plan.tasks, projects: d.plan.projects, from: d.plan.from, to: d.plan.to } });
+      return;
+    case "record-only":
+      // 이력이 없던 계정인데 서버에 없는 비회원 기록이 하나도 없다 → 이후 새 기록만 구분할 수 있도록 이력만 남긴다
+      if (parseImportFlag(importFlag(uid)).kind === "legacy") recordLedger(uid, null);
+      return;
+    default:
+      return;
   }
-  commit({
-    importOffer: { tasks: cur.guestApp.tasks.length, projects: cur.guestApp.projects.length, ...localRange(cur.guestApp) },
-  });
+}
+
+/** 이 기기의 모든 비회원 기록을 처리 완료로 기록한다(이후에는 새로 생긴 기록만 연동 대상) */
+function recordLedger(uid: string, guest: AppState | null) {
+  const prev = parseImportFlag(importFlag(uid));
+  saveFlag(`import:${uid}`, serializeLedger(nextLedger(prev.kind === "ledger" ? prev.ledger : null, guest ?? ensureLoaded().guestApp, new Date())));
 }
 
 function toAccountInfo(u: { id: string; email?: string; user_metadata?: Record<string, unknown> }): AccountInfo {
@@ -352,16 +370,37 @@ export async function runImport(): Promise<boolean> {
   const sb = getBrowserSupabase();
   const user = cur.auth.user;
   if (!sb || !user || cur.importState === "running") return false;
+  const flag = parseImportFlag(importFlag(user.id));
+  if (flag.kind === "declined") return false;
   commit({ importState: "running" });
   if (pending.size > 0) await flush();
-  const res = await importLocal(sb, user.id, cur.guestApp);
+  // 이번에 처리하는 비회원 기록의 기준 시점(이 사이 바뀌어도 이력에는 여기서 올린 범위만 기록한다)
+  const guest = cur.guestApp;
+  let local = guest;
+  if (flag.kind !== "none") {
+    // 재로그인: 서버를 새로 읽어 이력에 없고 서버에도 없는 새 기록만 올린다
+    const latest = await fetchAccount(sb).catch(() => null);
+    if (ensureLoaded().auth.user?.id !== user.id) return false;
+    if (!latest) {
+      commit({ importState: "error" });
+      return false;
+    }
+    const plan = planNewRecords(guest, latest, flag.kind === "ledger" ? flag.ledger : null);
+    if (plan) local = plan.local;
+    else {
+      if (flag.kind === "legacy") recordLedger(user.id, guest);
+      commit({ importState: "idle", importOffer: null });
+      return true;
+    }
+  }
+  const res = await importLocal(sb, user.id, local);
   // 그 사이 다른 계정으로 바뀌었다면 결과를 지금 계정에 반영하지 않는다
   if (ensureLoaded().auth.user?.id !== user.id) return false;
   if (!res.ok) {
     commit({ importState: "error" });
     return false;
   }
-  saveFlag(`import:${user.id}`, "done");
+  recordLedger(user.id, guest); // 연동·검증이 끝난 뒤에만 이력을 갱신한다
   const server = await fetchAccount(sb).catch(() => null);
   if (ensureLoaded().auth.user?.id !== user.id) return false;
   commit({
@@ -374,7 +413,11 @@ export async function runImport(): Promise<boolean> {
 
 export function declineImport() {
   const user = ensureLoaded().auth.user;
-  if (user) saveFlag(`import:${user.id}`, "declined");
+  if (user) {
+    // 처음 묻는 경우는 기존처럼 거절로 기록한다. 재로그인 시 새 기록 확인에서 건너뛰면 그 기록만 처리 완료로 표시하고 이후 새 기록은 계속 연동한다
+    if (parseImportFlag(importFlag(user.id)).kind === "none") saveFlag(`import:${user.id}`, "declined");
+    else recordLedger(user.id, null);
+  }
   commit({ importOffer: null, importState: "idle" });
 }
 

@@ -327,6 +327,15 @@ export function importHandledByOtherAccount(uid: string): boolean {
   return false;
 }
 
+/** 저장된 플래그 값(없으면 null). 안내 노출 이력처럼 값이 필요한 별도 기록용 */
+export function loadFlagValue(name: string): string | null {
+  try {
+    return window.localStorage.getItem(`ilgalpi:${name}`);
+  } catch {
+    return null;
+  }
+}
+
 export function saveFlag(name: string, value = "1") {
   try {
     window.localStorage.setItem(`ilgalpi:${name}`, value);

@@ -16,10 +16,21 @@ export type FaceLevel = 0 | 1 | 2 | 3 | 4;
 
 /**
  * 실제 완료 개수와 전체 개수로 고른다(반올림한 표시 수치가 아니다). 등록한 할 일이 없으면 null.
- * 0% / 0% 초과~50% 미만 / 50% 이상~80% 미만 / 80% 이상~100% 미만 / 100%
+ * 0% / 0% 초과~50% 미만 / 50% 이상~75% 미만 / 75% 이상~100% 미만 / 100%
  */
 export function faceLevel(done: number, total: number): FaceLevel | null {
   if (total <= 0) return null;
+  if (done <= 0) return 0;
+  if (done >= total) return 4;
+  if (done * 2 < total) return 1;
+  if (done * 4 < total * 3) return 2;
+  return 3;
+}
+
+/**
+ * 기본 문구·하락 메시지 분기에 쓰는 구간(기존 기준 그대로: 80% 이상이 상단). 표정 이모지 기준과는 별개라 이모지 기준을 바꿔도 문구·분기는 달라지지 않는다.
+ */
+function copyLevel(done: number, total: number): FaceLevel {
   if (done <= 0) return 0;
   if (done >= total) return 4;
   if (done * 2 < total) return 1;
@@ -168,7 +179,8 @@ export function dayFeedback(input: { tasks: Task[]; recommendations: Record<stri
   if (!cur || cur.total === 0) return made("none", plain(NO_TASKS[tense][0]), NO_TASKS[tense][1], null);
 
   const face = faceLevel(cur.done, cur.total)!;
-  const [defMain, defSub] = DAY_DEFAULT[tense][face];
+  const copy = copyLevel(cur.done, cur.total);
+  const [defMain, defSub] = DAY_DEFAULT[tense][copy];
   const base = made("default", plain(defMain), defSub, face);
   const ref = tense === "today" ? "어제" : "전날";
   const change = compare(cur, stats.get(addDays(date, -1)));
@@ -210,7 +222,7 @@ export function dayFeedback(input: { tasks: Task[]; recommendations: Record<stri
     return base;
   }
   // 10) 지난 기록의 하락 — 현재 완료율이 80% 이상이면 기본 메시지를 우선한다
-  if (change?.lower && face < 3) return made("lower", plain("전날보다 완료율이 낮아졌어요"), "다음 계획은 조금 여유 있게 세워도 좋아요", face);
+  if (change?.lower && copy < 3) return made("lower", plain("전날보다 완료율이 낮아졌어요"), "다음 계획은 조금 여유 있게 세워도 좋아요", face);
   return base;
 }
 
@@ -312,7 +324,8 @@ export function weekFeedback(input: WeekInput): Feedback {
   if (cur.total === 0) return made("none", plain(NO_TASKS_WEEK[tense][0]), NO_TASKS_WEEK[tense][1], null);
 
   const face = faceLevel(cur.done, cur.total)!;
-  const [defMain, defSub] = WEEK_DEFAULT[tense][face];
+  const copy = copyLevel(cur.done, cur.total);
+  const [defMain, defSub] = WEEK_DEFAULT[tense][copy];
   const base = made("default", plain(defMain), defSub, face);
   // 같은 길이의 직전 기간과 비교한다(진행 중인 주는 지난주의 같은 경과 구간)
   const prev = sum(stats, addDays(from, -7), addDays(end, -7));
@@ -346,7 +359,7 @@ export function weekFeedback(input: WeekInput): Feedback {
       : made("week-full", [{ text: `${cur.full}일 동안`, em: true }, { text: " 모든 할 일을 끝냈어요" }], "뿌듯한 하루가 하나둘 쌓였네요", face);
   }
   // 진행 중인 주에는 하락·동일 비교를 보여주지 않는다. 현재 완료율이 80% 이상이면 기본 메시지를 우선한다
-  if (!inProgress && change?.lower && face < 3) {
+  if (!inProgress && change?.lower && copy < 3) {
     return made("lower", plain(`${ref}보다 완료율이 낮아졌어요`), "다음 계획은 조금 여유 있게 세워도 좋아요", face);
   }
   return base;
