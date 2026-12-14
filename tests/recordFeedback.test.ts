@@ -365,3 +365,132 @@ describe("개인 실행 패턴(보수적인 표본 기준)", () => {
     expect(p && text(p)).toBe("1시간 이내의 할 일을 더 자주 완료했어요");
   });
 });
+
+describe("메시지 맥락 적합성: 선택한 기간의 실제 달성 상태 우선", () => {
+  const rec = (tasks: Task[], topIdx: number): StoredRecommendation =>
+    ({ taskRankings: [{ taskId: tasks[topIdx].id, rank: 1, reason: "" }], projectRankings: [], warnings: [] }) as unknown as StoredRecommendation;
+  /** 일부 날은 3개 이하를 모두 끝내고 나머지는 많이 등록해 거의 못 끝낸 개인 기록(할 일 개수 패턴이 성립한다) */
+  const history = () => [...Array.from({ length: 10 }, (_, i) => day(addDays("2026-10-01", i), 3, 3)), ...Array.from({ length: 10 }, (_, i) => day(addDays("2026-10-11", i), 1, 6))].flat();
+  const wk = (tasks: Task[], from: string, to: string) => weekFeedback({ tasks, recommendations: {}, from, to, today: TODAY });
+
+  describe("완료율 0%: 개인 패턴·성취 메시지 없이 기존 0% 기본 메시지", () => {
+    it("0/12 주차: 누적 기록으로는 패턴이 성립해도 노출하지 않는다", () => {
+      const tasks = [...history(), ...day("2026-11-09", 0, 6), ...day("2026-11-10", 0, 6)];
+      expect(patternInsight({ tasks, recommendations: {}, upTo: "2026-11-14", today: TODAY })?.kind).toBe("pattern"); // 게이트 전이라면 노출됐을 패턴
+      const f = wk(tasks, "2026-11-08", "2026-11-14");
+      expect(f.kind).toBe("default");
+      expect(text(f)).toBe("계획대로 흘러가지 않은 주도 있죠");
+      expect(f.face).toBe(0);
+    });
+    it("오늘 0%·지난 날 0%(전날보다 낮아도) → 0% 기본 메시지", () => {
+      expect(text(day_(day(TODAY, 0, 3), TODAY))).toBe("오늘도 가볍게 시작해 볼까요?");
+      const past = day_([...day("2026-12-06", 4, 4), ...day("2026-12-07", 0, 4)], "2026-12-07");
+      expect(past.kind).toBe("default");
+      expect(text(past)).toBe("계획대로 흘러가지 않은 날도 있죠");
+    });
+  });
+
+  describe("추천 1순위 완료: 0% 초과~50% 미만의 격려, 상승 비교보다 아래", () => {
+    it("2/9 + 1순위 완료 → 첫 번째로 추천한 일을 끝냈어요", () => {
+      const list = day("2026-12-07", 2, 9);
+      expect(text(day_(list, "2026-12-07", { "2026-12-07": rec(list, 0) }))).toBe("첫 번째로 추천한 일을 끝냈어요");
+    });
+    it("완료율이 오른 날은 상승 비교가 먼저(추천 1순위가 가리지 않는다)", () => {
+      const list = [...day("2026-12-06", 1, 9), ...day("2026-12-07", 3, 9)];
+      const today = list.filter((t) => t.plannedDate === "2026-12-07");
+      const f = day_(list, "2026-12-07", { "2026-12-07": rec(today, 0) });
+      expect(f.kind).toBe("multiple");
+    });
+    it("50% 이상에서는 쓰지 않는다: 4/6은 기본 진행 메시지, 상승이면 상승 비교", () => {
+      const list = day(TODAY, 4, 6);
+      const r = { [TODAY]: rec(list, 0) };
+      expect(text(day_(list, TODAY, r))).toBe("어느새 절반 이상 해냈어요");
+      const withPrev = [...day("2026-12-13", 3, 6), ...list];
+      expect(text(day_(withPrev, TODAY, r))).toBe("어제보다 완료율이 높아졌어요");
+      const half = day("2026-12-07", 3, 6);
+      expect(day_(half, "2026-12-07", { "2026-12-07": rec(half, 0) }).kind).toBe("default"); // 정확히 50%
+      const under = day("2026-12-07", 2, 6);
+      expect(day_(under, "2026-12-07", { "2026-12-07": rec(under, 0) }).kind).toBe("top-pick");
+    });
+    it("순서: 전체 완료 일수(7) → 추천 1순위(8) → 하락(10)", () => {
+      const wed = "2026-12-16";
+      const days = [...day("2026-12-13", 2, 2), ...day("2026-12-14", 1, 1), ...day(wed, 1, 4)];
+      const cur = days.filter((t) => t.plannedDate === wed);
+      expect(dayFeedback({ tasks: days, recommendations: { [wed]: rec(cur, 0) }, date: wed, today: wed }).kind).toBe("week-full");
+      const past = [...day("2026-12-06", 6, 9), ...day("2026-12-07", 2, 9)];
+      const cur2 = past.filter((t) => t.plannedDate === "2026-12-07");
+      expect(day_(past, "2026-12-07", { "2026-12-07": rec(cur2, 0) }).kind).toBe("top-pick");
+      expect(day_(past, "2026-12-07").kind).toBe("lower");
+    });
+  });
+
+  describe("개인 실행 패턴: 완료율 50% 이상 + 선택한 주와의 관련성", () => {
+    it("관련 있는 주(3개 이하 날이 있고 그날 완료율이 좋음, 주 전체 56%) → 노출", () => {
+      const tasks = [...history(), ...day("2026-11-09", 3, 3), ...day("2026-11-10", 2, 6)];
+      const f = wk(tasks, "2026-11-08", "2026-11-14");
+      expect(f.kind).toBe("pattern");
+      expect(text(f)).toBe("할 일이 3개 이하인 날의 완료율이 높아요");
+      expect(emText(f)).toBe("3개 이하");
+    });
+    it("선택 주에 3개 이하인 날이 없으면 건너뛰고 다음 조건(기본 메시지)", () => {
+      const tasks = [...history(), ...day("2026-11-09", 4, 6), ...day("2026-11-10", 3, 6)];
+      const f = wk(tasks, "2026-11-08", "2026-11-14");
+      expect(f.kind).toBe("default");
+      expect(text(f)).toBe("한 주 계획의 절반 이상을 해냈어요");
+    });
+    it("완료율이 50% 미만이면(누적 패턴이 성립해도) 평가하지 않는다", () => {
+      const tasks = [...history(), ...day("2026-11-09", 3, 3), ...day("2026-11-10", 0, 12)];
+      expect(wk(tasks, "2026-11-08", "2026-11-14").kind).not.toBe("pattern"); // 3/15 = 20%
+    });
+    it("요일 패턴: 그 요일이 선택한 주에 없거나 그날 성과가 낮으면 건너뛴다", () => {
+      // 4주 동안 월요일만 모두 끝내고 나머지는 절반 이하
+      const rows = Array.from({ length: 28 }, (_, i) => day(addDays("2026-10-04", i), i % 7 === 1 ? 4 : 1, 4)).flat(); // 10/5가 월요일
+      const input = (period?: { from: string; to: string }) => patternInsight({ tasks: rows, recommendations: {}, upTo: "2026-11-01", today: TODAY, period });
+      expect(text(input()!)).toBe("월요일의 완료율이 가장 높아요");
+      expect(input({ from: "2026-10-25", to: "2026-10-31" })?.kind).toBe("pattern"); // 월요일(10/26)이 있고 100%
+      expect(input({ from: "2026-10-27", to: "2026-10-31" })).toBeNull(); // 화~토만: 월요일 기록 없음
+    });
+    it("소요시간 패턴: 선택 주에 그 소요시간 할 일이 없거나 완료하지 못했으면 건너뛴다", () => {
+      const eff = (date: string, effort: Effort, done: boolean) => day(date, done ? 1 : 0, 1, { effort })[0];
+      const rows: Task[] = [];
+      for (let i = 0; i < 16; i++) rows.push(eff(addDays("2026-10-01", i), "short", true), eff(addDays("2026-10-01", i), "long", false));
+      const p = (period?: { from: string; to: string }, extra: Task[] = []) => patternInsight({ tasks: [...rows, ...extra], recommendations: {}, upTo: "2026-10-31", today: TODAY, period });
+      expect(text(p()!)).toBe("1시간 이내의 할 일을 더 자주 완료했어요");
+      expect(p({ from: "2026-10-05", to: "2026-10-11" })?.kind).toBe("pattern"); // 그 주에 short 완료 기록이 있음
+      expect(p({ from: "2026-10-20", to: "2026-10-26" })).toBeNull(); // 그 주에는 short 할 일 자체가 없음
+      expect(p({ from: "2026-10-20", to: "2026-10-26" }, [eff("2026-10-21", "short", false)])).toBeNull(); // 있어도 완료 못함
+    });
+    it("추천 1순위 패턴: 선택한 주에 연결된 추천·완료 기록이 있을 때만", () => {
+      const rows = Array.from({ length: 16 }, (_, i) => day(addDays("2026-10-01", i), 2, 4)).flat();
+      const recs: Record<string, StoredRecommendation> = {};
+      for (let i = 0; i < 16; i++) {
+        const d = addDays("2026-10-01", i);
+        const list = rows.filter((t) => t.plannedDate === d);
+        recs[d] = rec(list, 0);
+      }
+      const p = (period?: { from: string; to: string }, r = recs) => patternInsight({ tasks: rows, recommendations: r, upTo: "2026-10-16", today: TODAY, period });
+      expect(p()?.kind).toBe("pattern");
+      expect(text(p()!)).toBe("추천 1순위 할 일의 100%를 완료했어요");
+      expect(p({ from: "2026-10-05", to: "2026-10-11" })?.kind).toBe("pattern");
+      const without = { ...recs };
+      for (let i = 4; i < 11; i++) delete without[addDays("2026-10-01", i)]; // 10/5~10/11 추천 없음
+      expect(p({ from: "2026-10-05", to: "2026-10-11" }, without)).toBeNull();
+    });
+  });
+
+  describe("그 밖의 우선순위 유지", () => {
+    it("100%: 연속 달성·전체 완료·긍정 비교가 그대로 먼저", () => {
+      const streak = [...day("2026-12-05", 1, 1), ...day("2026-12-06", 2, 2), ...day("2026-12-07", 1, 1)];
+      expect(day_(streak, "2026-12-07").kind).toBe("streak");
+      expect(day_([...day("2026-12-06", 2, 4), ...day("2026-12-07", 4, 4)], "2026-12-07").kind).toBe("multiple");
+    });
+    it("다른 날짜·주차를 고르거나 완료 상태가 바뀌면 그에 맞게 다시 평가된다", () => {
+      const a = day("2026-12-07", 2, 9);
+      const r = { "2026-12-07": rec(a, 0) };
+      expect(day_(a, "2026-12-07", r).kind).toBe("top-pick");
+      const more = a.map((t, i) => (i < 5 ? { ...t, isCompleted: true } : t)); // 5/9 = 56%
+      expect(day_(more, "2026-12-07", r).kind).toBe("default");
+      expect(day_(more, "2026-12-08").kind).toBe("none");
+    });
+  });
+});

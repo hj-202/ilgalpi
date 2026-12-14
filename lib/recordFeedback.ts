@@ -201,6 +201,8 @@ export function dayFeedback(input: { tasks: Task[]; recommendations: Record<stri
     return null; // 오늘은 하락·동일을 말하지 않는다. 지난 날의 하락은 아래에서 따로 처리한다
   };
 
+  // 완료율 0%: 개인화·성취 메시지 없이 기존 0% 기본 메시지만(오늘·과거 모두. 하락 문구도 쓰지 않는다)
+  if (cur.done === 0) return base;
   // 1) 3일 이상 연속 전체 완료
   const streak = full ? fullStreak(stats, date) : 0;
   if (streak >= 3) {
@@ -208,19 +210,19 @@ export function dayFeedback(input: { tasks: Task[]; recommendations: Record<stri
   }
   // 2) 전체 완료 + 긍정적인 비교, 3) 전체 완료 기본
   if (full) return compared() ?? base;
-  // 5) 추천 1순위 완료
-  if (topPickDone(recommendations[date], tasks, date)) {
-    return made("top-pick", [{ text: "첫 번째로 추천한 일", em: true }, { text: "을 끝냈어요" }], tense === "today" ? "한결 가벼운 마음으로 다음 일을 시작해 볼까요?" : "무엇부터 할지 고민될 땐 추천을 활용해 보세요", face);
-  }
-  // 6~8) 배수 상승 → 상승 → 완료 개수 증가
+  // 4~6) 배수 상승 → 상승 → 완료 개수 증가
   const up = compared();
   if (up) return up;
-  // 9) 이번 주 전체 완료 일수(오늘 기록)
+  // 7) 이번 주 전체 완료 일수(오늘 기록)
   if (tense === "today") {
     const days = sum(stats, weekStart(date), date).full;
     if (days >= 2) return made("week-full", [{ text: "이번 주 벌써 " }, { text: `${days}일이나`, em: true }, { text: " 모든 할 일을 끝냈어요!" }], "뿌듯한 하루가 하나둘 늘어나고 있어요", face);
-    return base;
   }
+  // 8) 추천 1순위 완료 — 완료율이 낮아도(0% 초과 50% 미만) 중요한 일을 해낸 성취를 알려 준다. 50% 이상에서는 다른 메시지를 가리지 않도록 쓰지 않는다
+  if (cur.done * 2 < cur.total && topPickDone(recommendations[date], tasks, date)) {
+    return made("top-pick", [{ text: "첫 번째로 추천한 일", em: true }, { text: "을 끝냈어요" }], tense === "today" ? "한결 가벼운 마음으로 다음 일을 시작해 볼까요?" : "무엇부터 할지 고민될 땐 추천을 활용해 보세요", face);
+  }
+  if (tense === "today") return base;
   // 10) 지난 기록의 하락 — 현재 완료율이 80% 이상이면 기본 메시지를 우선한다
   if (change?.lower && copy < 3) return made("lower", plain("전날보다 완료율이 낮아졌어요"), "다음 계획은 조금 여유 있게 세워도 좋아요", face);
   return base;
@@ -254,7 +256,14 @@ export const PATTERN_MIN = {
  * 분석 범위: 처음부터 `upTo`(선택한 기간의 마지막 날, 오늘 이전까지)의 개인 전체 기록.
  * 선택한 날짜 이후의 데이터와 아직 끝나지 않은 오늘은 넣지 않는다.
  */
-export function patternInsight(input: { tasks: Task[]; recommendations: Record<string, StoredRecommendation>; upTo: string; today: string }): Feedback | null {
+export function patternInsight(input: {
+  tasks: Task[];
+  recommendations: Record<string, StoredRecommendation>;
+  upTo: string;
+  today: string;
+  /** 지정하면 선택한 기간과의 관련성도 확인한다: 그 패턴에 해당하는 기록이 이 기간에 있고, 이 기간의 실제 완료율도 50% 이상일 때만 노출 */
+  period?: { from: string; to: string };
+}): Feedback | null {
   const last = input.upTo < addDays(input.today, -1) ? input.upTo : addDays(input.today, -1);
   const inScope = (d: string) => d <= last;
   const stats = computeDayStats(input.tasks.filter((t) => inScope(t.plannedDate)));
@@ -263,10 +272,17 @@ export function patternInsight(input: { tasks: Task[]; recommendations: Record<s
   const rate = (rows: Stat[]) => rows.reduce((a, r) => a + r.done, 0) / rows.reduce((a, r) => a + r.total, 0);
   const note = (main: Part[], sub: string): Feedback => made("pattern", main, sub, null);
 
+  // 선택한 기간(주)의 실제 기록. 오늘도 포함한다(분석 표본과 달리 이 주에 실제로 일어난 일)
+  const period = input.period;
+  const inPeriod = (d: string) => !period || (d >= period.from && d <= period.to);
+  const pDays = [...computeDayStats(input.tasks.filter((t) => inPeriod(t.plannedDate))).entries()].filter(([, s]) => s.total > 0);
+  /** 그 부분의 이 기간 완료율이 50% 이상이고 실제로 완료한 기록이 있는가 */
+  const goodIn = (rows: Stat[]) => !period || (rows.length > 0 && rows.reduce((a, r) => a + r.done, 0) > 0 && rate(rows) >= 0.5);
+
   // 등록 개수별 완료율
   const few = days.filter(([, s]) => s.total <= 3).map(([, s]) => s);
   const many = days.filter(([, s]) => s.total > 3).map(([, s]) => s);
-  if (few.length >= PATTERN_MIN.groupDays && many.length >= PATTERN_MIN.groupDays && rate(few) - rate(many) >= PATTERN_MIN.gap) {
+  if (few.length >= PATTERN_MIN.groupDays && many.length >= PATTERN_MIN.groupDays && rate(few) - rate(many) >= PATTERN_MIN.gap && goodIn(pDays.filter(([, s]) => s.total <= 3).map(([, s]) => s))) {
     return note([{ text: "할 일이 " }, { text: "3개 이하", em: true }, { text: "인 날의 완료율이 높아요" }], "다음 계획도 이 정도로 가볍게 시작해 볼까요?");
   }
 
@@ -277,7 +293,12 @@ export function patternInsight(input: { tasks: Task[]; recommendations: Record<s
       const rates = byDay.map(rate);
       const order = rates.map((r, i) => [r, i] as const).sort((a, b) => b[0] - a[0]);
       const overall = rate(days.map(([, s]) => s));
-      if (order[0][0] - overall >= PATTERN_MIN.weekdayGap && order[0][0] - order[1][0] >= PATTERN_MIN.weekdayLead) {
+      const best = order[0][1];
+      if (
+        order[0][0] - overall >= PATTERN_MIN.weekdayGap &&
+        order[0][0] - order[1][0] >= PATTERN_MIN.weekdayLead &&
+        goodIn(pDays.filter(([d]) => weekdayIndex(d) === best).map(([, s]) => s))
+      ) {
         return note([{ text: `${WEEKDAYS[order[0][1]]}요일`, em: true }, { text: "의 완료율이 가장 높아요" }], "중요한 일을 계획할 때 참고해도 좋겠어요");
       }
     }
@@ -287,7 +308,10 @@ export function patternInsight(input: { tasks: Task[]; recommendations: Record<s
   const picks = days.map(([d]) => topPickDone(input.recommendations[d], input.tasks, d)).filter((v): v is boolean => v !== null);
   if (picks.length >= PATTERN_MIN.topPickDays) {
     const share = picks.filter(Boolean).length / picks.length;
-    if (share >= PATTERN_MIN.topPickRate) {
+    // 선택한 기간에도 추천과 연결된 날이 있고 그 1순위를 실제로 완료한 비율이 50% 이상이어야 한다
+    const pPicks = pDays.map(([d]) => topPickDone(input.recommendations[d], input.tasks, d)).filter((v): v is boolean => v !== null);
+    const periodOk = !period || (pPicks.length > 0 && pPicks.filter(Boolean).length * 2 >= pPicks.length && pPicks.some(Boolean));
+    if (share >= PATTERN_MIN.topPickRate && periodOk) {
       return note([{ text: "추천 1순위 할 일의 " }, { text: `${Math.round(share * 100)}%`, em: true }, { text: "를 완료했어요" }], "무엇부터 할지 고민될 땐 우선순위 추천을 활용해 보세요");
     }
   }
@@ -297,7 +321,9 @@ export function patternInsight(input: { tasks: Task[]; recommendations: Record<s
   const short = scoped.filter((t) => t.effort === "short");
   const longer = scoped.filter((t) => t.effort !== "short");
   const share = (rows: Task[]) => rows.filter((t) => t.isCompleted).length / rows.length;
-  if (short.length >= PATTERN_MIN.effortTasks && longer.length >= PATTERN_MIN.effortTasks && share(short) - share(longer) >= PATTERN_MIN.gap) {
+  const pShort = input.tasks.filter((t) => inPeriod(t.plannedDate) && t.effort === "short");
+  const effortOk = !period || (pShort.length > 0 && pShort.some((t) => t.isCompleted) && share(pShort) >= 0.5);
+  if (short.length >= PATTERN_MIN.effortTasks && longer.length >= PATTERN_MIN.effortTasks && share(short) - share(longer) >= PATTERN_MIN.gap && effortOk) {
     return note([{ text: EFFORT_LABEL.short, em: true }, { text: "의 할 일을 더 자주 완료했어요" }], "오래 걸리는 일도 작은 단위로 나눠 보는 건 어때요?");
   }
   return null;
@@ -347,18 +373,25 @@ export function weekFeedback(input: WeekInput): Feedback {
     return null;
   };
 
+  // 완료율 0%: 개인 패턴·성취 메시지 없이 기존 0% 기본 메시지만
+  if (cur.done === 0) return base;
   if (full) return compared() ?? base;
-  // 개인 실행 패턴은 월간 기록에서 쓴다. 분석 범위는 이 주가 끝나는 날까지의 개인 기록
-  const pattern = patternInsight({ tasks, recommendations, upTo: end, today });
-  if (pattern) return { ...pattern, face };
+  // 4~6) 배수 상승 → 상승 → 완료 개수 증가
   const up = compared();
   if (up) return up;
+  // 7) 해당 주 전체 완료 일수(진행 중인 주·종료된 주)
   if (cur.full >= 2) {
     return inProgress
       ? made("week-full", [{ text: "이번 주 벌써 " }, { text: `${cur.full}일이나`, em: true }, { text: " 모든 할 일을 끝냈어요!" }], "뿌듯한 하루가 하나둘 쌓이고 있어요", face)
       : made("week-full", [{ text: `${cur.full}일 동안`, em: true }, { text: " 모든 할 일을 끝냈어요" }], "뿌듯한 하루가 하나둘 쌓였네요", face);
   }
-  // 진행 중인 주에는 하락·동일 비교를 보여주지 않는다. 현재 완료율이 80% 이상이면 기본 메시지를 우선한다
+  // 9) 개인 실행 패턴(월간 기록): 이 주의 완료율이 50% 이상이고 선택한 주와 관련 있을 때만.
+  //    표본은 처음부터 이 주가 끝나는 날까지의 누적 기록이지만, 결론이 이 주의 실제 기록과 맞지 않으면 건너뛴다
+  if (cur.done * 2 >= cur.total) {
+    const pattern = patternInsight({ tasks, recommendations, upTo: end, today, period: { from, to: end } });
+    if (pattern) return { ...pattern, face };
+  }
+  // 10) 진행 중인 주에는 하락·동일 비교를 보여주지 않는다. 현재 완료율이 80% 이상이면 기본 메시지를 우선한다
   if (!inProgress && change?.lower && copy < 3) {
     return made("lower", plain(`${ref}보다 완료율이 낮아졌어요`), "다음 계획은 조금 여유 있게 세워도 좋아요", face);
   }
