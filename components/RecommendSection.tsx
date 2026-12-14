@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useScrollable } from "@/hooks/useScrollable";
 import { formatMonthDay } from "@/lib/date";
 import { fitNote } from "@/lib/recommend/overview";
@@ -180,14 +181,65 @@ export function RecommendResult({
  */
 const TOOLTIP_FILL = "bg-teal-800/88 bg-linear-to-b from-[#0066ff]/5 to-[#0066ff]/5 backdrop-blur-[32px]";
 
+/** Figma 꼬리(`Arrow`, 17.887×5.927) 아랫변 윤곽. 오른쪽 위 모서리(17.887,0)에서 시작해 왼쪽 위 모서리(0,0)로 끝난다 */
+const TAIL_PATH =
+  "C16.8045 0 16.2631 0 15.7602 0.133056 C15.3146 0.250961 14.8927 0.445007 14.5132 0.706626 C14.0848 1.00186 13.7325 1.41289 13.0279 2.23493 L11.3732 4.16544 C10.5362 5.14193 10.1177 5.63017 9.61973 5.80906 C9.18264 5.96607 8.70453 5.96607 8.26744 5.80906 C7.76944 5.63017 7.35095 5.14193 6.51397 4.16545 L4.85924 2.23494 C4.15463 1.41289 3.80232 1.00187 3.37402 0.706626 C2.99448 0.445007 2.57258 0.250961 2.12695 0.133056 C1.62405 0 1.0827 0 0 0";
+const TAIL_W = 17.8872;
+const TAIL_BOX_H = 8; // 꼬리 영역 높이(꼬리 5.927 + 아래 여백)
+
+/** 꼬리 윤곽 좌표를 (dx, dy)만큼 옮긴다(숫자 쌍은 x, y 순서) */
+function shiftTail(d: string, dx: number, dy: number): string {
+  let i = 0;
+  return d.replace(/-?\d+(?:\.\d+)?/g, (n) => String(+(Number(n) + (i++ % 2 === 0 ? dx : dy)).toFixed(4)));
+}
+
+/** 캡슐(w×h)과 아래 가운데 꼬리를 하나로 이은 외곽선. 본체와 꼬리 사이에 이음매가 없다 */
+export function tooltipPath(w: number, h: number): string {
+  const r = h / 2;
+  const tx = w / 2 - TAIL_W / 2;
+  return `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${+(tx + TAIL_W).toFixed(4)}${shiftTail(TAIL_PATH, tx, h)}H${r}A${r} ${r} 0 0 1 ${r} 0Z`;
+}
+
+/**
+ * 하단 CTA 영역 가운데에서 버튼 줄 바로 위(`top-4` = 영역 위 패딩 16px)에 놓이는 캡슐 말풍선.
+ * 반투명 배경·블러는 요소 하나에 한 번만 적용하고, 본체+꼬리를 이은 SVG 경로를 마스크로 써서 한 덩어리로 그린다
+ * (두 레이어를 겹칠 때 생기는 경계선·색 겹침이 없다). 크기는 렌더된 요소를 측정해 경로를 만든다.
+ */
 function CtaTooltip({ id, children }: { id: string; children: React.ReactNode }) {
-  const arrow = "url(/icons/tooltip_arrow.svg)";
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setSize((prev) => (prev && prev.w === r.width && prev.h === r.height ? prev : { w: r.width, h: r.height }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const mask = size
+    ? `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${size.w}' height='${size.h}' viewBox='0 0 ${size.w} ${size.h}'><path d='${tooltipPath(size.w, size.h - TAIL_BOX_H)}'/></svg>`)}")`
+    : undefined;
   return (
-    <div id={id} role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 flex -translate-x-1/2 select-none flex-col items-center">
-      <p className={`whitespace-nowrap rounded-lg px-3 py-2 text-body-md font-medium tracking-[0em] text-gray-50 ${TOOLTIP_FILL}`}>{children}</p>
-      <span aria-hidden className="flex h-2 w-5 justify-center">
-        <span className={`h-[5.927px] w-[17.887px] ${TOOLTIP_FILL}`} style={{ maskImage: arrow, WebkitMaskImage: arrow, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }} />
-      </span>
+    <div id={id} role="tooltip" className="pointer-events-none absolute left-1/2 top-4 w-max max-w-64 -translate-x-1/2 -translate-y-full select-none">
+      <div
+        ref={ref}
+        className={`min-w-16 px-4 pb-4 pt-2 text-center text-body-md font-medium tracking-[0em] text-gray-50 ${TOOLTIP_FILL}`}
+        style={{
+          visibility: size ? "visible" : "hidden",
+          maskImage: mask,
+          WebkitMaskImage: mask,
+          maskSize: size ? `${size.w}px ${size.h}px` : undefined,
+          WebkitMaskSize: size ? `${size.w}px ${size.h}px` : undefined,
+          maskRepeat: "no-repeat",
+          WebkitMaskRepeat: "no-repeat",
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -202,7 +254,10 @@ export function BottomActionBar({
   onRecommend,
   onShowList,
   onShowRec,
+  toast,
 }: {
+  /** 완료 축하 토스트(없으면 null) */
+  toast?: React.ReactNode;
   hasRec: boolean;
   showingRec: boolean;
   canRecommend: boolean;
@@ -217,13 +272,15 @@ export function BottomActionBar({
 }) {
   const scrollable = useScrollable();
   // 오류 안내가 같은 자리에 있으면 겹치지 않도록 말풍선은 띄우지 않는다
-  const tooltip = !canRecommend && !loading && !notice ? hint : null;
+  // 완료 축하 토스트가 떠 있는 동안에도 겹치지 않도록 말풍선은 숨긴다
+  const tooltip = !canRecommend && !loading && !notice && !toast ? hint : null;
   const secondary = loading ? null : showingRec ? { label: "할 일 목록", onClick: onShowList } : hasRec ? { label: "추천 결과", onClick: onShowRec } : null;
   return (
     <div
       data-bottom-bar
-      className={`fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-white px-5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-4 ${scrollable ? "shadow-[0_0_12px_rgba(0,0,0,0.12)]" : ""}`}
+      className={`fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-white px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 ${scrollable ? "shadow-[0_0_6px_rgba(0,0,0,0.12)]" : ""}`}
     >
+      {toast}
       {notice && !loading && (
         <div role="alert" className="mb-2 flex items-start justify-between gap-2 rounded-xl bg-danger-soft px-4 py-3 text-caption-md text-danger-ink">
           <p>{notice.message}</p>
@@ -240,7 +297,7 @@ export function BottomActionBar({
             {secondary.label}
           </Button>
         )}
-        <div className="relative flex min-w-0 flex-[232]">
+        <div className="flex min-w-0 flex-[232]">
           <Button
             size="large"
             iconRight={hasRec && !loading ? <ResetIcon /> : undefined}
@@ -253,9 +310,9 @@ export function BottomActionBar({
           >
             {loading ? "분석 중" : hasRec ? "다시 추천받기" : "우선순위 추천받기"}
           </Button>
-          {tooltip && <CtaTooltip id="recommend-tooltip">{tooltip}</CtaTooltip>}
         </div>
       </div>
+      {tooltip && <CtaTooltip id="recommend-tooltip">{tooltip}</CtaTooltip>}
     </div>
   );
 }

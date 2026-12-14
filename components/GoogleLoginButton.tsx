@@ -5,8 +5,8 @@
  * - small: 내 기록(40px, r10, 좌우 16). 가이드 크기 그대로(글자 14/20 Medium, 로고 20, 간격 10)
  */
 const SIZE = {
-  start: { button: "min-h-14 rounded-2xl text-head-xs", logo: 26, label: "ml-[13px]" },
-  small: { button: "relative h-10 rounded-[10px] text-body-md/5 after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']", logo: 20, label: "ml-2.5" },
+  start: { button: "min-h-14 rounded-2xl border-[#747775] text-[#1f1f1f] text-head-xs", logo: 26, label: "ml-[13px]" },
+  small: { button: "relative h-10 rounded-[10px] border-gray-600 text-ink text-body-md/5 after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']", logo: 20, label: "ml-2.5" },
 } as const;
 
 export default function GoogleLoginButton({
@@ -24,7 +24,7 @@ export default function GoogleLoginButton({
     <button
       {...props}
       type="button"
-      className={`inline-flex w-full items-center justify-center whitespace-nowrap border border-[#747775] bg-white px-4 font-medium text-[#1f1f1f] transition-colors hover:bg-[#f8f8f8] ${s.button} ${dimmed ? "opacity-60" : ""} ${className}`}
+      className={`inline-flex w-full items-center justify-center whitespace-nowrap border bg-white px-4 font-medium transition-colors hover:bg-[#f8f8f8] ${s.button} ${dimmed ? "opacity-60" : ""} ${className}`}
     >
       <GoogleG size={s.logo} />
       <span className={s.label}>Google로 계속하기</span>

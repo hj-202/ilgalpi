@@ -312,6 +312,21 @@ export function loadFlag(name: string): boolean {
   }
 }
 
+/** 이 기기의 비회원 기록에 대해 `uid`가 아닌 다른 계정이 이미 가져오기를 했거나 거절했는지 */
+export function importHandledByOtherAccount(uid: string): boolean {
+  try {
+    const mine = `ilgalpi:import:${uid}`;
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith("ilgalpi:import:") && key !== mine) return true;
+    }
+  } catch {
+    // 저장소를 읽지 못하면 자동 연동 대신 사용자 확인을 거친다
+    return true;
+  }
+  return false;
+}
+
 export function saveFlag(name: string, value = "1") {
   try {
     window.localStorage.setItem(`ilgalpi:${name}`, value);

@@ -160,7 +160,7 @@ export default function DaySection({
             className="mt-4"
             icon="task"
             title={allEmpty || selected === today ? "아직 등록한 할 일이 없어요" : "이 날짜에 계획된 할 일이 없어요"}
-            description={selected === today ? "오늘 해야 할 일을 하나씩 적어보세요." : `${formatMonthDay(selected)}에 해야 할 일을 적어보세요.`}
+            description={selected === today ? "오늘 해야 할 일을 하나씩 적어보세요" : `${formatMonthDay(selected)}에 해야 할 일을 적어보세요`}
           />
         )}
       </section>

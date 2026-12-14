@@ -19,6 +19,14 @@ const t = (plannedDate: string, done: boolean): Task => ({
   updatedAt: "",
 });
 
+describe("표시 완료율 반올림", () => {
+  it("평균도 모든 날이 100%일 때만 100%", () => {
+    const rows = [...Array.from({ length: 199 }, () => t("2026-10-19", true)), t("2026-10-19", false), t("2026-10-20", true)];
+    const p = buildPeriod(rows, "week", "2026-10-22", 0, "2026-10-22");
+    expect(p.averagePct).toBe(99); // 반올림하면 100이지만 한 날은 100%가 아니다
+  });
+});
+
 describe("stats", () => {
   const tasks = [
     t("2026-10-19", true), t("2026-10-19", false), // 50%
@@ -57,7 +65,8 @@ describe("stats", () => {
 
 describe("월간 주차 (일요일 시작, 2026-11)", () => {
   const nov = Array.from({ length: 9 }, () => t("2026-11-02", true));
-  const p = buildPeriod([...nov, t("2026-11-29", false), t("2026-10-31", true), t("2026-12-01", true)], "month", "2026-11-15", 0);
+  const all = [...nov, t("2026-11-29", false), t("2026-10-31", true), t("2026-12-01", true)];
+  const p = buildPeriod(all, "month", "2026-11-15", 0, "2026-12-31"); // 모두 지난 기간으로 본다
   it("주차 범위: 1주차 11/1~11/7 … 5주차 11/29~11/30", () => {
     expect(p.bars.map((b) => [b.label, b.from, b.to])).toEqual([
       ["1주차", "2026-11-01", "2026-11-07"],
@@ -71,6 +80,25 @@ describe("월간 주차 (일요일 시작, 2026-11)", () => {
     expect(p.bars[0]).toMatchObject({ total: 9, done: 9, pct: 100 });
     expect(p.bars[4]).toMatchObject({ total: 1, done: 0, pct: 0 });
     expect(p.completed).toBe(9);
+  });
+  it("오늘 이후의 날짜는 계획만 있어도 0%로 세지 않는다(미래 막대·평균 제외)", () => {
+    const now = buildPeriod(all, "month", "2026-11-15", 0); // 오늘 11/15
+    expect(now.bars[4]).toMatchObject({ future: true, total: 0, pct: null });
+    expect(now.bars[2]).toMatchObject({ future: false }); // 오늘이 든 주는 진행 중
+    expect(now.averagePct).toBe(100); // 11/2의 100%만. 11/29의 0%는 들어가지 않는다
+    const week = buildPeriod([t("2026-11-16", false)], "week", "2026-11-15", 0, "2026-11-15");
+    expect(week.bars[1]).toMatchObject({ future: true, pct: null });
+  });
+  it("기본 선택: 오늘이 든 기간이면 오늘(월간은 이번 주), 오늘 기록이 없으면 기존 규칙", () => {
+    const month = buildPeriod(all, "month", "2026-11-15", 0);
+    expect(defaultBarIndex(month.bars)).toBe(0); // 11/2의 100%
+    expect(defaultBarIndex(month.bars, "2026-11-15")).toBe(0); // 이번 주(3주차)는 기록이 없어 기존 규칙
+    const tasks = [t("2026-11-02", true), t("2026-11-16", true), t("2026-11-16", false)];
+    const wk = buildPeriod(tasks, "week", "2026-11-16", 0, "2026-11-16");
+    expect(defaultBarIndex(wk.bars, "2026-11-16")).toBe(1); // 월요일(오늘, 50%)
+  });
+  it("지난 기록 목록에서 오늘은 빠진다", () => {
+    expect(pastRecords([t("2026-11-14", true), t("2026-11-15", true)], "2026-11-15").map((r) => r.date)).toEqual(["2026-11-14"]);
   });
   it("주간 보기는 월 경계와 무관하게 일~토 전체", () => {
     const w = buildPeriod(nov, "week", "2026-11-02", 0);

@@ -21,6 +21,7 @@ import ContextSection from "./ContextSection";
 import DaySection, { consumeAddRequest } from "./DaySection";
 import ProgressCard from "./ProgressCard";
 import RecommendLoading from "./RecommendLoading";
+import CompletionToast from "./CompletionToast";
 import { BottomActionBar, RecommendResult, type PanelNotice } from "./RecommendSection";
 
 const CLIENT_TIMEOUT_MS = 45_000;
@@ -32,11 +33,14 @@ export default function HomeView({
   today,
   selected,
   onSelect,
+  active,
 }: {
   app: AppState;
   today: string;
   selected: string;
   onSelect: (ymd: string) => void;
+  /** 홈이 화면에 보이는 중인지. 다른 화면에 가려져 있어도 상태는 유지된다 */
+  active: boolean;
 }) {
   const [viewRec, setViewRec] = useState(false);
   // 요청 중인 계획 날짜. 중복 요청 방지(busy)와 로딩 표시(해당 날짜를 보고 있을 때만)에 쓴다
@@ -47,8 +51,8 @@ export default function HomeView({
   const closeAdd = useCallback(() => setAdding(false), []);
   useEffect(() => {
     // 다른 화면의 '할 일 등록하러 가기'로 들어온 경우
-    if (consumeAddRequest()) setAdding(true); // eslint-disable-line react-hooks/set-state-in-effect
-  }, []);
+    if (active && consumeAddRequest()) setAdding(true); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [active]);
   // state 갱신 전 연속 탭도 막는 동기 가드, 그리고 응답 도착 시점의 선택 날짜
   const inFlight = useRef(false);
   const regionRef = useRef<HTMLDivElement>(null);
@@ -78,10 +82,26 @@ export default function HomeView({
   const tooMany = incomplete.length > MAX_AI_TASKS;
   const showingRec = viewRec && rec !== null && !loading;
 
+  // 완료 축하 토스트: 추천 결과 화면에서 '그날의 모든 할 일'이 마지막 하나의 완료로 100%가 된 순간에만 한 번 띄운다.
+  // 직전 상태(날짜·완료·전체 개수)를 항상 따라가므로 첫 렌더·새로고침·날짜 이동·화면 재진입·체크 해제에서는 뜨지 않는다.
+  const doneNow = dayTasks.filter((t) => t.isCompleted).length;
+  const [seen, setSeen] = useState({ date: selected, done: doneNow, total: dayTasks.length });
+  const [toast, setToast] = useState<{ id: number; date: string } | null>(null);
+  if (seen.date !== selected || seen.done !== doneNow || seen.total !== dayTasks.length) {
+    const sameDay = seen.date === selected;
+    setSeen({ date: selected, done: doneNow, total: dayTasks.length });
+    if (sameDay && showingRec && doneNow > seen.done && dayTasks.length > 0 && doneNow === dayTasks.length) {
+      setToast((t) => ({ id: (t?.id ?? 0) + 1, date: selected }));
+    }
+  }
+  // 날짜를 옮기거나 추천 결과 화면을 벗어나면 토스트를 거두고, 돌아와도 다시 띄우지 않는다
+  if (toast && (!showingRec || toast.date !== selected)) setToast(null);
+  const hideToast = useCallback(() => setToast(null), []);
+
   // 홈 목록 ↔ 추천 결과 화면 진입. 같은 화면의 재렌더링으로는 중복 기록되지 않는다
   useEffect(() => {
-    trackPage(showingRec ? "recommendation" : "home");
-  }, [showingRec]);
+    if (active) trackPage(showingRec ? "recommendation" : "home");
+  }, [showingRec, active]);
 
   /** 조건 기반 추천을 만들어 저장한다. 만들지 못하면 false */
   const storeBasic = (excludedCompletedCount: number, show: boolean): boolean => {
@@ -208,7 +228,7 @@ export default function HomeView({
     <>
       <div className="flex flex-col gap-8">
         <Calendar tasks={app.tasks} selected={selected} today={today} onSelect={onSelect} />
-        <ProgressCard done={doneCount} total={dayTasks.length} when={dayWhen(selected, today)} />
+        <ProgressCard done={doneCount} total={dayTasks.length} when={dayWhen(selected, today)} motionKey={selected} />
 
         <div ref={regionRef}>
           {loading ? (
@@ -265,6 +285,7 @@ export default function HomeView({
         onRecommend={runAI}
         onShowList={showList}
         onShowRec={showRec}
+        toast={toast ? <CompletionToast key={toast.id} onDone={hideToast} /> : null}
       />
       {adding && <AddTaskSheet plannedDate={selected} today={today} onClose={closeAdd} />}
     </>

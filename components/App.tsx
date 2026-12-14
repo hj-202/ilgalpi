@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { watchInputModality } from "@/lib/inputModality";
 import {
@@ -14,14 +14,13 @@ import {
   type AuthMessage,
 } from "@/hooks/useAppStore";
 import type { LoadNotice } from "@/lib/storage";
+import { HomeHeader, PageHeader } from "./AppHeader";
 import Button from "./Button";
 import HistoryView from "./HistoryView";
 import HomeView from "./HomeView";
-import { Logo } from "./icons";
 import ImportModal from "./ImportModal";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 import MyPage from "./MyPage";
-import NavMenu from "./NavMenu";
 import Onboarding from "./Onboarding";
 import StartScreen from "./StartScreen";
 import { ToastHost } from "./ui";
@@ -106,16 +105,38 @@ export default function App() {
     };
   }, []);
 
-  // 지난 실행 기록 전체보기는 브라우저 뒤로가기와 함께 동작한다
+  // 홈은 화면을 벗어나도 마운트된 채(숨김) 유지한다: 할 일/추천 결과 화면, 캘린더 상태, 선택 날짜, 저장된 추천 결과,
+  // 작업 가능 시간·추가 상황 입력이 그대로 남고 추천 API도 다시 호출되지 않는다. 스크롤 위치는 따로 기억한다.
+  const homeScroll = useRef(0);
+  const restoreScroll = useRef(false);
+  // 날짜 상세에서 브라우저 뒤로가기를 눌렀을 때 돌아갈 곳(history=전체보기, records=나의 일갈피)
+  const detailFrom = useRef<"history" | "records" | null>(null);
+
+  // 지난 기록 전체보기·날짜 상세는 브라우저 뒤로가기와 함께 동작한다
   useEffect(() => {
-    const onPop = () => setView((v) => (v === "history" ? "records" : v));
+    const onPop = (e: PopStateEvent) => {
+      const kind = (e.state as { ilgalpi?: string } | null)?.ilgalpi;
+      const from = detailFrom.current;
+      detailFrom.current = null;
+      setView((v) => {
+        if (v === "home" && from) return from; // 날짜 상세 → 직전 화면
+        return kind === "history" ? "history" : v === "history" ? "records" : v;
+      });
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (view === "home" && restoreScroll.current) window.scrollTo(0, homeScroll.current);
+    else window.scrollTo(0, 0);
+    restoreScroll.current = false;
   }, [view]);
 
+  /** 홈 화면에서 다른 화면으로 나갈 때 스크롤 위치를 기억한다 */
+  const leaveHome = (next: View) => {
+    homeScroll.current = window.scrollY;
+    setView(next);
+  };
   const openHistory = useCallback(() => {
     window.history.pushState({ ilgalpi: "history" }, "");
     setView("history");
@@ -124,20 +145,28 @@ export default function App() {
     if ((window.history.state as { ilgalpi?: string } | null)?.ilgalpi === "history") window.history.back();
     else setView("records");
   }, []);
-  const openDate = useCallback((ymd: string) => {
-    track("History Detail Viewed");
-    const fromHistory = (window.history.state as { ilgalpi?: string } | null)?.ilgalpi === "history";
-    setSelected(ymd);
-    setView("home");
-    if (fromHistory) window.history.back();
-  }, []);
+  const openDate = useCallback(
+    (ymd: string) => {
+      track("History Detail Viewed");
+      const from = view === "history" ? "history" : "records";
+      detailFrom.current = from;
+      window.history.pushState({ ilgalpi: "detail" }, "");
+      setSelected(ymd);
+      setView("home");
+    },
+    [view],
+  );
 
-  /** 홈 메뉴·헤더 로고·내 기록 뒤로가기가 함께 쓰는 홈 이동(저장 데이터와 선택 날짜는 유지) */
-  const goHome = () => {
+  /** 나의 일갈피 뒤로가기: 들어오기 직전의 홈(화면·날짜·스크롤)으로 돌아간다 */
+  const backToHome = () => {
+    detailFrom.current = null;
+    restoreScroll.current = true;
     setView("home");
+  };
+  /** 헤더 로고: 홈 맨 위로 */
+  const goHome = () => {
     window.scrollTo(0, 0);
   };
-  const navigate = (next: "home" | "records") => (next === "home" ? goHome() : setView(next));
 
   if (!store) return <Skeleton />;
   const { app, today, notice, onboarded, started, auth, accountLoad, sync, authMessage } = store;
@@ -175,20 +204,11 @@ export default function App() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-white shadow-[0_0_0_1px_var(--color-line)]">
-      <main className={`flex-1 px-5 pt-6 ${view === "home" ? "pb-[calc(112px+env(safe-area-inset-bottom))]" : "pb-[calc(40px+env(safe-area-inset-bottom))]"}`}>
-        {view === "home" && (
-          <header className="mb-6 flex items-start justify-between gap-5">
-            <div className="flex min-w-0 flex-col gap-3">
-              <h1 className="flex">
-                <button type="button" onClick={goHome} aria-label="일갈피 홈으로 이동" className="relative flex after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-['']">
-                  <Logo />
-                </button>
-              </h1>
-              <p className="text-body-md text-secondary">복잡한 하루 속, 지금 해야 할 일부터</p>
-            </div>
-            <NavMenu current="home" onSelect={navigate} />
-          </header>
-        )}
+      {/* 모든 화면이 같은 헤더 규격(높이 64 · 좌우 20)을 쓴다. 본문은 헤더 아래 16px부터 시작한다 */}
+      {view === "home" && <HomeHeader onHome={goHome} onProfile={() => leaveHome("records")} />}
+      {view === "records" && <PageHeader title="나의 일갈피" backLabel="홈으로 돌아가기" onBack={backToHome} />}
+      {view === "history" && <PageHeader title="지난 기록" backLabel="나의 일갈피로 돌아가기" onBack={leaveHistory} />}
+      <main className={`flex-1 px-5 pt-4 ${view === "home" ? "pb-[calc(112px+env(safe-area-inset-bottom))]" : "pb-[calc(40px+env(safe-area-inset-bottom))]"}`}>
 
         {notice && !dismissedNotice && <Banner onClose={() => setDismissedNotice(true)}>{NOTICE_TEXT[notice]}</Banner>}
         {authMessage && (
@@ -209,9 +229,11 @@ export default function App() {
           </Banner>
         )}
 
-        {view === "home" && <HomeView app={app} today={today} selected={selected} onSelect={setSelected} />}
-        {view === "records" && <MyPage onBack={goHome} menu={<NavMenu current="records" onSelect={navigate} />} store={store} onOpenDate={openDate} onOpenHistory={openHistory} onGoHome={() => setView("home")} />}
-        {view === "history" && <HistoryView tasks={app.tasks} today={today} onBack={leaveHistory} onOpenDate={openDate} />}
+        <div hidden={view !== "home"}>
+          <HomeView app={app} today={today} selected={selected} onSelect={setSelected} active={view === "home"} />
+        </div>
+        {view === "records" && <MyPage store={store} onOpenDate={openDate} onOpenHistory={openHistory} onGoHome={() => setView("home")} />}
+        {view === "history" && <HistoryView tasks={app.tasks} today={today} onOpenDate={openDate} />}
       </main>
 
       {store.importOffer && <ImportModal offer={store.importOffer} state={store.importState} />}

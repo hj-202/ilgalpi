@@ -1,90 +1,75 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
-import { hasUnsavedChanges, reopenImport, retrySync, signInWithGoogle, signOut, type StoreSnapshot } from "@/hooks/useAppStore";
+import {
+  hasUnsavedChanges,
+  retrySync,
+  runImport,
+  signInWithGoogle,
+  signOut,
+  type StoreSnapshot,
+} from "@/hooks/useAppStore";
 import { track, trackPage } from "@/lib/analytics";
-import { formatMonthDay, weekdayIndex } from "@/lib/date";
 import { buildPeriod, pastRecords, type RecordMode } from "@/lib/stats";
 import { supabaseConfigured } from "@/lib/supabase/client";
+import Button from "./Button";
+import { requestAddSheet } from "./DaySection";
 import FeedbackModal from "./FeedbackModal";
+import GoogleLoginButton from "./GoogleLoginButton";
+import { PlusIcon } from "./icons";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 import RecordChart from "./RecordChart";
-import Button from "./Button";
-import GoogleLoginButton from "./GoogleLoginButton";
-import { requestAddSheet } from "./DaySection";
-import { PlusIcon } from "./icons";
-import { ChevronIcon, EmptyState } from "./ui";
+import RecordListItem from "./RecordListItem";
+import { EmptyState } from "./ui";
 
-const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
-
-export function RecordRow({ date, total, done, pct, large, onOpen }: { date: string; total: number; done: number; pct: number; large?: boolean; onOpen: (d: string) => void }) {
-  const [y] = date.split("-");
-  const label = `${formatMonthDay(date)} (${WEEKDAY[weekdayIndex(date)]})`;
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(date)}
-      className={`flex w-full items-center gap-3 border-b border-line text-left ${large ? "min-h-[89px] py-[17px]" : "min-h-[79px] py-4"}`}
-    >
-      <span className="flex w-11 shrink-0 flex-col items-center text-center text-caption-md text-subtle">
-        {WEEKDAY[weekdayIndex(date)]}요일
-        <strong className="text-head-xs text-ink">{Number(date.slice(8))}</strong>
-      </span>
-      <span className="flex-1 text-body-md font-semibold">
-        {large ? `${y}년 ` : ""}
-        {label}
-        <small className="mt-1 block text-caption-md font-normal text-subtle">
-          계획한 {total}개 중 {done}개 완료
-        </small>
-      </span>
-      <span className={`flex items-center gap-0.5 whitespace-nowrap text-body-lg font-bold ${pct === 100 ? "text-primary-ink" : "text-subtle"}`}>
-        {pct}%<ChevronIcon dir="right" size={18} />
-      </span>
-    </button>
-  );
-}
-
+/** 요약 지표 한 칸: 3칸이 같은 너비를 나눠 갖는다(고정 폭 없음) */
 export function Metric({ value, label }: { value: string; label: string }) {
   return (
-    <div className="text-center">
-      <strong className="block text-head-md font-bold">{value}</strong>
-      <span className="mt-0.5 block text-caption-sm text-subtle">{label}</span>
+    <div className="flex min-w-0 flex-1 flex-col items-center text-center">
+      <strong className="text-head-md font-bold text-ink">{value}</strong>
+      <span className="pt-0.5 text-caption-sm text-subtle">{label}</span>
     </div>
   );
 }
 
-const SYNC_TEXT = { idle: "저장됨", saving: "저장 중…", saved: "저장됨", error: "저장하지 못했어요" } as const;
+const ROW =
+  "flex w-full items-center gap-2 py-5 text-left text-body-lg font-medium text-ink";
 
-/** 내 기록: 통계 3개 → 로그인 안내/계정 → 그래프 → 지난 실행 기록 → 의견 보내기 */
+/** 나의 일갈피: 계정 → 요약 지표 → 주·월 그래프 → 지난 기록 → 의견 보내기 → 로그아웃(로그인 때만) */
 export default function MyPage({
   store,
   onOpenDate,
   onOpenHistory,
   onGoHome,
-  menu,
-  onBack,
 }: {
-  menu?: React.ReactNode;
-  /** 제목 왼쪽 뒤로가기: 브라우저 방문 기록과 무관하게 홈으로 */
-  onBack: () => void;
   store: StoreSnapshot;
   onOpenDate: (d: string) => void;
   onOpenHistory: () => void;
   onGoHome: () => void;
 }) {
   const { app, today, auth, sync } = store;
-  const [period, setPeriod] = useState<{ mode: RecordMode; offset: number }>({ mode: "week", offset: 0 });
+  const [period, setPeriod] = useState<{ mode: RecordMode; offset: number }>({
+    mode: "week",
+    offset: 0,
+  });
   const [feedback, setFeedback] = useState(false);
   // 로그아웃 확인 모달: 열 때 저장되지 않은 변경 여부를 함께 기록한다(null=닫힘)
-  const [confirmLogout, setConfirmLogout] = useState<{ unsaved: boolean } | null>(null);
+  const [confirmLogout, setConfirmLogout] = useState<{
+    unsaved: boolean;
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     trackPage("records");
   }, []);
-  const [busy, setBusy] = useState(false);
+
   const tasks = app.tasks;
-  const recorded = tasks.some((t) => t.isCompleted);
-  const p = buildPeriod(tasks, period.mode, today, period.offset);
-  const recent = pastRecords(tasks, today).slice(0, 3);
+  // 기록이 없는 상태: 등록한 할 일이 하나도 없을 때만. 할 일은 있는데 완료가 없으면 실제 0% 기록으로 보여준다
+  const noRecords = tasks.length === 0;
+  const p = buildPeriod(tasks, period.mode, today, period.offset, today);
+  const past = pastRecords(tasks, today);
+  const recent = past.slice(0, 5);
+  const user = auth.status === "account" ? auth.user : null;
 
   const login = async () => {
     setBusy(true);
@@ -97,132 +82,250 @@ export default function MyPage({
   };
 
   return (
-    <div>
-      <header className="mb-2.5 flex items-start justify-between gap-5">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={onBack} aria-label="홈으로 돌아가기" className="-my-1.5 -ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-chip">
-              <ChevronIcon dir="left" size={22} />
-            </button>
-            <h1 className="text-head-md font-bold">내 기록</h1>
-          </div>
-          <p className="mt-1 text-caption-md text-subtle">지금까지 해낸 일과 나의 실행 흐름을 확인해요.</p>
-        </div>
-        <div className="pt-1.5">{menu}</div>
-      </header>
-
-      {recorded ? (
-        <section aria-label="핵심 통계" className="mb-[21px] mt-[17px] grid grid-cols-3 gap-2 rounded-2xl border border-line bg-white px-1.5 py-4">
-          <Metric value={p.averagePct === null ? "–" : `${p.averagePct}%`} label="평균 완료율" />
-          <Metric value={`${p.completed}개`} label="완료한 일" />
-          <Metric value={`${p.fullDays}일`} label="모두 완료한 날" />
-        </section>
-      ) : (
-        <EmptyState
-          className="mb-[19px] mt-[17px]"
-          icon="history"
-          title="아직 쌓인 기록이 없어요"
-          description="할 일을 완료하면 여기에 기록이 쌓여요."
-          action={
-            <Button
-              variant="secondary"
-              size="xsmall"
-              iconLeft={<PlusIcon />}
-              aria-haspopup="dialog"
-              onClick={() => {
-                requestAddSheet();
-                onGoHome();
-              }}
+    <div className="flex flex-col gap-8">
+      {/* Figma 구조: [계정 · 요약 지표 · 그래프(또는 빈 카드)] 한 묶음(간격 16) / 지난 기록 / 하단 메뉴 — 묶음 사이만 32 */}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
+          {user ? (
+            <section
+              aria-label="계정"
+              className="flex items-center gap-4 rounded-2xl bg-primary-soft p-4"
             >
-              할 일 추가
-            </Button>
-          }
-        />
-      )}
-
-      {auth.status === "account" && auth.user ? (
-        <section aria-label="계정" className="mb-[23px] rounded-2xl border border-line bg-white p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span aria-hidden className="grid h-[34px] min-w-[34px] place-items-center rounded-full bg-primary-soft font-bold text-primary-ink-strong">
-                {(auth.user.name ?? auth.user.email ?? "G").slice(0, 1).toUpperCase()}
+              <span
+                aria-hidden
+                className="grid size-12 shrink-0 place-items-center rounded-full bg-teal-100"
+              >
+                <Image
+                  src="/icons/icon_avatar_user.svg"
+                  width={23.7333}
+                  height={24.7293}
+                  alt=""
+                  unoptimized
+                />
               </span>
-              <div className="min-w-0">
-                <strong className="block truncate text-body-md">{auth.user.name ?? "Google 계정"}</strong>
-                {auth.user.email && <small className="block truncate text-caption-sm text-subtle">{auth.user.email}</small>}
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <strong className="truncate text-head-xs font-semibold text-ink">
+                  {user.name ?? "Google 계정"}
+                </strong>
+                {user.email && (
+                  <small className="truncate text-body-md text-subtle">
+                    {user.email}
+                  </small>
+                )}
               </div>
-            </div>
-            <button type="button" onClick={() => setConfirmLogout({ unsaved: hasUnsavedChanges() })} className="min-h-[44px] shrink-0 px-2 text-caption-md text-subtle underline underline-offset-2">
-              로그아웃
-            </button>
-          </div>
-          <p
-            role={sync.state === "error" ? "alert" : "status"}
-            className={`mt-2.5 flex items-center justify-between gap-2 border-t border-chip pt-2.5 text-caption-sm ${sync.state === "error" ? "text-danger-ink" : "text-subtle"}`}
-          >
-            <span>
-              {SYNC_TEXT[sync.state]}
-              {sync.state === "idle" || sync.state === "saved" ? " · 이 계정에 저장돼요" : ""}
-            </span>
-            {sync.state === "error" && (
-              <button type="button" onClick={retrySync} className="-my-2 min-h-[44px] px-1 font-bold underline underline-offset-2">
+            </section>
+          ) : (
+            <section
+              aria-label="로그인 안내"
+              className="flex flex-col gap-4 rounded-2xl bg-chip p-4"
+            >
+              <div className="flex flex-col gap-1">
+                <strong className="text-body-lg font-semibold text-ink">
+                  지금은 이 기기에만 저장돼요
+                </strong>
+                <p className="text-body-md text-subtle">
+                  로그인하면 다른 기기에도 동기화돼요
+                </p>
+              </div>
+              <GoogleLoginButton
+                size="small"
+                onClick={login}
+                disabled={!supabaseConfigured || busy}
+                dimmed={!supabaseConfigured || busy}
+              />
+              {!supabaseConfigured && (
+                <p role="status" className="text-caption-sm text-subtle">
+                  지금은 로그인을 사용할 수 없어요. 비회원으로 계속 사용할 수
+                  있어요
+                </p>
+              )}
+            </section>
+          )}
+
+          {/* 저장 실패나 기기 기록 가져오기가 필요할 때만 카드 아래에 보인다 */}
+          {user && sync.state === "error" && (
+            <p
+              role="alert"
+              className="flex items-center justify-between gap-2 text-caption-md text-danger-ink"
+            >
+              <span>저장하지 못했어요</span>
+              <button
+                type="button"
+                onClick={retrySync}
+                className="-my-2 min-h-[44px] px-1 font-bold underline underline-offset-2"
+              >
                 다시 시도
               </button>
-            )}
-          </p>
-          {store.guestHasData && (
-            <button type="button" onClick={reopenImport} className="mt-1 min-h-[44px] text-caption-sm text-subtle underline underline-offset-2">
-              이 기기의 기록 가져오기
-            </button>
-          )}
-        </section>
-      ) : (
-        <section aria-label="로그인 안내" className="mb-[23px] rounded-2xl border border-line bg-white p-4">
-          <strong className="block text-body-lg">지금은 이 기기에만 저장돼요</strong>
-          <p className="mt-1 text-body-md text-subtle">로그인하면 다른 기기에도 동기화돼요.</p>
-          <GoogleLoginButton size="small" onClick={login} disabled={!supabaseConfigured || busy} dimmed={!supabaseConfigured || busy} className="mt-3" />
-          {!supabaseConfigured && (
-            <p role="status" className="mt-2 text-caption-sm text-subtle">
-              지금은 로그인을 사용할 수 없어요. 비회원으로 계속 사용할 수 있어요.
             </p>
           )}
-        </section>
-      )}
+          {/* 이 기기의 기록 자동 연동이 실패했을 때만 보인다(원본은 이 기기에 그대로 있다) */}
+          {user && store.importState === "error" && (
+            <p
+              role="alert"
+              className="flex items-center justify-between gap-2 text-caption-md text-danger-ink"
+            >
+              <span>이 기기의 기록을 계정에 연동하지 못했어요</span>
+              <button
+                type="button"
+                onClick={() => void runImport()}
+                className="-my-2 min-h-[44px] shrink-0 px-1 font-bold underline underline-offset-2"
+              >
+                다시 시도
+              </button>
+            </p>
+          )}
+        </div>
 
-      {recorded && <RecordChart tasks={tasks} anchor={today} onPeriod={(mode, offset) => setPeriod({ mode, offset })} />}
+        {noRecords ? (
+          <EmptyState
+            icon="history"
+            title="아직 쌓인 기록이 없어요"
+            description="할 일을 완료하면 여기에 기록이 쌓여요"
+            action={
+              <Button
+                variant="secondary"
+                size="xsmall"
+                iconLeft={<PlusIcon />}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  requestAddSheet();
+                  onGoHome();
+                }}
+              >
+                할 일 추가
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <section
+              aria-label="요약 지표"
+              className="flex gap-2 rounded-2xl border border-line bg-white p-4"
+            >
+              <Metric value={`${p.completed}개`} label="완료한 일" />
+              <Metric value={`${p.fullDays}일`} label="모두 완료한 날" />
+              <Metric
+                value={p.averagePct === null ? "–" : `${p.averagePct}%`}
+                label="평균 완료율"
+              />
+            </section>
+            <RecordChart
+              tasks={tasks}
+              recommendations={app.recommendations}
+              anchor={today}
+              onPeriod={(mode, offset) => setPeriod({ mode, offset })}
+            />
+          </>
+        )}
+      </div>
 
-      <section aria-labelledby="past-title" className="mt-[25px]">
+      <section
+        aria-labelledby="past-title"
+        className={`flex flex-col ${recent.length > 0 ? "gap-4" : "gap-3"}`}
+      >
         <div className="flex items-center justify-between">
-          <h2 id="past-title" className="text-head-sm font-bold">
-            지난 실행 기록
+          <h2 id="past-title" className="text-head-sm font-bold text-ink">
+            지난 기록
           </h2>
-          <button type="button" onClick={onOpenHistory} className="-mr-1 inline-flex min-h-[44px] items-center gap-0.5 pl-3 text-caption-md font-semibold text-secondary active:text-ink">
-            전체보기
-            <ChevronIcon dir="right" size={18} />
-          </button>
+          {recent.length > 0 && (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="-my-3.5 -mr-1 inline-flex min-h-[44px] items-center gap-0.5 pl-3 text-body-md font-medium text-subtle active:text-ink"
+            >
+              전체보기
+              <Image
+                src="/icons/icon_chevron_sm.svg"
+                width={16}
+                height={16}
+                alt=""
+                aria-hidden
+                unoptimized
+                className="-scale-x-100"
+              />
+            </button>
+          )}
         </div>
         {recent.length > 0 ? (
-          <div className="border-t border-line">
-            {recent.map((r) => (
-              <RecordRow key={r.date} {...r} onOpen={onOpenDate} />
+          <ul className="flex flex-col gap-3">
+            {recent.map((r, i) => (
+              <RecordListItem
+                key={r.date}
+                {...r}
+                last={i === recent.length - 1}
+                onOpen={onOpenDate}
+              />
             ))}
-          </div>
+          </ul>
         ) : (
-          <p className="py-6 text-center text-body-md text-subtle">아직 지난 실행 기록이 없어요.</p>
+          <p className="rounded-2xl border border-line py-8 text-center text-body-md text-subtle">
+            아직 지난 기록이 없어요
+          </p>
         )}
       </section>
 
-      <div className="mt-6 flex justify-end border-t border-line pt-2.5">
-        <button type="button" onClick={() => {
+      <div>
+        <button
+          type="button"
+          onClick={() => {
             track("Feedback Opened");
             setFeedback(true);
-          }} className="inline-flex min-h-[44px] items-center gap-0.5 px-1.5 text-caption-md text-subtle">
-          의견 보내기
-          <ChevronIcon dir="right" size={16} />
+          }}
+          className={`${ROW} ${user ? "border-b border-line" : ""}`}
+        >
+          <Image
+            src="/icons/icon_chat.svg"
+            width={24}
+            height={24}
+            alt=""
+            aria-hidden
+            unoptimized
+          />
+          <span className="flex-1">의견 보내기</span>
+          <Image
+            src="/icons/icon_chevron_row.svg"
+            width={20}
+            height={20}
+            alt=""
+            aria-hidden
+            unoptimized
+          />
         </button>
+        {user && (
+          <button
+            type="button"
+            onClick={() => setConfirmLogout({ unsaved: hasUnsavedChanges() })}
+            className={ROW}
+          >
+            <Image
+              src="/icons/icon_signout.svg"
+              width={24}
+              height={24}
+              alt=""
+              aria-hidden
+              unoptimized
+            />
+            <span className="flex-1">로그아웃</span>
+            <Image
+              src="/icons/icon_chevron_row.svg"
+              width={20}
+              height={20}
+              alt=""
+              aria-hidden
+              unoptimized
+            />
+          </button>
+        )}
       </div>
+
       {feedback && <FeedbackModal onClose={() => setFeedback(false)} />}
-      {confirmLogout && <LogoutConfirmModal unsavedChanges={confirmLogout.unsaved} onCancel={() => setConfirmLogout(null)} onConfirm={() => void logout()} />}
+      {confirmLogout && (
+        <LogoutConfirmModal
+          unsavedChanges={confirmLogout.unsaved}
+          onCancel={() => setConfirmLogout(null)}
+          onConfirm={() => void logout()}
+        />
+      )}
     </div>
   );
 }

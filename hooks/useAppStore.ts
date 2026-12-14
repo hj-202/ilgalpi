@@ -8,6 +8,7 @@ import { fetchAccount, importLocal, pushOps } from "@/lib/account/remote";
 import { PROJECT_NAME_MAX } from "@/lib/constants";
 import { todayLocal } from "@/lib/date";
 import {
+  importHandledByOtherAccount,
   loadFlag,
   loadOnboarded,
   loadState,
@@ -193,9 +194,19 @@ function localRange(app: AppState): { from: string | null; to: string | null } {
   return { from: dates[0] ?? null, to: dates.at(-1) ?? null };
 }
 
+/**
+ * 로그인 직후 이 기기의 비회원 기록 처리.
+ * - 이 계정이 이미 가져왔거나 거절했으면 아무것도 하지 않는다.
+ * - 이 기기의 기록을 다른 계정이 이미 가져왔거나 거절한 적이 있으면(공용 기기 등) 계정 간 기록이 섞이지 않도록 자동 연동하지 않고 기존처럼 사용자에게 먼저 묻는다.
+ * - 그 외(이 기기에서 처음 로그인하는 계정)는 자동으로 연동한다. 실패하면 로컬 원본은 그대로 두고 '내 기록'에서 안내·재시도한다.
+ */
 function maybeOfferImport(uid: string) {
   const cur = ensureLoaded();
   if (loadFlag(`import:${uid}`) || cur.guestApp.tasks.length === 0) return;
+  if (!importHandledByOtherAccount(uid)) {
+    void runImport();
+    return;
+  }
   commit({
     importOffer: { tasks: cur.guestApp.tasks.length, projects: cur.guestApp.projects.length, ...localRange(cur.guestApp) },
   });
@@ -242,6 +253,7 @@ export function initAuth() {
         started: true,
         sync: { state: "idle", pending: 0 },
         importOffer: null,
+        importState: "idle",
       });
       saveFlag("started");
       identifyUser(user.id, user.email);
@@ -339,16 +351,19 @@ export async function runImport(): Promise<boolean> {
   const cur = ensureLoaded();
   const sb = getBrowserSupabase();
   const user = cur.auth.user;
-  if (!sb || !user) return false;
+  if (!sb || !user || cur.importState === "running") return false;
   commit({ importState: "running" });
   if (pending.size > 0) await flush();
   const res = await importLocal(sb, user.id, cur.guestApp);
+  // 그 사이 다른 계정으로 바뀌었다면 결과를 지금 계정에 반영하지 않는다
+  if (ensureLoaded().auth.user?.id !== user.id) return false;
   if (!res.ok) {
     commit({ importState: "error" });
     return false;
   }
   saveFlag(`import:${user.id}`, "done");
   const server = await fetchAccount(sb).catch(() => null);
+  if (ensureLoaded().auth.user?.id !== user.id) return false;
   commit({
     importState: "idle",
     importOffer: null,
@@ -361,15 +376,6 @@ export function declineImport() {
   const user = ensureLoaded().auth.user;
   if (user) saveFlag(`import:${user.id}`, "declined");
   commit({ importOffer: null, importState: "idle" });
-}
-
-/** 가져오지 않기를 고른 뒤에도 내 기록에서 다시 가져올 수 있다 */
-export function reopenImport() {
-  const cur = ensureLoaded();
-  if (!cur.auth.user || cur.guestApp.tasks.length === 0) return;
-  commit({
-    importOffer: { tasks: cur.guestApp.tasks.length, projects: cur.guestApp.projects.length, ...localRange(cur.guestApp) },
-  });
 }
 
 export function retryAccountLoad() {

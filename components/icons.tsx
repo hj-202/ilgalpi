@@ -43,10 +43,3 @@ export function PlusIcon() {
   );
 }
 
-export function MenuIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-      <path d="M5 7h14M5 12h10M5 17h14" />
-    </svg>
-  );
-}

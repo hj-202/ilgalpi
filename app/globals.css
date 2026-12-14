@@ -241,6 +241,22 @@ html:not([data-input="pointer"]) button[data-field]:focus-visible {
     rec-fill 3.8s ease-in-out infinite,
     rec-fade 3.8s linear infinite;
 }
+/* 완료 축하 토스트: 3초 동안 보였다가 사라진다. 처음 0.25초 페이드인, 마지막 0.3초 페이드아웃 */
+.completion-toast {
+  animation: completion-toast 3s linear both;
+}
+@keyframes completion-toast {
+  0% {
+    opacity: 0;
+  }
+  8.3%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 @keyframes rec-fill {
   0% {
     stroke-dashoffset: 100;

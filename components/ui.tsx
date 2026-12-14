@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { ratePct } from "@/lib/stats";
 import { AssetIcon } from "./icons";
 
 /**
@@ -191,7 +193,8 @@ const FILL_ICONS = {
 
 const EMPTY_ICONS = {
   task: <AssetIcon name="icon_empty_task" size={40} />,
-  history: <AssetIcon name="icon_empty_history" size={40} />,
+  // Figma `empty_graph`(33.33×30) 원본 비율 그대로
+  history: <Image src="/icons/icon_empty_graph.svg" width={33.3333} height={30} alt="" aria-hidden unoptimized loading="eager" className="shrink-0" />,
   done: FILL_ICONS.done,
 };
 
@@ -342,7 +345,7 @@ export function ToastHost() {
 
 /** 완료 진행 바: 16px, 연한 Track + Teal 그라데이션 */
 export function ProgressBar({ done, total }: { done: number; total: number }) {
-  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+  const pct = ratePct(done, total);
   return (
     <div className="h-4 overflow-hidden rounded-full bg-progress-track" role="progressbar" aria-label="완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full rounded-full bg-linear-to-r from-progress-from to-progress-to transition-[width] duration-200" style={{ width: `${pct}%` }} />
