@@ -2,21 +2,38 @@
 
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
+import { type HintContext, PROFILE_HINT_POLICY, sessionActive, shouldShowProfileHint } from "@/lib/hintPolicy";
 import { loadFlagValue, saveFlag } from "@/lib/storage";
 import Bubble from "./Bubble";
 
 /** 별도 기록(사용자 데이터와 분리): 나의 일갈피 방문 여부, 마지막 노출 날짜 */
 export const RECORDS_VISITED_KEY = "hint:records-visited";
 const SHOWN_DATE_KEY = "hint:profile-shown";
+const SESSION_KEY = "ilgalpi:hint:profile-session";
+
+/** 이 탭의 접속 세션 기록(sessionStorage). 쓸 수 없는 환경에서는 메모리에만 두어 새로고침 전까지라도 반복 노출을 막는다 */
+let memSession: HintContext["session"] = null;
+function readSession(): HintContext["session"] {
+  try {
+    const v = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) ?? "null") as HintContext["session"];
+    if (v && typeof v.shownAt === "number" && typeof v.seenAt === "number") return v;
+    return null;
+  } catch {
+    return memSession;
+  }
+}
+function writeSession(v: NonNullable<HintContext["session"]>) {
+  memSession = v;
+  try {
+    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(v));
+  } catch {
+    /* 메모리 기록으로 대신한다 */
+  }
+}
 
 export const HINT_DELAY_MS = 500; // 홈 진입 후 나타나기까지
 export const HINT_FADE_MS = 300;
 export const HINT_SHOW_MS = 5000; // 완전히 나타난 뒤 유지 시간
-
-/** 나의 일갈피를 방문한 적이 없고 오늘 아직 보여주지 않았을 때만 */
-export function shouldShowProfileHint(visited: boolean, shownDate: string | null, today: string): boolean {
-  return !visited && shownDate !== today;
-}
 
 /**
  * 모달·시트(role=dialog)가 떠 있으면 보여주지 않는다. 하단 추천 안내 말풍선은 화면 아래쪽, 이 안내는 헤더 아래라 서로 겹치지 않아 함께 보일 수 있다
@@ -29,14 +46,22 @@ type Phase = "hidden" | "pre" | "in" | "out"; // pre: 투명 상태로 먼저 �
 
 /**
  * 프로필 아이콘 바로 아래의 일회성 기능 안내(헤더 안에서 아이콘 아래, 꼬리는 위쪽).
- * 홈 진입 0.5초 뒤 Fade-in → 5초 유지 → 0.3초 Fade-out. 하루 최대 1회이며 나의 일갈피를 방문하면 더는 보이지 않는다.
+ * 홈 진입 0.5초 뒤 Fade-in → 5초 유지 → 0.3초 Fade-out. 노출 정책은 `lib/hintPolicy.ts`(현재: 새로운 접속 세션당 1회)가 정한다.
  * 화면은 어둡게 하지 않고 터치도 가로채지 않는다. 홈을 벗어나면(프로필 클릭 포함) 이 컴포넌트가 사라지며 즉시 숨는다.
  */
 export default function ProfileHint({ today }: { today: string }) {
   const [phase, setPhase] = useState<Phase>("hidden");
 
   useEffect(() => {
-    if (!shouldShowProfileHint(loadFlagValue(RECORDS_VISITED_KEY) !== null, loadFlagValue(SHOWN_DATE_KEY), today)) return;
+    const policy = PROFILE_HINT_POLICY;
+    const now = Date.now();
+    const session = readSession();
+    const ctx: HintContext = { now, today, visited: loadFlagValue(RECORDS_VISITED_KEY) !== null, shownDate: loadFlagValue(SHOWN_DATE_KEY), session };
+    if (!shouldShowProfileHint(policy, ctx)) {
+      // 같은 접속 세션: 홈을 본 시각만 갱신한다(오래 쉬었다가 돌아오면 새 세션으로 본다)
+      if (policy.mode === "session" && session && sessionActive(session, now, policy.idleMs)) writeSession({ ...session, seenAt: now });
+      return;
+    }
     const timers: ReturnType<typeof setTimeout>[] = [];
     let watch: ReturnType<typeof setInterval> | undefined;
     const stop = () => {
@@ -49,6 +74,7 @@ export default function ProfileHint({ today }: { today: string }) {
         // 이 사이에 모달이 떴거나 탭이 가려졌다면 오늘 몫을 쓰지 않고 넘어간다
         if (overlayOpen() || document.visibilityState !== "visible") return;
         saveFlag(SHOWN_DATE_KEY, today);
+        writeSession({ shownAt: Date.now(), seenAt: Date.now() });
         track("Profile Hint Shown");
         setPhase("pre");
         requestAnimationFrame(() => requestAnimationFrame(() => setPhase((p) => (p === "pre" ? "in" : p))));
