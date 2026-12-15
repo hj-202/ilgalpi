@@ -1,5 +1,6 @@
 "use client";
 
+import { avatarUrlFrom } from "@/lib/account/avatar";
 import { fieldTypesOf, identifyUser, markAuthUncertain, resetIdentity, track } from "@/lib/analytics";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
@@ -29,6 +30,8 @@ export interface AccountInfo {
   id: string;
   name: string | null;
   email: string | null;
+  /** 프로필 사진 주소(없으면 null → 기본 아이콘) */
+  avatarUrl: string | null;
 }
 
 export interface ImportOffer {
@@ -233,7 +236,7 @@ function recordLedger(uid: string, guest: AppState | null) {
 function toAccountInfo(u: { id: string; email?: string; user_metadata?: Record<string, unknown> }): AccountInfo {
   const meta = u.user_metadata ?? {};
   const name = (meta.full_name ?? meta.name) as string | undefined;
-  return { id: u.id, name: name ?? null, email: u.email ?? null };
+  return { id: u.id, name: name ?? null, email: u.email ?? null, avatarUrl: avatarUrlFrom(meta) };
 }
 
 let authStarted = false;

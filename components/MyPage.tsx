@@ -10,6 +10,7 @@ import {
   signOut,
   type StoreSnapshot,
 } from "@/hooks/useAppStore";
+import { DEFAULT_AVATAR_SIZE, DEFAULT_AVATAR_SRC } from "@/lib/account/avatar";
 import { track, trackPage } from "@/lib/analytics";
 import { buildPeriod, pastRecords, type RecordMode } from "@/lib/stats";
 import { supabaseConfigured } from "@/lib/supabase/client";
@@ -22,6 +23,30 @@ import LogoutConfirmModal from "./LogoutConfirmModal";
 import RecordChart from "./RecordChart";
 import RecordListItem from "./RecordListItem";
 import { EmptyState } from "./ui";
+
+/** 계정 프로필 원(48px). 사진이 있으면 꽉 채우고, 없거나 불러오지 못하면 기본 아이콘 */
+function Avatar({ url }: { url: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const photo = url && failed !== url ? url : null;
+  return (
+    <span aria-hidden className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-teal-100">
+      {photo ? (
+        // 외부(Google) 이미지라 최적화 없이 그대로 쓰고, 이미지 서버가 Referer를 막는 경우를 피하려 보내지 않는다
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photo}
+          alt=""
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onError={() => setFailed(photo)}
+          className="size-full rounded-full object-cover object-center"
+        />
+      ) : (
+        <Image src={DEFAULT_AVATAR_SRC} width={DEFAULT_AVATAR_SIZE.width} height={DEFAULT_AVATAR_SIZE.height} alt="" unoptimized />
+      )}
+    </span>
+  );
+}
 
 /** 요약 지표 한 칸: 3칸이 같은 너비를 나눠 갖는다(고정 폭 없음) */
 export function Metric({ value, label }: { value: string; label: string }) {
@@ -91,18 +116,7 @@ export default function MyPage({
               aria-label="계정"
               className="flex items-center gap-4 rounded-2xl bg-primary-soft p-4"
             >
-              <span
-                aria-hidden
-                className="grid size-12 shrink-0 place-items-center rounded-full bg-teal-100"
-              >
-                <Image
-                  src="/icons/icon_avatar_user.svg"
-                  width={23.7333}
-                  height={24.7293}
-                  alt=""
-                  unoptimized
-                />
-              </span>
+              <Avatar url={user.avatarUrl} />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <strong className="truncate text-head-xs font-semibold text-ink">
                   {user.name ?? "Google 계정"}
