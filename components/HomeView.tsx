@@ -276,7 +276,8 @@ export default function HomeView({
           readOnly={showingRec}
         />
 
-        {!showingRec && <ContextSection key={selected} value={userContext} onChange={(text) => setDailyContext(selected, text)} />}
+        {/* 선택한 날짜에 할 일이 1개 이상일 때만 보인다(0개면 숨김. 입력해 둔 값은 store에 그대로 남아, 다시 보이면 채워져 있다) */}
+        {!showingRec && dayTasks.length > 0 && <ContextSection key={selected} value={userContext} onChange={(text) => setDailyContext(selected, text)} />}
 
         {tooMany && (
           <p className="text-caption-md text-danger-ink">
