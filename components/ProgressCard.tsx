@@ -6,10 +6,9 @@ import { ProgressBar } from "./ui";
 export default function ProgressCard({ done, total, when, motionKey }: { done: number; total: number; when: DayWhen; motionKey?: string }) {
   if (total <= 0) return null;
   const tier = progressTier(done, total);
-  const complete = tier === "done";
   const [title, sub] = progressCopy(done, total, when);
   return (
-    <section aria-label="달성률" className={`flex flex-col gap-1 rounded-2xl p-5 text-left ${complete ? "bg-highlight" : "bg-primary-soft"}`}>
+    <section aria-label="달성률" className="flex flex-col gap-1 rounded-2xl bg-primary-soft p-5 text-left">
       <div className="flex flex-col gap-0.5">
         <p className="text-head-sm font-bold text-black">{title}</p>
         <p className="text-body-md text-secondary">{sub}</p>
