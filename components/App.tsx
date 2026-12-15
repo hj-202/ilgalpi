@@ -84,7 +84,7 @@ export default function App() {
 
   useEffect(() => watchInputModality(), []);
 
-  // 나의 일갈피에 한 번이라도 들어오면 프로필 안내는 더 보이지 않는다(사용자 기록과 분리된 별도 플래그)
+  // 나의 기록에 한 번이라도 들어오면 프로필 안내는 더 보이지 않는다(사용자 기록과 분리된 별도 플래그)
   useEffect(() => {
     if (view === "records") saveFlag(RECORDS_VISITED_KEY, "1");
   }, [view]);
@@ -116,7 +116,7 @@ export default function App() {
   // 작업 가능 시간·추가 상황 입력이 그대로 남고 추천 API도 다시 호출되지 않는다. 스크롤 위치는 따로 기억한다.
   const homeScroll = useRef(0);
   const restoreScroll = useRef(false);
-  // 날짜 상세에서 브라우저 뒤로가기를 눌렀을 때 돌아갈 곳(history=전체보기, records=나의 일갈피)
+  // 날짜 상세에서 브라우저 뒤로가기를 눌렀을 때 돌아갈 곳(history=전체보기, records=나의 기록)
   const detailFrom = useRef<"history" | "records" | null>(null);
 
   // 지난 기록 전체보기·날짜 상세는 브라우저 뒤로가기와 함께 동작한다
@@ -164,7 +164,7 @@ export default function App() {
     [view],
   );
 
-  /** 나의 일갈피 뒤로가기: 들어오기 직전의 홈(화면·날짜·스크롤)으로 돌아간다 */
+  /** 나의 기록 뒤로가기: 들어오기 직전의 홈(화면·날짜·스크롤)으로 돌아간다 */
   const backToHome = () => {
     detailFrom.current = null;
     restoreScroll.current = true;
@@ -233,8 +233,8 @@ export default function App() {
           today={today}
         />
       )}
-      {view === "records" && <PageHeader title="나의 일갈피" backLabel="홈으로 돌아가기" onBack={backToHome} onHome={goToday} />}
-      {view === "history" && <PageHeader title="지난 기록" backLabel="나의 일갈피로 돌아가기" onBack={leaveHistory} onHome={goToday} />}
+      {view === "records" && <PageHeader title="나의 기록" backLabel="홈으로 돌아가기" onBack={backToHome} onHome={goToday} />}
+      {view === "history" && <PageHeader title="지난 기록" backLabel="나의 기록으로 돌아가기" onBack={leaveHistory} onHome={goToday} />}
       <main className={`flex-1 px-5 pt-4 ${view === "home" ? "pb-[calc(112px+env(safe-area-inset-bottom))]" : "pb-[calc(40px+env(safe-area-inset-bottom))]"}`}>
 
         {notice && !dismissedNotice && <Banner onClose={() => setDismissedNotice(true)}>{NOTICE_TEXT[notice]}</Banner>}

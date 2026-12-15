@@ -52,7 +52,7 @@ interface EventMap {
   "History Detail Viewed": Record<string, never>;
   /** 메인 화면의 '나의 기록을 확인해 보세요' 안내가 실제로 화면에 나타난 시점(하루 최대 1회) */
   "Profile Hint Shown": Record<string, never>;
-  /** 안내가 보이는 동안 프로필 아이콘을 눌러 나의 일갈피로 이동한 시점(나의 일갈피 진입 자체는 Page Viewed { page: "records" }) */
+  /** 안내가 보이는 동안 프로필 아이콘을 눌러 나의 기록으로 이동한 시점(나의 기록 진입 자체는 Page Viewed { page: "records" }) */
   "Profile Hint Clicked": Record<string, never>;
   "Feedback Opened": Record<string, never>;
   "Feedback Submitted": Record<string, never>;

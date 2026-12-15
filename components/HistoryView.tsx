@@ -7,7 +7,7 @@ import type { Task } from "@/lib/types";
 import RecordListItem from "./RecordListItem";
 import { EmptyState } from "./ui";
 
-/** 지난 기록 전체보기(독립 화면): 오늘 이전·최신순·고정 총량 제한 없음. 나의 일갈피와 같은 목록 항목을 쓴다 */
+/** 지난 기록 전체보기(독립 화면): 오늘 이전·최신순·고정 총량 제한 없음. 나의 기록과 같은 목록 항목을 쓴다 */
 export default function HistoryView({ tasks, today, onOpenDate }: { tasks: Task[]; today: string; onOpenDate: (d: string) => void }) {
   const records = pastRecords(tasks, today);
   useEffect(() => {

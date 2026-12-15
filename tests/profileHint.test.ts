@@ -14,7 +14,7 @@ describe("프로필 안내 툴팁: 새로운 접속 세션당 1회", () => {
   it("새 접속 세션(세션 기록 없음)이면 노출 — 로그인 여부와 무관", () => {
     expect(shouldShowProfileHint(SESSION, ctx())).toBe(true);
   });
-  it("나의 일갈피 방문 여부와 오늘 노출 여부는 더 이상 영향을 주지 않는다", () => {
+  it("나의 기록 방문 여부와 오늘 노출 여부는 더 이상 영향을 주지 않는다", () => {
     expect(shouldShowProfileHint(SESSION, ctx({ visited: true }))).toBe(true);
     expect(shouldShowProfileHint(SESSION, ctx({ shownDate: "2026-12-15" }))).toBe(true);
     expect(shouldShowProfileHint(SESSION, ctx({ visited: true, shownDate: "2026-12-15" }))).toBe(true);

@@ -6,7 +6,7 @@ import { type HintContext, PROFILE_HINT_POLICY, sessionActive, shouldShowProfile
 import { loadFlagValue, saveFlag } from "@/lib/storage";
 import Bubble from "./Bubble";
 
-/** 별도 기록(사용자 데이터와 분리): 나의 일갈피 방문 여부, 마지막 노출 날짜 */
+/** 별도 기록(사용자 데이터와 분리): 나의 기록 방문 여부, 마지막 노출 날짜 */
 export const RECORDS_VISITED_KEY = "hint:records-visited";
 const SHOWN_DATE_KEY = "hint:profile-shown";
 const SESSION_KEY = "ilgalpi:hint:profile-session";

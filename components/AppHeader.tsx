@@ -4,11 +4,11 @@ import ProfileHint from "./ProfileHint";
 
 /**
  * 공통 상단 헤더(Figma `navigation_top`): 높이 64 · 좌우 20 · 흰 배경. 화면 상단에 붙어 스크롤해도 보인다.
- * 홈·주간/월간·추천 결과는 `HomeHeader`, 나의 일갈피와 하위 화면은 `PageHeader`를 쓴다.
+ * 홈·주간/월간·추천 결과는 `HomeHeader`, 나의 기록과 하위 화면은 `PageHeader`를 쓴다.
  */
 const BAR = "sticky top-0 z-20 flex h-16 shrink-0 items-center bg-white px-5";
 
-/** 로고(홈으로 이동) + 오른쪽 프로필 아이콘(나의 일갈피로 이동) */
+/** 로고(홈으로 이동) + 오른쪽 프로필 아이콘(나의 기록으로 이동) */
 export function HomeHeader({ onHome, onProfile, today }: { onHome: () => void; onProfile: () => void; today: string }) {
   return (
     <header className={`${BAR} justify-between`}>
@@ -18,7 +18,7 @@ export function HomeHeader({ onHome, onProfile, today }: { onHome: () => void; o
         </button>
       </h1>
       {/* 아이콘은 24px, 터치 영역은 44px(레이아웃 폭은 24px라 오른쪽 여백 20이 유지된다) */}
-      <button type="button" onClick={onProfile} aria-label="나의 일갈피" className="-mx-[10px] grid h-11 w-11 place-items-center rounded-full active:bg-chip">
+      <button type="button" onClick={onProfile} aria-label="나의 기록" className="-mx-[10px] grid h-11 w-11 place-items-center rounded-full active:bg-chip">
         <Image src="/icons/icon_user.svg" width={24} height={24} alt="" aria-hidden unoptimized className="shrink-0" />
       </button>
       <ProfileHint today={today} />

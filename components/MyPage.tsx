@@ -36,7 +36,7 @@ export function Metric({ value, label }: { value: string; label: string }) {
 const ROW =
   "flex w-full items-center gap-2 py-5 text-left text-body-lg font-medium text-ink";
 
-/** 나의 일갈피: 계정 → 요약 지표 → 주·월 그래프 → 지난 기록 → 의견 보내기 → 로그아웃(로그인 때만) */
+/** 나의 기록: 계정 → 요약 지표 → 주·월 그래프 → 지난 기록 → 의견 보내기 → 로그아웃(로그인 때만) */
 export default function MyPage({
   store,
   onOpenDate,
