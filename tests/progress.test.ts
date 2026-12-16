@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPreviewDeploy, shouldCollectAnalytics } from "../lib/env";
+import { detectQaSession, isPreviewDeploy, QA_SESSION_KEY, shouldCollectAnalytics } from "../lib/env";
 import { dayWhen, progressCopy, progressTier } from "../lib/progress";
 
 describe("달성률 구간", () => {
@@ -50,5 +50,35 @@ describe("분석 수집 판별", () => {
     expect(shouldCollectAnalytics("preview", "ilgalpi.vercel.app")).toBe(false);
     expect(shouldCollectAnalytics("development", "ilgalpi.vercel.app")).toBe(false);
     expect(shouldCollectAnalytics("", "ilgalpi-git-x.vercel.app")).toBe(false);
+  });
+});
+
+describe("QA 세션(?qa=1)은 분석 수집을 막는다", () => {
+  const mem = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  };
+  it("qa=1이면 true이고 세션에 표시를 남긴다", () => {
+    const st = mem();
+    expect(detectQaSession("?qa=1", st)).toBe(true);
+    expect(st.getItem(QA_SESSION_KEY)).toBe("1");
+  });
+  it("표시가 남은 뒤에는 URL에 qa가 없어도(이동·새로고침) 유지된다", () => {
+    const st = mem();
+    detectQaSession("?qa=1", st);
+    expect(detectQaSession("", st)).toBe(true);
+    expect(detectQaSession("?x=1", st)).toBe(true);
+  });
+  it("일반 사용자(qa 없음·qa=0 등)는 영향이 없다", () => {
+    expect(detectQaSession("", mem())).toBe(false);
+    expect(detectQaSession(undefined, mem())).toBe(false);
+    expect(detectQaSession("?qa=0", mem())).toBe(false);
+    expect(detectQaSession("?qa=true", mem())).toBe(false);
+    expect(detectQaSession("?utm=1", undefined)).toBe(false);
+  });
+  it("sessionStorage가 막혀 있어도 오류 없이 현재 URL만 본다", () => {
+    const broken = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
+    expect(detectQaSession("?qa=1", broken)).toBe(true);
+    expect(detectQaSession("", broken)).toBe(false);
   });
 });
