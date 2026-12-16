@@ -70,22 +70,29 @@ export interface Feedback {
 
 const plain = (text: string): Part[] => [{ text }];
 
+/** `[[...]]`로 감싼 부분을 강조(em) 조각으로 나눈다. 강조 기준: 긍정·부정이 아니라 핵심 성취·데이터 변화 */
+const marked = (text: string): Part[] =>
+  text
+    .split(/\[\[(.+?)\]\]/)
+    .map((t, i): Part => (i % 2 ? { text: t, em: true } : { text: t }))
+    .filter((p) => p.text !== "");
+
 type Tense = "today" | "past";
 
 const DAY_DEFAULT: Record<Tense, Array<[string, string]>> = {
   today: [
     ["오늘도 가볍게 시작해 볼까요?", "가장 부담 없는 일 하나부터 시작해요"],
     ["기분 좋은 시작이에요", "하나씩 해내고 있으니 서두르지 않아도 괜찮아요"],
-    ["어느새 절반 이상 해냈어요", "이 리듬 그대로 이어가 볼까요?"],
-    ["이제 거의 다 왔어요", "조금만 더 하면 오늘의 계획도 마무리돼요"],
-    ["오늘 할 일을 모두 끝냈어요!", "계획한 걸 지켜낸 오늘, 꽤 뿌듯하죠?"],
+    ["어느새 [[절반 이상]] 해냈어요", "이 리듬 그대로 이어가 볼까요?"],
+    ["이제 [[거의 다]] 왔어요", "조금만 더 하면 오늘의 계획도 마무리돼요"],
+    ["오늘 할 일을 [[모두]] 끝냈어요!", "계획한 걸 지켜낸 오늘, 꽤 뿌듯하죠?"],
   ],
   past: [
     ["계획대로 흘러가지 않은 날도 있죠", "다음엔 가장 가벼운 일부터 시작해 볼까요?"],
     ["작은 실천도 의미 있어요", "해낸 일이 있다는 것만으로도 좋은 시작이에요"],
-    ["절반 이상 해냈어요", "하나씩 실천하며 쌓아온 성취예요"],
-    ["대부분의 일을 마쳤네요", "남은 일은 여유 있게 다시 계획해도 좋아요"],
-    ["모든 할 일을 끝냈어요!", "계획을 지켜낸 하루, 정말 멋져요"],
+    ["[[절반 이상]] 해냈어요", "하나씩 실천하며 쌓아온 성취예요"],
+    ["[[대부분]]의 일을 마쳤네요", "남은 일은 여유 있게 다시 계획해도 좋아요"],
+    ["[[모든 할 일]]을 끝냈어요!", "계획을 지켜낸 하루, 정말 멋져요"],
   ],
 };
 
@@ -94,16 +101,16 @@ const WEEK_DEFAULT: Record<Tense, Array<[string, string]>> = {
   today: [
     ["이번 주도 가볍게 시작해 볼까요?", "부담 없는 일부터 하나씩 시작해요"],
     ["기분 좋은 시작이에요", "서두르지 않고 하나씩 이어가도 좋아요"],
-    ["어느새 절반 이상 해냈어요", "이 리듬 그대로 이어가 볼까요?"],
-    ["이번 주 계획도 거의 다 왔어요", "남은 일도 차근차근 마무리해 봐요"],
-    ["지금까지 계획한 일을 모두 끝냈어요!", "이번 주도 좋은 흐름을 이어가고 있네요"],
+    ["어느새 [[절반 이상]] 해냈어요", "이 리듬 그대로 이어가 볼까요?"],
+    ["이번 주 계획도 [[거의 다]] 왔어요", "남은 일도 차근차근 마무리해 봐요"],
+    ["지금까지 계획한 일을 [[모두]] 끝냈어요!", "이번 주도 좋은 흐름을 이어가고 있네요"],
   ],
   past: [
     ["계획대로 흘러가지 않은 주도 있죠", "다음 계획은 조금 여유 있게 세워도 좋아요"],
     ["작은 실천도 의미 있어요", "해낸 일이 있다는 것만으로도 좋은 시작이에요"],
-    ["한 주 계획의 절반 이상을 해냈어요", "하나씩 실천하며 쌓아온 성취예요"],
-    ["대부분의 일을 마쳤네요", "남은 일은 여유 있게 다시 계획해도 좋아요"],
-    ["한 주의 할 일을 모두 끝냈어요!", "계획한 걸 지켜낸 한 주, 꽤 뿌듯하죠?"],
+    ["한 주 계획의 [[절반 이상]]을 해냈어요", "하나씩 실천하며 쌓아온 성취예요"],
+    ["[[대부분]]의 일을 마쳤네요", "남은 일은 여유 있게 다시 계획해도 좋아요"],
+    ["한 주의 할 일을 [[모두]] 끝냈어요!", "계획한 걸 지켜낸 한 주, 꽤 뿌듯하죠?"],
   ],
 };
 
@@ -181,7 +188,7 @@ export function dayFeedback(input: { tasks: Task[]; recommendations: Record<stri
   const face = faceLevel(cur.done, cur.total)!;
   const copy = copyLevel(cur.done, cur.total);
   const [defMain, defSub] = DAY_DEFAULT[tense][copy];
-  const base = made("default", plain(defMain), defSub, face);
+  const base = made("default", marked(defMain), defSub, face);
   const ref = tense === "today" ? "어제" : "전날";
   const change = compare(cur, stats.get(addDays(date, -1)));
   const full = face === 4;
@@ -224,7 +231,7 @@ export function dayFeedback(input: { tasks: Task[]; recommendations: Record<stri
   }
   if (tense === "today") return base;
   // 10) 지난 기록의 하락 — 현재 완료율이 80% 이상이면 기본 메시지를 우선한다
-  if (change?.lower && copy < 3) return made("lower", plain("전날보다 완료율이 낮아졌어요"), "다음 계획은 조금 여유 있게 세워도 좋아요", face);
+  if (change?.lower && copy < 3) return made("lower", [{ text: "전날보다 완료율이 " }, { text: "낮아졌어요", em: true }], "다음 계획은 조금 여유 있게 세워도 좋아요", face);
   return base;
 }
 
@@ -352,7 +359,7 @@ export function weekFeedback(input: WeekInput): Feedback {
   const face = faceLevel(cur.done, cur.total)!;
   const copy = copyLevel(cur.done, cur.total);
   const [defMain, defSub] = WEEK_DEFAULT[tense][copy];
-  const base = made("default", plain(defMain), defSub, face);
+  const base = made("default", marked(defMain), defSub, face);
   // 같은 길이의 직전 기간과 비교한다(진행 중인 주는 지난주의 같은 경과 구간)
   const prev = sum(stats, addDays(from, -7), addDays(end, -7));
   const change = compare(cur, prev);
@@ -393,7 +400,7 @@ export function weekFeedback(input: WeekInput): Feedback {
   }
   // 10) 진행 중인 주에는 하락·동일 비교를 보여주지 않는다. 현재 완료율이 80% 이상이면 기본 메시지를 우선한다
   if (!inProgress && change?.lower && copy < 3) {
-    return made("lower", plain(`${ref}보다 완료율이 낮아졌어요`), "다음 계획은 조금 여유 있게 세워도 좋아요", face);
+    return made("lower", [{ text: `${ref}보다 완료율이 ` }, { text: "낮아졌어요", em: true }], "다음 계획은 조금 여유 있게 세워도 좋아요", face);
   }
   return base;
 }
