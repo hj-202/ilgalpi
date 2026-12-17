@@ -14,8 +14,8 @@ import {
   useAppStore,
   type AuthMessage,
 } from "@/hooks/useAppStore";
-import { canOfferPush, parseOpenTarget, type OpenTarget } from "@/lib/push/client";
-import { loadFlag, saveFlag, type LoadNotice } from "@/lib/storage";
+import { parseOpenTarget, type OpenTarget } from "@/lib/push/client";
+import { saveFlag, type LoadNotice } from "@/lib/storage";
 import { HomeHeader, PageHeader } from "./AppHeader";
 import Button from "./Button";
 import HistoryView from "./HistoryView";
@@ -77,8 +77,6 @@ type View = "home" | "records" | "history";
 
 /** 알림을 눌러 들어왔지만 아직 이동하지 못한 목적지(로그인 이후 이어서 이동하려고 탭 세션에만 잠시 보관) */
 const PENDING_OPEN_KEY = "ilgalpi:pending-open";
-/** 최초 알림 안내(한 번만, 강제하지 않음) */
-const PUSH_INTRO_FLAG = "push-intro";
 
 export default function App() {
   const store = useAppStore();
@@ -88,7 +86,6 @@ export default function App() {
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [openTarget, setOpenTarget] = useState<OpenTarget | null>(null);
-  const [pushIntro, setPushIntro] = useState(false);
 
   useEffect(() => watchInputModality(), []);
 
@@ -275,11 +272,6 @@ export default function App() {
     }, 200);
   }, [openTarget, store, authStatus, accountLoadState]);
 
-  // 최초 알림 안내: 로그인한 기기가 알림을 켤 수 있고 아직 안내한 적이 없을 때 한 번만(권한은 요청하지 않는다)
-  useEffect(() => {
-    if (authStatus === "account" && accountLoadState === "idle" && !loadFlag(PUSH_INTRO_FLAG) && canOfferPush()) queueMicrotask(() => setPushIntro(true));
-  }, [authStatus, accountLoadState]);
-
   if (!store) return <Skeleton />;
   const { app, today, notice, onboarded, started, auth, accountLoad, sync, authMessage } = store;
 
@@ -331,29 +323,6 @@ export default function App() {
       {view === "history" && <PageHeader title="지난 기록" backLabel="나의 기록으로 돌아가기" onBack={leaveHistory} onHome={goToday} />}
       <main className={`flex-1 px-5 pt-4 ${view === "home" ? "pb-[calc(112px+env(safe-area-inset-bottom))]" : "pb-[calc(40px+env(safe-area-inset-bottom))]"}`}>
 
-        {pushIntro && view === "home" && (
-          <Banner
-            onClose={() => {
-              saveFlag(PUSH_INTRO_FLAG);
-              setPushIntro(false);
-            }}
-            action={
-              <button
-                type="button"
-                onClick={() => {
-                  saveFlag(PUSH_INTRO_FLAG);
-                  setPushIntro(false);
-                  leaveHome("records");
-                }}
-                className="min-h-[36px] px-2 font-bold underline underline-offset-2"
-              >
-                알림 설정
-              </button>
-            }
-          >
-            마감이 다가오면 알려드릴 수 있어요. 나의 기록에서 알림을 켤 수 있어요.
-          </Banner>
-        )}
         {notice && !dismissedNotice && <Banner onClose={() => setDismissedNotice(true)}>{NOTICE_TEXT[notice]}</Banner>}
         {authMessage && (
           <Banner tone={authMessage === "cancelled" ? "plain" : "error"} onClose={dismissAuthMessage}>

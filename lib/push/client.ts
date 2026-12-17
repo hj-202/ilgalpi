@@ -57,12 +57,6 @@ export function readPushEnv(loggedIn: boolean, bound: boolean | null): PushEnv {
   };
 }
 
-/** 알림을 켤 수 있는 기기인가(최초 안내를 보여줄지 판단): 지원되고 권한을 아직 묻지 않았을 때만 */
-export function canOfferPush(): boolean {
-  const e = readPushEnv(true, false);
-  return pushState(e) === "off" && e.permission === "default";
-}
-
 export const PUSH_GUIDE: Partial<Record<PushUiState, string>> = {
   "login-required": "로그인하면 알림을 받을 수 있어요.",
   unsupported: "이 브라우저에서는 알림을 지원하지 않아요.",
