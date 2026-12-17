@@ -50,7 +50,7 @@ export default function DeadlineBanner({ tasks, selected }: { tasks: readonly Ta
   if (count <= 0) return null;
   const [before, num, after] = deadlineSoonParts(count);
   return (
-    <div role="status" data-deadline-banner className="-my-2 flex items-center gap-2 rounded-xl bg-highlight px-4 py-3">
+    <div role="status" data-deadline-banner className="-mt-2 -mb-4 flex items-center gap-2 rounded-xl bg-highlight px-4 py-3">
       <ClockFillIcon />
       <p className="text-body-md font-normal text-ink">
         {before}

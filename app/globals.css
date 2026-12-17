@@ -171,6 +171,9 @@
   --text-caption-sm: 0.75rem; /* 12 / 16.8 */
   --text-caption-sm--line-height: 1.4;
   --text-caption-sm--letter-spacing: 0em;
+  --text-caption-xs: 0.625rem; /* 10 / 14 — 보조 단위(%) 표기용 */
+  --text-caption-xs--line-height: 1.4;
+  --text-caption-xs--letter-spacing: 0em;
 
   /* ---------- Typography: Weight (Regular 400 · Medium 500 · SemiBold 600 · Bold 700) ---------- */
   --font-weight-normal: 400;

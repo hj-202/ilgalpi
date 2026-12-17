@@ -142,8 +142,8 @@ export function RecordPreview() {
         ))}
         {days.map(([d, t], i) => (
           <span key={i} className="flex flex-col items-center gap-1">
-            {/* 미리보기에서만 심볼을 약 12% 줄인다. 자리(36px)는 그대로라 요일·날짜 정렬은 변하지 않는다 */}
-            <span data-mark className="flex size-9 items-center justify-center *:scale-[0.875]">
+            {/* 미리보기에서만 심볼을 약 12% 줄인다. 자리(40px 그래픽 기준)는 그대로라 요일·날짜 정렬은 변하지 않는다 */}
+            <span data-mark className="flex size-10 items-center justify-center *:scale-[0.875]">
               <DayMark stat={{ done: d, total: t }} />
             </span>
             <DayNumber day={18 + i} selected={i === selected} today={i === selected} />
