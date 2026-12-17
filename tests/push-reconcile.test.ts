@@ -34,7 +34,7 @@ describe("알림 토글 반영(reconciler)", () => {
   it("처리 중에 빠르게 ON/OFF를 반복해도 요청이 겹치지 않고 마지막 상태로 수렴한다", async () => {
     const d = defer();
     let calls = 0;
-    const { r, log } = make(false, (w) => (++calls === 1 ? d.promise : Promise.resolve(true)));
+    const { r, log } = make(false, () => (++calls === 1 ? d.promise : Promise.resolve(true)));
     r.request(true); // 처리 시작(대기)
     r.request(false);
     r.request(true);
