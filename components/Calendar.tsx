@@ -17,8 +17,8 @@ export function dayState(stat: DayStat | undefined): DayState {
 }
 
 /**
- * 날짜별 완료 비율 원형 그래프(36px, 두께 3.5) / 계획만 있으면 빈 테두리 / 전체 완료는 체크 배지.
- * `showRate`이면 할 일이 있는 날(전체 완료 제외) 원 중앙에 완료율 숫자(0~99, 12px Medium, Gray 600)를 보여준다. % 기호는 쓰지 않는다.
+ * 날짜별 완료 비율 원형 그래프(40px, 두께 3.5는 36 기준 비율로 함께 확대) / 계획만 있으면 빈 테두리 / 전체 완료는 체크 배지.
+ * `showRate`이면 할 일이 있는 날(전체 완료 제외) 원 중앙에 완료율(숫자 12px + % 10px, Medium, Gray 600)을 한 묶음으로 보여준다(0~99%).
  * 완료율은 기존 계산(`ratePct`)을 그대로 쓴다. 온보딩 미리보기 등에서는 켜지 않는다.
  */
 export function DayMark({ stat, showRate = false }: { stat: DayStat | undefined; showRate?: boolean }) {
@@ -27,7 +27,7 @@ export function DayMark({ stat, showRate = false }: { stat: DayStat | undefined;
   const r = 16.25;
   const rate = showRate && (state === "partial" || state === "untouched") ? (state === "untouched" ? 0 : ratePct(stat!.done, stat!.total)) : null;
   const graph = (
-    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden data-state={state}>
+    <svg width="40" height="40" viewBox="0 0 36 36" aria-hidden data-state={state}>
       {state === "partial" ? (
         <>
           <circle cx="18" cy="18" r={r} fill="none" stroke="var(--color-chip)" strokeWidth="3.5" />
@@ -53,10 +53,13 @@ export function DayMark({ stat, showRate = false }: { stat: DayStat | undefined;
   );
   if (rate === null) return graph;
   return (
-    <span className="relative flex size-9 shrink-0">
+    <span className="relative flex size-10 shrink-0">
       {graph}
       <span aria-hidden data-rate className="pointer-events-none absolute inset-0 flex items-center justify-center font-medium leading-none text-subtle">
-        <span className="text-caption-sm leading-none">{rate}</span>
+        <span className="flex items-baseline">
+          <span className="text-caption-sm leading-none">{rate}</span>
+          <span className="text-caption-xs leading-none">%</span>
+        </span>
       </span>
     </span>
   );
@@ -95,7 +98,7 @@ function DayCell({
       ? "할 일 없음"
       : state === "complete"
         ? `모두 완료 ${stat!.done}/${stat!.total}`
-        : `${stat!.done}/${stat!.total} 완료, 완료율 ${ratePct(stat!.done, stat!.total)}%`; // 화면에는 숫자만 보이지만 읽을 때는 단위를 붙인다
+        : `${stat!.done}/${stat!.total} 완료, 완료율 ${ratePct(stat!.done, stat!.total)}%`; 
   return (
     <button
       type="button"
@@ -146,7 +149,7 @@ export default function Calendar({
 
   const navBtn = "relative flex h-6 w-6 items-center justify-center text-subtle after:absolute after:-inset-2.5 after:content-['']";
   const weeks = mode === "week" ? [weekDays(anchor) as Array<string | null>] : monthGrid(anchor);
-  const cols = "grid grid-cols-[repeat(7,36px)] justify-between";
+  const cols = "grid grid-cols-[repeat(7,40px)] justify-between";
 
   return (
     <section aria-label="캘린더" className="flex flex-col gap-3">
