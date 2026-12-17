@@ -30,7 +30,12 @@ export function countDueSoon(tasks: readonly Task[], now: Date): number {
   return count;
 }
 
-/** 배너 문구 */
+/** 배너 문구를 [앞 문장, 개수, 뒷 문장]으로 나눈다(개수만 굵게 보여주기 위함) */
+export function deadlineSoonParts(count: number): [string, string, string] {
+  return ["마감이 임박한 할 일이 ", `${count}개`, " 있어요."];
+}
+
+/** 배너 문구(전체) */
 export function deadlineSoonText(count: number): string {
-  return `마감이 임박한 할 일이 ${count}개 있어요.`;
+  return deadlineSoonParts(count).join("");
 }
