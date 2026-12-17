@@ -68,6 +68,16 @@ $$);
 - 알림만 즉시 중단: `select cron.unschedule('push-dispatch');` (앱은 그대로 동작)
 - 코드: main에서 이 기능 커밋을 revert. DB 객체는 남겨 둬도 무해(`push_subscriptions`, `notification_log`, 트리거). 완전 제거: `drop trigger tasks_due_set_at on public.tasks; drop function public.tasks_set_due_set_at(); drop function public.push_has_work(); drop table public.notification_log, public.push_subscriptions; alter table public.tasks drop column due_set_at;`
 
+## 자동 설정 스크립트
+`node scripts/push-qa-setup.mjs`(점검만) / `--apply`(적용). 필요한 토큰은 본인 터미널 환경 변수로만 지정한다(채팅·저장소에 남기지 않는다). VAPID 키·`PUSH_CRON_SECRET`은 `.env.push-qa.local`(git 제외)에 이미 생성돼 있다. 운영 프로젝트와 같은 ref면 즉시 중단하고, 프로젝트 생성·플랜·결제는 하지 않는다.
+
 ## 비용 영향
 - 추가 유료 서비스 없음: VAPID·`web-push`·푸시 전송 무료, Supabase `pg_cron`/`pg_net`·Vercel 함수는 기존 무료 한도 내.
 - 할 일이 없으면 앱 API를 호출하지 않는다(`push_has_work()`가 false). 호출 시에도 구독 목록 + 해당 사용자의 미완료 할 일만 조회한다.
+
+## 무료 한도 점검(QA·운영 이후 월간 추정)
+Hobby(Vercel)·Free(Supabase)는 한도를 넘어도 **자동 청구되지 않고** 기능이 제한·중단된다. 아래는 한도 대비 추정이며, 정확한 수치는 각 대시보드 Usage 탭에서 확인한다(플랜 확인은 로그인 후에만 가능).
+- **발송 API 호출**: `push_has_work()`가 "마감 60분 전 창 안의 할 일 / 18~21시·23~23:30 창 / 재시도 대기"가 있을 때만 호출한다. 최악(하루 종일 대상 있음)이어도 1,440회/일 ≈ 43,200회/월. Vercel Hobby 함수 호출 한도(월 약 1,000,000회) 대비 약 4%. 실제로는 대상이 있는 분만 호출하므로 훨씬 적다.
+- **함수 실행 시간**: 호출 1회는 구독·할 일 2회 조회 + 전송으로 보통 1초 미만. 최악 43,200회 × 0.3초 ≈ 3.6시간/월이라 Hobby의 Active CPU 한도(월 약 4시간)에 근접할 수 있다 → 대상이 없는 분을 호출하지 않는 게이팅이 필수이고, 사용자가 늘면 실행 주기를 2~5분으로 늘리는 것이 무료 대안이다(마감 알림 오차 최대 5분).
+- **Supabase**: 구독·로그 행은 사용자당 수십 행 수준(월 수 MB 이하, DB 500MB 대비 미미). pg_cron·pg_net은 무료 플랜에 포함. 로그는 필요 시 30일 이상 지난 행을 삭제하는 정리 작업을 추가할 수 있다.
+- **주의**: 무료 Supabase 프로젝트는 일정 기간 활동이 없으면 일시 중지될 수 있다(QA 프로젝트). 운영 프로젝트는 이미 활동이 있다.

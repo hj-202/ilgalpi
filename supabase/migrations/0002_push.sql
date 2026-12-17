@@ -75,7 +75,9 @@ language sql stable security definer set search_path = public as $$
     where exists (
       select 1 from public.tasks t
       where t.user_id = s.user_id and not t.is_completed and (
-        (t.due_time is not null and t.due_date between l.d - 1 and l.d + 1)
+        -- A형: 마감 60분 전 창(아직 마감 전) 안에 들어온 할 일이 있을 때만(하루 종일 호출하지 않아 무료 한도를 아낀다)
+        (t.due_time is not null and t.due_date is not null
+          and ((t.due_date + t.due_time::time) at time zone s.timezone) between now() and now() + interval '61 minutes')
         or (t.due_time is null and t.due_date = l.d and ((l.m >= 1080 and l.m < 1260) or (l.m >= 1380 and l.m < 1410)))
         or (t.due_date is null and t.planned_date = l.d and l.m >= 1380 and l.m < 1410)
       )
