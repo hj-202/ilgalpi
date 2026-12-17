@@ -210,7 +210,7 @@ export default function TaskItem({
     deleteTask(task.id);
   };
   return (
-    <li className="py-4">
+    <li className="py-4" data-task-id={task.id}>
       <div className="flex items-start gap-3">
         <div>
           {selectable && task.isCompleted ? (

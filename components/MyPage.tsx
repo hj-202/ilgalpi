@@ -10,6 +10,8 @@ import {
   signOut,
   type StoreSnapshot,
 } from "@/hooks/useAppStore";
+import { usePush } from "@/hooks/usePush";
+import { PUSH_GUIDE } from "@/lib/push/client";
 import { DEFAULT_AVATAR_SIZE, DEFAULT_AVATAR_SRC } from "@/lib/account/avatar";
 import { track, trackPage } from "@/lib/analytics";
 import { buildPeriod, pastRecords, type RecordMode } from "@/lib/stats";
@@ -46,6 +48,20 @@ function Avatar({ url }: { url: string | null }) {
       )}
       {/* 실제 사진일 때만 1px Inside 테두리(Gray 200). 이미지 위에 겹쳐 크기·배치는 그대로 */}
       {photo && <span className="pointer-events-none absolute inset-0 rounded-full border border-gray-200" />}
+    </span>
+  );
+}
+
+/** ON/OFF 스위치(시각 요소). 상태는 부모 버튼(role=switch)이 가진다. OFF 그레이 · ON 브랜드 컬러 */
+function SwitchTrack({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${on ? "bg-primary" : "bg-gray-300"}`}
+    >
+      <span
+        className={`absolute left-1 top-1 size-5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-transform duration-200 ${on ? "translate-x-5" : ""}`}
+      />
     </span>
   );
 }
@@ -97,6 +113,9 @@ export default function MyPage({
   const past = pastRecords(tasks, today);
   const recent = past.slice(0, 5);
   const user = auth.status === "account" ? auth.user : null;
+  // 알림 토글: 이 기기의 실제 권한·구독 상태로만 ON/OFF가 정해진다(받을 수 없으면 OFF로 보인다)
+  const push = usePush(Boolean(user));
+  const pushGuide = push.error ?? PUSH_GUIDE[push.state] ?? null;
 
   const login = async () => {
     setBusy(true);
@@ -281,6 +300,29 @@ export default function MyPage({
       </section>
 
       <div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={push.on}
+          aria-busy={push.busy}
+          aria-describedby="deadline-alert-desc"
+          onClick={() => void push.toggle()}
+          className={`${ROW} ${pushGuide ? "" : "border-b border-line"}`}
+        >
+          <Image src="/icons/icon_bell.svg" width={24} height={24} alt="" aria-hidden unoptimized />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span>알림</span>
+            <span id="deadline-alert-desc" className="text-caption-md font-normal text-subtle">
+              할 일을 놓치지 않도록 알려드려요.
+            </span>
+          </span>
+          <SwitchTrack on={push.on} />
+        </button>
+        {pushGuide && (
+          <p role="status" className="-mt-2 border-b border-line pb-4 pl-8 text-caption-md text-subtle">
+            {pushGuide}
+          </p>
+        )}
         <button
           type="button"
           onClick={() => {

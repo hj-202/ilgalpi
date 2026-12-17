@@ -52,6 +52,12 @@ export const isQaSession = (() => {
   return detectQaSession(window.location?.search, storage);
 })();
 
+/**
+ * Preview에서 Supabase를 켜는 QA 전용 스위치. 반드시 "QA용 별도 Supabase 프로젝트"의 URL·키와 함께 Preview 환경 변수로만 설정한다.
+ * 운영 프로젝트 값과 함께 쓰지 않는다(Preview가 운영 DB를 건드리지 않게 하는 기본 정책은 그대로다). 분석(Mixpanel)은 이 값과 무관하게 Preview에서 꺼져 있다.
+ */
+export const allowPreviewSupabase = process.env.NEXT_PUBLIC_ALLOW_PREVIEW_SUPABASE === "1";
+
 export const isPreview = isPreviewDeploy(
   process.env.NEXT_PUBLIC_DEPLOY_ENV,
   typeof window === "undefined" ? undefined : window.location?.hostname,

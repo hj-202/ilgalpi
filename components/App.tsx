@@ -14,7 +14,8 @@ import {
   useAppStore,
   type AuthMessage,
 } from "@/hooks/useAppStore";
-import { saveFlag, type LoadNotice } from "@/lib/storage";
+import { canOfferPush, parseOpenTarget, type OpenTarget } from "@/lib/push/client";
+import { loadFlag, saveFlag, type LoadNotice } from "@/lib/storage";
 import { HomeHeader, PageHeader } from "./AppHeader";
 import Button from "./Button";
 import HistoryView from "./HistoryView";
@@ -74,6 +75,11 @@ function Banner({ children, onClose, tone = "plain", action }: { children: React
 
 type View = "home" | "records" | "history";
 
+/** 알림을 눌러 들어왔지만 아직 이동하지 못한 목적지(로그인 이후 이어서 이동하려고 탭 세션에만 잠시 보관) */
+const PENDING_OPEN_KEY = "ilgalpi:pending-open";
+/** 최초 알림 안내(한 번만, 강제하지 않음) */
+const PUSH_INTRO_FLAG = "push-intro";
+
 export default function App() {
   const store = useAppStore();
   const [view, setView] = useState<View>("home");
@@ -81,8 +87,46 @@ export default function App() {
   const [listToken, setListToken] = useState(0); // 홈 아이콘으로 올 때마다 +1: 홈이 오늘의 할 일 목록으로 되돌아간다
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [openTarget, setOpenTarget] = useState<OpenTarget | null>(null);
+  const [pushIntro, setPushIntro] = useState(false);
 
   useEffect(() => watchInputModality(), []);
+
+  // 알림 클릭으로 들어온 주소(?d=&t=&n=)를 읽고 주소창에서는 지운다. 이전에 보관한 목적지(로그인 후 복귀)도 이어받는다
+  useEffect(() => {
+    const target = parseOpenTarget(window.location.search);
+    if (target) {
+      const url = new URL(window.location.href);
+      ["d", "t", "n"].forEach((k) => url.searchParams.delete(k));
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      queueMicrotask(() => setOpenTarget(target));
+      return;
+    }
+    try {
+      const raw = window.sessionStorage.getItem(PENDING_OPEN_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as OpenTarget;
+        queueMicrotask(() => setOpenTarget(saved));
+      }
+    } catch {
+      /* 무시 */
+    }
+  }, []);
+  // 이미 열려 있는 창에서 알림을 누른 경우(Service Worker가 메시지로 알려준다)
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type !== "ilgalpi:push-open") return;
+      try {
+        const t = parseOpenTarget(new URL(String((e.data as { url: string }).url)).search);
+        if (t) setOpenTarget(t);
+      } catch {
+        /* 무시 */
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, []);
 
   // 나의 기록에 한 번이라도 들어오면 프로필 안내는 더 보이지 않는다(사용자 기록과 분리된 별도 플래그)
   useEffect(() => {
@@ -186,6 +230,56 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
+  const authStatus = store?.auth.status;
+  const accountLoadState = store?.accountLoad;
+  // 목적지 적용: 로그인 확인·계정 데이터 로드가 끝난 뒤 해당 날짜의 홈으로 가고, 있으면 할 일로 스크롤·강조한다(AI 추천은 호출하지 않는다)
+  useEffect(() => {
+    if (!openTarget || !store || authStatus === "checking" || accountLoadState === "loading") return;
+    if (authStatus === "guest") {
+      // 로그인이 필요하다: 로그인 뒤 원래 목적지로 오도록 탭 세션에만 보관한다
+      try {
+        window.sessionStorage.setItem(PENDING_OPEN_KEY, JSON.stringify(openTarget));
+      } catch {
+        /* 무시 */
+      }
+      queueMicrotask(() => setOpenTarget(null));
+      return;
+    }
+    try {
+      window.sessionStorage.removeItem(PENDING_OPEN_KEY);
+    } catch {
+      /* 무시 */
+    }
+    track("Notification Opened", { notification_type: openTarget.type });
+    detailFrom.current = null;
+    restoreScroll.current = false;
+    const { date, taskId: id } = openTarget;
+    queueMicrotask(() => {
+      setSelected(date);
+      setListToken((n) => n + 1); // 추천 결과 화면에 있었다면 목록으로(저장된 추천·입력값은 그대로, API 호출 없음)
+      setView("home");
+      setOpenTarget(null);
+    });
+    if (!id) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      const el = document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(id)}"]`);
+      if (el) {
+        clearInterval(timer);
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.style.transition = "background-color 300ms";
+        el.style.backgroundColor = "var(--color-primary-soft)";
+        setTimeout(() => (el.style.backgroundColor = ""), 2400);
+      } else if (tries >= 10) clearInterval(timer); // 삭제됐거나 없으면 날짜 홈에 머문다
+    }, 200);
+  }, [openTarget, store, authStatus, accountLoadState]);
+
+  // 최초 알림 안내: 로그인한 기기가 알림을 켤 수 있고 아직 안내한 적이 없을 때 한 번만(권한은 요청하지 않는다)
+  useEffect(() => {
+    if (authStatus === "account" && accountLoadState === "idle" && !loadFlag(PUSH_INTRO_FLAG) && canOfferPush()) queueMicrotask(() => setPushIntro(true));
+  }, [authStatus, accountLoadState]);
+
   if (!store) return <Skeleton />;
   const { app, today, notice, onboarded, started, auth, accountLoad, sync, authMessage } = store;
 
@@ -237,6 +331,29 @@ export default function App() {
       {view === "history" && <PageHeader title="지난 기록" backLabel="나의 기록으로 돌아가기" onBack={leaveHistory} onHome={goToday} />}
       <main className={`flex-1 px-5 pt-4 ${view === "home" ? "pb-[calc(112px+env(safe-area-inset-bottom))]" : "pb-[calc(40px+env(safe-area-inset-bottom))]"}`}>
 
+        {pushIntro && view === "home" && (
+          <Banner
+            onClose={() => {
+              saveFlag(PUSH_INTRO_FLAG);
+              setPushIntro(false);
+            }}
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  saveFlag(PUSH_INTRO_FLAG);
+                  setPushIntro(false);
+                  leaveHome("records");
+                }}
+                className="min-h-[36px] px-2 font-bold underline underline-offset-2"
+              >
+                알림 설정
+              </button>
+            }
+          >
+            마감이 다가오면 알려드릴 수 있어요. 나의 기록에서 알림을 켤 수 있어요.
+          </Banner>
+        )}
         {notice && !dismissedNotice && <Banner onClose={() => setDismissedNotice(true)}>{NOTICE_TEXT[notice]}</Banner>}
         {authMessage && (
           <Banner tone={authMessage === "cancelled" ? "plain" : "error"} onClose={dismissAuthMessage}>

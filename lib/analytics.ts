@@ -56,6 +56,13 @@ interface EventMap {
   "Profile Hint Clicked": Record<string, never>;
   "Feedback Opened": Record<string, never>;
   "Feedback Submitted": Record<string, never>;
+  /** 이 기기의 알림을 켜서 푸시 구독까지 완료한 시점 / 사용자가 직접 끈 시점 */
+  "Notification Enabled": Record<string, never>;
+  "Notification Disabled": Record<string, never>;
+  /** 시스템 알림 권한 창의 결과(dismissed = 선택 없이 닫음). 켜기 실패는 reason(열거값)만 남긴다 */
+  "Notification Permission Result": { result: "granted" | "denied" | "dismissed" | "unsupported_or_failed" };
+  /** 알림을 눌러 서비스에 들어온 시점. 알림 유형(열거값)만 보내며 할 일 제목·마감 시각은 보내지 않는다. 기기 수신 여부는 기록하지 않는다 */
+  "Notification Opened": { notification_type: "due1h" | "date18" | "date23" | "nodue23" | "merged23" | "unknown" };
 }
 export type EventName = keyof EventMap;
 

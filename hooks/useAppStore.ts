@@ -348,6 +348,12 @@ export async function signOut() {
   const sb = getBrowserSupabase();
   if (!sb) return;
   signingOut = true;
+  // 이 기기의 알림 구독을 먼저 해제한다: 다른 계정으로 로그인해도 이전 계정의 알림이 이 기기로 오지 않게 한다(실패해도 로그아웃은 계속)
+  try {
+    await (await import("@/lib/push/client")).disableThisDevice();
+  } catch {
+    /* 무시 */
+  }
   await sb.auth.signOut();
   // onAuthStateChange가 정리한다. 이벤트가 오지 않는 경우를 대비해 직접 정리
   const cur = ensureLoaded();
