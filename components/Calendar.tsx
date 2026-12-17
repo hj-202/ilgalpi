@@ -55,10 +55,11 @@ export function DayMark({ stat, showRate = false }: { stat: DayStat | undefined;
   return (
     <span className="relative flex size-10 shrink-0">
       {graph}
-      <span aria-hidden data-rate className="pointer-events-none absolute inset-0 flex items-center justify-center font-medium leading-none text-subtle">
+      <span aria-hidden data-rate className="pointer-events-none absolute inset-0 flex items-center justify-center [-webkit-text-size-adjust:100%] [text-size-adjust:100%]">
+        {/* 숫자 12px · % 10px: 각각 크기·굵기·색을 직접 지정해 상속·브라우저 글자 보정으로 바뀌지 않게 한다. 베이스라인 정렬 */}
         <span className="flex items-baseline">
-          <span className="text-caption-sm leading-none">{rate}</span>
-          <span className="text-caption-xs leading-none">%</span>
+          <span className="text-[12px] font-medium leading-none text-subtle">{rate}</span>
+          <span className="text-[10px] font-medium leading-none text-subtle">%</span>
         </span>
       </span>
     </span>

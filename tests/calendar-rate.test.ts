@@ -30,8 +30,8 @@ describe("캘린더 원형 그래프 중앙 완료율", () => {
   });
   it("숫자(12px)와 %(10px)가 한 묶음, 그래픽은 40px", () => {
     const h = html({ done: 1, total: 4 });
-    expect(h).toContain("text-caption-sm");
-    expect(h).toContain("text-caption-xs");
+    expect(h).toContain("text-[12px]");
+    expect(h).toContain("text-[10px]");
     expect(h).toContain('width="40" height="40"');
   });
   it("전체 완료 체크 배지도 40px", () => {
