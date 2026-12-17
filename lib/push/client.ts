@@ -138,19 +138,24 @@ export async function checkBound(reg: ServiceWorkerRegistration): Promise<boolea
 
 export type EnableResult = "on" | "denied" | "dismissed" | "failed";
 
-/** 반드시 사용자의 클릭 핸들러에서 호출한다(권한 요청은 직접 조작이 있어야 한다) */
-export async function enableThisDevice(): Promise<EnableResult> {
+/** 권한이 아직 정해지지 않았을 때만 묻는다. 반드시 사용자의 클릭 핸들러에서 호출한다 */
+export async function ensurePermission(): Promise<"granted" | "denied" | "dismissed"> {
+  if (Notification.permission === "granted") return "granted";
+  if (Notification.permission === "denied") return "denied";
   const permission = await Notification.requestPermission();
-  if (permission === "denied") return "denied";
-  if (permission !== "granted") return "dismissed";
+  return permission === "granted" ? "granted" : permission === "denied" ? "denied" : "dismissed";
+}
+
+/** 권한이 허용된 기기에서 이 기기의 구독을 만들고(이미 있으면 재사용) 서버에 현재 계정으로 연결한다 */
+export async function bindThisDevice(): Promise<"on" | "denied" | "failed"> {
+  if (Notification.permission !== "granted") return "denied";
   try {
-    const reg = (await registerServiceWorker()) ?? (await navigator.serviceWorker.ready);
-    await navigator.serviceWorker.ready;
+    const reg = (await navigator.serviceWorker.getRegistration("/")) ?? (await registerServiceWorker()) ?? (await navigator.serviceWorker.ready);
     const existing = await reg.pushManager.getSubscription();
-    const sub = existing ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) }));
+    const sub = existing ?? (await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) }));
     const r = await post("POST", { subscription: sub.toJSON(), timezone: tz() });
     if (!r.ok) {
-      await sub.unsubscribe().catch(() => {});
+      if (!existing) await sub.unsubscribe().catch(() => {}); // 새로 만든 구독만 되돌린다
       return "failed";
     }
     return "on";
@@ -159,8 +164,12 @@ export async function enableThisDevice(): Promise<EnableResult> {
   }
 }
 
-/** 이 기기의 알림을 끈다: 서버 연결 삭제 + 브라우저 구독 해지(서버가 실패해도 구독은 해지해 더는 받지 않게 한다) */
-export async function disableThisDevice(): Promise<boolean> {
+/**
+ * 이 기기의 알림을 끈다: 서버 연결 삭제.
+ * `dropSubscription`이 true(로그아웃)면 브라우저 구독도 해지한다. 토글 OFF에서는 구독을 남겨 두어
+ * 다시 켤 때 구독을 새로 만드는 시간(수 초)을 아낀다 — 서버에 연결이 없으면 알림은 오지 않는다.
+ */
+export async function disableThisDevice(dropSubscription = true): Promise<boolean> {
   try {
     const reg = await navigator.serviceWorker.getRegistration("/");
     const sub = await reg?.pushManager.getSubscription();
@@ -171,7 +180,7 @@ export async function disableThisDevice(): Promise<boolean> {
     } catch {
       serverOk = false;
     }
-    await sub.unsubscribe().catch(() => {});
+    if (dropSubscription) await sub.unsubscribe().catch(() => {}); // 서버 실패와 무관하게 이 기기는 더 받지 않게 한다
     return serverOk;
   } catch {
     return false;

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { isValidTimeZone, DEFAULT_TZ } from "@/lib/push/zone";
 import { pushConfigured } from "@/lib/push/send";
 import { sameOrigin, sessionUserId } from "@/lib/push/server";
@@ -38,10 +39,12 @@ export async function POST(request: Request) {
     .upsert({ user_id: userId, endpoint, p256dh, auth, timezone, user_agent: ua, last_seen_at: new Date().toISOString() }, { onConflict: "endpoint" });
   if (error) return fail(502, "SAVE_FAILED");
 
-  // 기기 수 상한: 가장 오래된 구독부터 정리
-  const { data } = await admin.from("push_subscriptions").select("id").eq("user_id", userId).order("last_seen_at", { ascending: false });
-  const extra = (data ?? []).slice(MAX_PER_USER).map((r) => r.id);
-  if (extra.length) await admin.from("push_subscriptions").delete().in("id", extra);
+  // 기기 수 상한 정리는 응답 뒤에 처리한다(토글 응답 시간을 줄인다)
+  after(async () => {
+    const { data } = await admin.from("push_subscriptions").select("id").eq("user_id", userId).order("last_seen_at", { ascending: false });
+    const extra = (data ?? []).slice(MAX_PER_USER).map((r) => r.id);
+    if (extra.length) await admin.from("push_subscriptions").delete().in("id", extra);
+  });
   return Response.json({ ok: true });
 }
 
