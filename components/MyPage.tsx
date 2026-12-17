@@ -115,7 +115,9 @@ export default function MyPage({
   const user = auth.status === "account" ? auth.user : null;
   // 알림 토글: 이 기기의 실제 권한·구독 상태로만 ON/OFF가 정해진다(받을 수 없으면 OFF로 보인다)
   const push = usePush(Boolean(user));
-  const pushGuide = push.error ?? PUSH_GUIDE[push.state] ?? null;
+  // 비로그인 안내는 서브 문구 자체를 교체해 보여주므로 별도 안내 줄에는 넣지 않는다(두 문구가 동시에 보이지 않게)
+  const pushGuide = push.error ?? (push.state === "login-required" ? null : PUSH_GUIDE[push.state]) ?? null;
+  const pushSub = user ? "할 일을 놓치지 않도록 알려드려요." : "로그인하면 알림을 받을 수 있어요.";
 
   const login = async () => {
     setBusy(true);
@@ -313,7 +315,7 @@ export default function MyPage({
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span>알림</span>
             <span id="deadline-alert-desc" className="text-caption-md font-normal text-subtle">
-              할 일을 놓치지 않도록 알려드려요.
+              {pushSub}
             </span>
           </span>
           <SwitchTrack on={push.on} />
