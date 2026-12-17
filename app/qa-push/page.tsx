@@ -14,6 +14,12 @@ const KINDS = [
   ["merged23", "23시 통합"],
 ] as const;
 
+/** 이 기기의 오늘 날짜(YYYY-MM-DD) */
+function localDate() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 async function call(body: unknown) {
   const r = await fetch("/api/push/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   return r.status === 404 ? { ok: false, code: "NOT_FOUND" } : r.json();
@@ -23,6 +29,7 @@ export default function QaPush() {
   const [info, setInfo] = useState<{ devices: number; configured: boolean } | null | "none">(null);
   const [out, setOut] = useState("");
   const [now, setNow] = useState("");
+  const [delay, setDelay] = useState(false);
 
   useEffect(() => {
     void fetch("/api/push/test").then(async (r) => setInfo(r.ok ? await r.json() : "none"));
@@ -37,9 +44,13 @@ export default function QaPush() {
       <p className="text-body-md text-subtle">등록된 이 계정의 기기 {info.devices}대 · 서버 설정 {info.configured ? "완료" : "없음"}</p>
       <section className="flex flex-col gap-2">
         <h2 className="text-body-lg font-semibold">즉시 테스트 발송(내 기기로만)</h2>
+        <label className="flex items-center gap-2 text-body-md">
+          <input type="checkbox" checked={delay} onChange={(e) => setDelay(e.target.checked)} /> 10초 뒤에 보내기(앱을 닫거나 화면을 잠글 시간)
+        </label>
+        <p className="text-caption-md text-subtle">알림을 누르면 오늘 날짜 홈의 &quot;알림 테스트 할 일&quot;로 이동해요(테스트 계정의 QA 데이터에만 생겨요).</p>
         <div className="flex flex-wrap gap-2">
           {KINDS.map(([k, label]) => (
-            <button key={k} className={btn} onClick={() => void run(label, { action: "sample", kind: k })}>
+            <button key={k} className={btn} onClick={() => void run(label, { action: "sample", kind: k, date: localDate(), delay: delay ? 10 : 0 })}>
               {label}
             </button>
           ))}
@@ -55,6 +66,9 @@ export default function QaPush() {
           </button>
           <button className={btn} onClick={() => void run("지금 실행", { action: "simulate" })}>
             지금 시각으로 실행
+          </button>
+          <button className={btn} onClick={() => void run("테스트 할 일 정리", { action: "cleanup" })}>
+            테스트 할 일 삭제
           </button>
           <button className={btn} onClick={() => void run("기록 초기화", { action: "reset" })}>
             내 발송 기록 초기화
