@@ -18,7 +18,8 @@ export interface Reconciler {
 export function createReconciler(opts: {
   initial: boolean;
   apply: (want: boolean) => Promise<boolean>;
-  onApplied: (value: boolean) => void;
+  /** `settled`: 반영 직후 원하는 상태와 같은가(그 사이 더 눌렀다면 false) */
+  onApplied: (value: boolean, settled: boolean) => void;
   /** 실패: `revertedTo`는 되돌아간 상태, `want`는 실패한 시도 */
   onFailed: (want: boolean, revertedTo: boolean) => void;
   onRunning?: (running: boolean) => void;
@@ -40,7 +41,7 @@ export function createReconciler(opts: {
       }
       if (ok) {
         applied = want;
-        opts.onApplied(want);
+        opts.onApplied(want, applied === desired);
       } else {
         desired = applied; // 실패한 상태 이후에 쌓인 요청은 버리고 마지막 성공 상태로 복구
         opts.onFailed(want, applied);

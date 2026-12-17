@@ -107,7 +107,8 @@ export function parseOpenTarget(search: string): OpenTarget | null {
 // ---------- 서버·브라우저 동작 ----------
 
 async function post(method: "POST" | "PUT" | "DELETE", body: unknown): Promise<Response> {
-  return fetch("/api/push/subscribe", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  // keepalive: 토글 직후 앱·탭을 닫아도 요청이 끝까지 전달되게 한다
+  return fetch("/api/push/subscribe", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true });
 }
 
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -184,5 +185,34 @@ export async function disableThisDevice(dropSubscription = true): Promise<boolea
     return serverOk;
   } catch {
     return false;
+  }
+}
+
+// ---------- 아직 서버에 반영하지 못한 토글 의도 ----------
+// 토글 직후 앱이 종료돼 요청이 유실되더라도, 다음에 열 때 사용자가 마지막으로 고른 상태로 맞추기 위해 기기에 잠시 보관한다
+const INTENT_KEY = "ilgalpi:push-intent";
+const INTENT_TTL_MS = 24 * 60 * 60 * 1000;
+
+export function saveIntent(want: boolean, now = Date.now()): void {
+  try {
+    localStorage.setItem(INTENT_KEY, JSON.stringify({ want, at: now }));
+  } catch {
+    /* 저장 불가: 서버 상태만 사용 */
+  }
+}
+export function clearIntent(): void {
+  try {
+    localStorage.removeItem(INTENT_KEY);
+  } catch {
+    /* noop */
+  }
+}
+export function readIntent(now = Date.now()): boolean | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(INTENT_KEY) ?? "null") as { want?: unknown; at?: unknown } | null;
+    if (!v || typeof v.want !== "boolean" || typeof v.at !== "number" || now - v.at > INTENT_TTL_MS) return null;
+    return v.want;
+  } catch {
+    return null;
   }
 }

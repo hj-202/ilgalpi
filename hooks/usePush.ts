@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
-import { bindThisDevice, checkBound, disableThisDevice, ensurePermission, pushState, readPushEnv, registerServiceWorker, type PushUiState } from "@/lib/push/client";
+import { bindThisDevice, checkBound, clearIntent, disableThisDevice, ensurePermission, pushState, readIntent, saveIntent, readPushEnv, registerServiceWorker, type PushUiState } from "@/lib/push/client";
 import { createReconciler, type Reconciler } from "@/lib/push/reconcile";
 
 /**
@@ -23,8 +23,12 @@ export function usePush(loggedIn: boolean) {
     createReconciler({
       initial: false,
       apply: async (want) => (want ? (await bindThisDevice()) === "on" : await disableThisDevice(false)),
-      onApplied: (v) => track(v ? "Notification Enabled" : "Notification Disabled"),
+      onApplied: (v, settled) => {
+        if (settled) clearIntent();
+        track(v ? "Notification Enabled" : "Notification Disabled");
+      },
       onFailed: (want, back) => {
+        clearIntent();
         setState(back ? "on" : "off");
         setError(want ? "알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요." : "알림을 끄지 못했어요. 잠시 후 다시 시도해 주세요.");
       },
@@ -47,6 +51,14 @@ export function usePush(loggedIn: boolean) {
       if (cancelled) return;
       rec.sync(ok);
       recompute(ok);
+      // 지난번 토글 직후 앱이 종료돼 서버에 반영되지 못했다면, 사용자가 마지막으로 고른 상태로 이어서 맞춘다
+      const intent = readIntent();
+      if (intent === null) return;
+      if (intent === ok) clearIntent();
+      else if (!intent || Notification.permission === "granted") {
+        setState(intent ? "on" : "off");
+        rec.request(intent);
+      } else clearIntent();
     })();
     return () => {
       cancelled = true;
@@ -59,6 +71,7 @@ export function usePush(loggedIn: boolean) {
     setError(null);
     if (state === "on") {
       setState("off"); // 즉시 반영
+      saveIntent(false);
       r.request(false);
       return;
     }
@@ -80,6 +93,7 @@ export function usePush(loggedIn: boolean) {
       track("Notification Permission Result", { result: "granted" });
     }
     setState("on"); // 허용된 상태: 즉시 반영하고 서버·구독은 뒤에서 처리
+    saveIntent(true);
     r.request(true);
   }, [state, recompute, rec]);
 

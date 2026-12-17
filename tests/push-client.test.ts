@@ -1,6 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { isIOSDevice, parseOpenTarget, pushState, type PushEnv } from "@/lib/push/client";
-
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearIntent, isIOSDevice, parseOpenTarget, pushState, readIntent, saveIntent, type PushEnv } from "@/lib/push/client";
 const base: PushEnv = { loggedIn: true, configured: true, hasServiceWorker: true, hasPushManager: true, hasNotification: true, permission: "default", isIOS: false, standalone: false, subscribedAndBound: false };
 const st = (o: Partial<PushEnv>) => pushState({ ...base, ...o });
 
@@ -47,5 +46,35 @@ describe("알림 클릭 주소", () => {
     expect(parseOpenTarget("")).toBeNull();
     expect(parseOpenTarget("?auth=ok")).toBeNull();
     expect(parseOpenTarget("?d=bad&n=zzz")).toEqual({ date: null, taskId: null, type: "unknown" });
+  });
+});
+
+describe("토글 의도 보관(앱 종료 대비)", () => {
+  const store: Record<string, string> = {};
+  beforeEach(() => {
+    for (const k of Object.keys(store)) delete store[k];
+    vi.stubGlobal("localStorage", { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => (store[k] = v), removeItem: (k: string) => delete store[k] });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("저장한 의도를 읽고, 지우면 null이다", () => {
+    expect(readIntent()).toBeNull();
+    saveIntent(false);
+    expect(readIntent()).toBe(false);
+    saveIntent(true);
+    expect(readIntent()).toBe(true);
+    clearIntent();
+    expect(readIntent()).toBeNull();
+  });
+  it("24시간이 지난 의도는 무시한다", () => {
+    saveIntent(false, 1000);
+    expect(readIntent(1000 + 24 * 60 * 60 * 1000 + 1)).toBeNull();
+    expect(readIntent(1000 + 60 * 1000)).toBe(false);
+  });
+  it("손상된 값은 무시한다", () => {
+    store["ilgalpi:push-intent"] = "{broken";
+    expect(readIntent()).toBeNull();
+    store["ilgalpi:push-intent"] = JSON.stringify({ want: "yes", at: 1 });
+    expect(readIntent()).toBeNull();
   });
 });
