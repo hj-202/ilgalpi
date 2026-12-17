@@ -18,6 +18,7 @@ import AddTaskSheet from "./AddTaskSheet";
 import AvailableTimePicker from "./AvailableTimePicker";
 import Calendar from "./Calendar";
 import ContextSection from "./ContextSection";
+import DeadlineBanner from "./DeadlineBanner";
 import DaySection, { consumeAddRequest } from "./DaySection";
 import ProgressCard from "./ProgressCard";
 import RecommendLoading from "./RecommendLoading";
@@ -239,6 +240,7 @@ export default function HomeView({
       <div className="flex flex-col gap-8">
         <Calendar key={listToken} tasks={app.tasks} selected={selected} today={today} onSelect={onSelect} />
         <ProgressCard done={doneCount} total={dayTasks.length} when={dayWhen(selected, today)} motionKey={selected} />
+        <DeadlineBanner tasks={app.tasks} selected={selected} />
 
         <div ref={regionRef}>
           {loading ? (

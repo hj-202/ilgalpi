@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { addDays, addMonths, formatYearMonth, monthGrid, WEEKDAY_SHORT_SUN_FIRST, weekDays } from "@/lib/date";
-import { computeDayStats, type DayStat } from "@/lib/stats";
+import { computeDayStats, ratePct, type DayStat } from "@/lib/stats";
 import type { Task } from "@/lib/types";
 import { CompleteBadge } from "./icons";
 import { ChevronIcon, Segmented } from "./ui";
@@ -16,12 +16,17 @@ export function dayState(stat: DayStat | undefined): DayState {
   return stat.done >= stat.total ? "complete" : "partial";
 }
 
-/** 날짜별 완료 비율 원형 그래프(36px, 두께 3.5) / 계획만 있으면 빈 테두리 / 전체 완료는 체크 배지 */
-export function DayMark({ stat }: { stat: DayStat | undefined }) {
+/**
+ * 날짜별 완료 비율 원형 그래프(36px, 두께 3.5) / 계획만 있으면 빈 테두리 / 전체 완료는 체크 배지.
+ * `showRate`이면 할 일이 있는 날(전체 완료 제외) 원 중앙에 완료율 숫자(0~99, 12px Medium, Gray 600)를 보여준다. % 기호는 쓰지 않는다.
+ * 완료율은 기존 계산(`ratePct`)을 그대로 쓴다. 온보딩 미리보기 등에서는 켜지 않는다.
+ */
+export function DayMark({ stat, showRate = false }: { stat: DayStat | undefined; showRate?: boolean }) {
   const state = dayState(stat);
   if (state === "complete") return <CompleteBadge />;
   const r = 16.25;
-  return (
+  const rate = showRate && (state === "partial" || state === "untouched") ? (state === "untouched" ? 0 : ratePct(stat!.done, stat!.total)) : null;
+  const graph = (
     <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden data-state={state}>
       {state === "partial" ? (
         <>
@@ -45,6 +50,15 @@ export function DayMark({ stat }: { stat: DayStat | undefined }) {
         <circle cx="18" cy="18" r="18" fill="var(--color-chip)" />
       )}
     </svg>
+  );
+  if (rate === null) return graph;
+  return (
+    <span className="relative flex size-9 shrink-0">
+      {graph}
+      <span aria-hidden data-rate className="pointer-events-none absolute inset-0 flex items-center justify-center font-medium leading-none text-subtle">
+        <span className="text-caption-sm leading-none">{rate}</span>
+      </span>
+    </span>
   );
 }
 
@@ -76,7 +90,12 @@ function DayCell({
 }) {
   const isToday = ymd === today;
   const state = dayState(stat);
-  const summary = state === "none" ? "할 일 없음" : state === "complete" ? `모두 완료 ${stat!.done}/${stat!.total}` : `${stat!.done}/${stat!.total} 완료`;
+  const summary =
+    state === "none"
+      ? "할 일 없음"
+      : state === "complete"
+        ? `모두 완료 ${stat!.done}/${stat!.total}`
+        : `${stat!.done}/${stat!.total} 완료, 완료율 ${ratePct(stat!.done, stat!.total)}%`; // 화면에는 숫자만 보이지만 읽을 때는 단위를 붙인다
   return (
     <button
       type="button"
@@ -85,7 +104,7 @@ function DayCell({
       aria-label={`${ymd.replaceAll("-", ".")}${isToday ? " 오늘" : ""}, ${summary}`}
       className="flex min-h-[62px] w-full flex-col items-center gap-1"
     >
-      <DayMark stat={stat} />
+      <DayMark stat={stat} showRate />
       <DayNumber day={Number(ymd.slice(8))} selected={selected} today={isToday} />
     </button>
   );
