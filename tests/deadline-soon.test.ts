@@ -17,22 +17,23 @@ describe("마감 임박 개수(1시간 이내)", () => {
     expect(countDueSoon([due("13:59")], at("14:00"))).toBe(0);
   });
   it("기한 없는 할 일·완료한 할 일은 제외한다", () => {
-    expect(countDueSoon([t({}), due("14:30", { isCompleted: true }), t({ dueDate: "2026-12-18", isCompleted: true })], at("18:30"))).toBe(0);
+    expect(countDueSoon([t({}), due("14:30", { isCompleted: true }), t({ dueDate: "2026-12-18", isCompleted: true })], at("23:30"))).toBe(0);
   });
-  it("날짜만 지정된 할 일은 마감 당일 오후 6시부터 센다(그 전·다른 날은 제외)", () => {
+  it("날짜만 지정된 할 일은 마감 당일 오후 11시부터 자정까지 센다(그 전·다른 날은 제외)", () => {
     const dateOnly = t({ dueDate: "2026-12-18" });
-    expect(countDueSoon([dateOnly], at("17:59"))).toBe(0);
-    expect(countDueSoon([dateOnly], at("18:00"))).toBe(1);
+    expect(countDueSoon([dateOnly], at("18:00"))).toBe(0); // 오후 6시에는 아직 아님
+    expect(countDueSoon([dateOnly], at("22:59"))).toBe(0);
+    expect(countDueSoon([dateOnly], at("23:00"))).toBe(1);
     expect(countDueSoon([dateOnly], at("23:59"))).toBe(1);
     expect(countDueSoon([dateOnly], at("00:00", "2026-12-19"))).toBe(0); // 마감일이 지남
-    expect(countDueSoon([t({ dueDate: "2026-12-19" })], at("18:30"))).toBe(0); // 내일 마감은 아직
-    expect(countDueSoon([t({ dueDate: "2026-12-17" })], at("18:30"))).toBe(0); // 어제 마감(경과)
+    expect(countDueSoon([t({ dueDate: "2026-12-19" })], at("23:30"))).toBe(0); // 내일 마감은 아직(미래 날짜)
+    expect(countDueSoon([t({ dueDate: "2026-12-17" })], at("23:30"))).toBe(0); // 어제 마감(경과)
   });
   it("시간 지정 + 날짜만 지정이 함께 해당하면 합산한다", () => {
-    const tasks = [t({ dueDate: "2026-12-18" }), t({ dueDate: "2026-12-18", id: "b" }), due("19:00"), due("21:00")];
-    expect(countDueSoon(tasks, at("18:30"))).toBe(3); // 날짜만 2 + 19:00(30분 남음)
-    expect(countDueSoon(tasks, at("17:30"))).toBe(0); // 날짜만은 아직 18시 전, 19:00은 90분 남음
-    expect(countDueSoon([...tasks, due("18:20")], at("17:30"))).toBe(1); // 시간 지정만 먼저 해당
+    const tasks = [t({ dueDate: "2026-12-18" }), t({ dueDate: "2026-12-18", id: "b" }), due("23:40"), due("23:55")];
+    expect(countDueSoon(tasks, at("23:10"))).toBe(4); // 날짜만 2 + 시간 지정 2(30·45분 남음)
+    expect(countDueSoon(tasks, at("23:50"))).toBe(3); // 23:40은 지남 → 날짜만 2 + 23:55
+    expect(countDueSoon(tasks, at("22:50"))).toBe(1); // 날짜만은 아직 23시 전, 시간 지정은 23:40(50분 남음)만
   });
   it("자정을 넘는 마감도 센다(23:30 → 다음날 00:10), 다음날 낮 마감은 제외", () => {
     expect(countDueSoon([t({ dueDate: "2026-12-19", dueTime: "00:10" })], at("23:30"))).toBe(1);
