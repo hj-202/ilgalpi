@@ -11,7 +11,7 @@ import {
   type StoreSnapshot,
 } from "@/hooks/useAppStore";
 import { usePush } from "@/hooks/usePush";
-import { PUSH_GUIDE } from "@/lib/push/client";
+import { PUSH_GUIDE, pushSubText } from "@/lib/push/client";
 import { DEFAULT_AVATAR_SIZE, DEFAULT_AVATAR_SRC } from "@/lib/account/avatar";
 import { track, trackPage } from "@/lib/analytics";
 import { buildPeriod, pastRecords, type RecordMode } from "@/lib/stats";
@@ -115,9 +115,9 @@ export default function MyPage({
   const user = auth.status === "account" ? auth.user : null;
   // 알림 토글: 이 기기의 실제 권한·구독 상태로만 ON/OFF가 정해진다(받을 수 없으면 OFF로 보인다)
   const push = usePush(Boolean(user));
-  // 비로그인 안내는 서브 문구 자체를 교체해 보여주므로 별도 안내 줄에는 넣지 않는다(두 문구가 동시에 보이지 않게)
-  const pushGuide = push.error ?? (push.state === "login-required" ? null : PUSH_GUIDE[push.state]) ?? null;
-  const pushSub = user ? "할 일을 놓치지 않도록 알려드려요." : "로그인하면 알림을 받을 수 있어요.";
+  // 비로그인·아이폰 일반 브라우저 안내는 서브 문구 자체를 교체해 보여주므로 별도 안내 줄에는 넣지 않는다(두 문구가 동시에 보이지 않게)
+  const pushGuide = push.error ?? (push.state === "login-required" || push.state === "ios-install" ? null : PUSH_GUIDE[push.state]) ?? null;
+  const pushSub = pushSubText(Boolean(user), push.state);
 
   const login = async () => {
     setBusy(true);

@@ -65,6 +65,19 @@ export const PUSH_GUIDE: Partial<Record<PushUiState, string>> = {
   denied: "알림이 차단돼 있어요. 브라우저(또는 기기) 설정에서 허용한 뒤 다시 켜 주세요.",
 };
 
+export const PUSH_SUB_DEFAULT = "할 일을 놓치지 않도록 알려드려요.";
+export const PUSH_SUB_LOGIN = "로그인하면 알림을 받을 수 있어요.";
+export const PUSH_SUB_IOS_INSTALL = "홈 화면에 추가하면 알림을 켤 수 있어요.";
+
+/**
+ * 알림 행의 기본 서브 문구. 비로그인은 로그인 안내, 로그인한 아이폰 일반 브라우저는 홈 화면 추가 안내,
+ * 그 외(지원 환경·홈 화면 웹앱·기타 미지원 환경)는 기본 문구. 미지원·차단 등은 별도 안내 줄(PUSH_GUIDE)이 그대로 맡는다.
+ */
+export function pushSubText(loggedIn: boolean, state: PushUiState): string {
+  if (!loggedIn) return PUSH_SUB_LOGIN;
+  return state === "ios-install" ? PUSH_SUB_IOS_INSTALL : PUSH_SUB_DEFAULT;
+}
+
 export function isIOSDevice(ua: string, maxTouchPoints = 0, platform = ""): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (platform === "MacIntel" && maxTouchPoints > 1); // iPadOS는 Mac으로 보고한다
 }

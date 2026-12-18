@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearIntent, isIOSDevice, parseOpenTarget, pushState, readIntent, saveIntent, type PushEnv } from "@/lib/push/client";
+import { PUSH_GUIDE, PUSH_SUB_DEFAULT, PUSH_SUB_IOS_INSTALL, PUSH_SUB_LOGIN, clearIntent, isIOSDevice, parseOpenTarget, pushState, pushSubText, readIntent, saveIntent, type PushEnv } from "@/lib/push/client";
 const base: PushEnv = { loggedIn: true, configured: true, hasServiceWorker: true, hasPushManager: true, hasNotification: true, permission: "default", isIOS: false, standalone: false, subscribedAndBound: false };
 const st = (o: Partial<PushEnv>) => pushState({ ...base, ...o });
 
@@ -76,5 +76,27 @@ describe("토글 의도 보관(앱 종료 대비)", () => {
     expect(readIntent()).toBeNull();
     store["ilgalpi:push-intent"] = JSON.stringify({ want: "yes", at: 1 });
     expect(readIntent()).toBeNull();
+  });
+});
+
+describe("알림 행 서브 문구 분기", () => {
+  const sub = (o: Partial<PushEnv>) => pushSubText(Boolean({ ...base, ...o }.loggedIn), pushState({ ...base, ...o }));
+  it("지원 환경·아이폰 홈 화면 웹앱은 기본 문구", () => {
+    expect(sub({})).toBe(PUSH_SUB_DEFAULT);
+    expect(sub({ permission: "granted", subscribedAndBound: true })).toBe(PUSH_SUB_DEFAULT);
+    expect(sub({ isIOS: true, standalone: true })).toBe(PUSH_SUB_DEFAULT);
+  });
+  it("로그인한 아이폰 일반 브라우저는 홈 화면 추가 문구이고, 긴 안내 줄은 따로 없다", () => {
+    expect(sub({ isIOS: true, standalone: false })).toBe(PUSH_SUB_IOS_INSTALL);
+    expect(PUSH_SUB_IOS_INSTALL).toBe("홈 화면에 추가하면 알림을 켤 수 있어요.");
+  });
+  it("비로그인은 로그인 문구(아이폰 일반 브라우저여도)", () => {
+    expect(sub({ loggedIn: false })).toBe(PUSH_SUB_LOGIN);
+    expect(sub({ loggedIn: false, isIOS: true, standalone: false })).toBe(PUSH_SUB_LOGIN);
+  });
+  it("기타 미지원 환경은 기본 문구 + 기존 안내 줄 정책 유지", () => {
+    expect(sub({ hasPushManager: false })).toBe(PUSH_SUB_DEFAULT);
+    expect(PUSH_GUIDE.unsupported).toBe("이 브라우저에서는 알림을 지원하지 않아요.");
+    expect(PUSH_GUIDE.denied).toBeTruthy();
   });
 });
