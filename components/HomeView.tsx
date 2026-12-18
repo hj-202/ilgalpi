@@ -8,6 +8,7 @@ import { MAX_AI_TASKS } from "@/lib/constants";
 import { nowTimeLocal } from "@/lib/date";
 import { dayWhen } from "@/lib/progress";
 import { isRecommendationStale } from "@/lib/fingerprint";
+import { recommendDisabledHint } from "@/lib/hintPolicy";
 import { ERROR_MESSAGES } from "@/lib/messages";
 import { basicRecommend } from "@/lib/recommend/basic";
 import { executeRecommend } from "@/lib/recommend/execute";
@@ -217,17 +218,8 @@ export default function HomeView({
   // 새 추천은 미완료 2개 이상이고 작업 가능 시간이 유효할 때만. 저장된 결과 보기는 이 조건과 별개다.
   const timeOk = showingRec ? availableMinutes !== null : timeReady;
   const canRecommend = incomplete.length >= 2 && !tooMany && !busy && timeOk;
-  // 버튼이 꺼진 이유를 말풍선으로 알린다. 추천 결과 화면에서 할 일을 완료해 개수가 줄어든 경우는 알리지 않는다
-  const disabledHint =
-    canRecommend || busy || tooMany
-      ? null
-      : incomplete.length < 2
-        ? showingRec && dayTasks.length >= 2
-          ? null
-          : "할 일 2개부터 추천받을 수 있어요"
-        : !timeOk
-          ? "작업 가능한 시간을 선택해 주세요"
-          : null;
+  // 버튼이 꺼진 이유를 말풍선으로 알린다(정책: lib/hintPolicy.ts)
+  const disabledHint = recommendDisabledHint({ canRecommend, busy, tooMany, timeOk, total: dayTasks.length, incomplete: incomplete.length, showingRec });
   const showList = () => setViewRec(false);
   const showRec = () => {
     if (!rec) return;

@@ -32,3 +32,32 @@ export function shouldShowProfileHint(policy: ProfileHintPolicy, ctx: HintContex
   if (policy.mode === "daily-until-visited") return !ctx.visited && ctx.shownDate !== ctx.today;
   return !sessionActive(ctx.session, ctx.now, policy.idleMs);
 }
+
+export const HINT_NEED_TWO = "할 일 2개부터 추천받을 수 있어요";
+export const HINT_LAST_ONE = "이제 마지막 할 일만 남았어요";
+export const HINT_PICK_TIME = "작업 가능한 시간을 선택해 주세요";
+
+/**
+ * 하단 추천 버튼이 꺼진 이유 안내(말풍선 문구). 안내가 필요 없으면 null.
+ * - 미완료 2개 이상: 시간을 고르지 않았을 때만 시간 안내
+ * - 미완료 1개: 완료한 일이 있으면 '마지막 할 일', 없으면 '2개부터'
+ * - 미완료 0개: 등록된 할 일을 모두 완료했으면 안내 없음, 할 일이 없으면 '2개부터'
+ * 추천 결과 화면에서는 새 안내를 만들지 않는다(할 일이 2개 미만으로 등록된 기존 경우만 유지).
+ */
+export function recommendDisabledHint(s: {
+  canRecommend: boolean;
+  busy: boolean;
+  tooMany: boolean;
+  timeOk: boolean;
+  total: number;
+  incomplete: number;
+  showingRec: boolean;
+}): string | null {
+  if (s.canRecommend || s.busy || s.tooMany) return null;
+  if (s.incomplete >= 2) return s.timeOk ? null : HINT_PICK_TIME;
+  if (s.showingRec) return s.total < 2 ? HINT_NEED_TWO : null;
+  const done = s.total - s.incomplete;
+  if (s.total === 0) return HINT_NEED_TWO;
+  if (s.incomplete === 0) return null; // 모두 완료
+  return done > 0 ? HINT_LAST_ONE : HINT_NEED_TWO;
+}

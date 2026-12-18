@@ -4,16 +4,19 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * 안내 말풍선(Figma `Tooltip/Tooltip` 242:18527 프레임).
- * 좌우 12 · 상하 8 · r8 · 14/19.6 Medium · 자간 0 · Gray 50, 꼬리 17.887×5.927(영역 높이 8).
- * 배경은 시안 레이어 그대로 Teal 800 88% 위에 Primary/Normal(#0066FF) 5% + 배경 흐림 32px. 아래 화면의 터치는 가로채지 않는다.
+ * 좌우 12 · 상하 8 · r8 · 14/19.6 Medium · 자간 0, 꼬리 17.887×5.927(영역 높이 8).
+ * 배경·꼬리는 Gray 800 단색(불투명 100%), 글자는 White. 아래 화면의 터치는 가로채지 않는다.
  */
-const TOOLTIP_FILL = "bg-teal-800/88 bg-linear-to-b from-[#0066ff]/5 to-[#0066ff]/5 backdrop-blur-[32px]";
+const TOOLTIP_FILL = "bg-gray-800";
 
 /** Figma 꼬리(`Arrow`, 17.887×5.927) 아랫변 윤곽. 오른쪽 위 모서리(17.887,0)에서 시작해 왼쪽 위 모서리(0,0)로 끝난다 */
 const TAIL_PATH =
   "C16.8045 0 16.2631 0 15.7602 0.133056 C15.3146 0.250961 14.8927 0.445007 14.5132 0.706626 C14.0848 1.00186 13.7325 1.41289 13.0279 2.23493 L11.3732 4.16544 C10.5362 5.14193 10.1177 5.63017 9.61973 5.80906 C9.18264 5.96607 8.70453 5.96607 8.26744 5.80906 C7.76944 5.63017 7.35095 5.14193 6.51397 4.16545 L4.85924 2.23494 C4.15463 1.41289 3.80232 1.00187 3.37402 0.706626 C2.99448 0.445007 2.57258 0.250961 2.12695 0.133056 C1.62405 0 1.0827 0 0 0";
 const TAIL_W = 17.8872;
+const TAIL_H = 5.927;
 const TAIL_BOX_H = 8; // 꼬리 영역 높이(꼬리 5.927 + 아래 여백)
+/** 아래 꼬리 말풍선에서 실제 꼬리 끝은 컴포넌트 아래 가장자리보다 이만큼(≈2.07px) 위에 있다 */
+export const TAIL_TIP_INSET = TAIL_BOX_H - TAIL_H;
 
 /** 꼬리 윤곽 좌표를 (dx, dy)만큼 옮긴다(숫자 쌍은 x, y 순서) */
 function shiftTail(d: string, dx: number, dy: number): string {
@@ -58,7 +61,7 @@ export default function Bubble({ tail = "down", tailFromRight, children }: { tai
   return (
     <div
       ref={ref}
-      className={`min-w-16 px-4 ${tail === "up" ? "pb-2 pt-4" : "pb-4 pt-2"} text-center text-body-md font-medium tracking-[0em] text-gray-50 ${TOOLTIP_FILL}`}
+      className={`min-w-16 px-4 ${tail === "up" ? "pb-2 pt-4" : "pb-4 pt-2"} text-center text-body-md font-medium tracking-[0em] text-white ${TOOLTIP_FILL}`}
       style={{
         visibility: size ? "visible" : "hidden",
         maskImage: mask,
