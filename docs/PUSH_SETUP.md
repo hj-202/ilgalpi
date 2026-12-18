@@ -9,7 +9,7 @@
 
 ## 1) QA용 Supabase 프로젝트 만들기 (운영과 완전 분리)
 1. Supabase 대시보드 → New project(무료 플랜, **운영과 다른 프로젝트**). 무료 플랜은 활성 프로젝트 2개까지라 잔여 개수를 먼저 확인한다.
-2. SQL Editor에서 `supabase/migrations/0001_init.sql` → `0002_push.sql` 순서로 실행.
+2. SQL Editor에서 `supabase/migrations/0001_init.sql` → `0002_push.sql` → `0003_push_grants.sql` 순서로 실행(0003은 service_role 최소 권한. 빠지면 발송·구독 API가 500).
 3. Authentication → Providers → Google 설정, URL Configuration에 Preview 주소(아래)를 Redirect URL로 추가.
 4. Extensions에서 `pg_cron`, `pg_net`을 켠다.
 5. QA용 테스트 계정으로 Preview에서 한 번 로그인한 뒤, Authentication → Users에서 그 계정의 id(UUID)를 복사한다.
@@ -60,7 +60,7 @@ $$);
 - 기존 기능 회귀(할 일 등록·완료·삭제·이동, 추천, 캘린더, 로그인, 기록)
 
 ## 6) 운영 적용(최종 승인 후에만)
-1. 운영 Supabase에 `0002_push.sql` 적용(기존 데이터는 삭제·변경 없음. `tasks.due_set_at` 컬럼 추가 + 백필 + 트리거).
+1. 운영 Supabase에 `0002_push.sql` → `0003_push_grants.sql` 순서로 적용(기존 데이터는 삭제·변경 없음. `tasks.due_set_at` 컬럼 추가 + 백필 + 트리거, service_role 최소 권한).
 2. 운영 Vercel Production 환경 변수 추가(운영용 VAPID 키, `PUSH_CRON_SECRET`. `PUSH_QA_MODE`·`PUSH_TEST_USER_IDS`·`NEXT_PUBLIC_ALLOW_PREVIEW_SUPABASE`는 넣지 않는다).
 3. main 병합·배포 → 운영 Supabase에서 pg_cron 등록(주소만 운영 도메인으로).
 
