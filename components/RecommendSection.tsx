@@ -1,10 +1,11 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import { useScrollable } from "@/hooks/useScrollable";
 import { formatMonthDay } from "@/lib/date";
 import { fitNote } from "@/lib/recommend/overview";
 import type { Project, StoredRecommendation, Task } from "@/lib/types";
-import Bubble from "./Bubble";
+import Bubble, { TAIL_TIP_INSET } from "./Bubble";
 import Button from "./Button";
 import { AssetIcon, ResetIcon } from "./icons";
 import { CompleteCheck, ConditionChips } from "./TaskItem";
@@ -174,13 +175,62 @@ export function RecommendResult({
  * 하단 고정 CTA(52px, r12, 좌우 20 · 상 16 · 하 12 · 간격 8 + Safe Area).
  * 버튼이 2개면 왼쪽 보조 113 : 오른쪽 주 232(시안 비율).
  */
+/** 꼬리 끝과 안내 대상 버튼 윗면 사이의 시각적 간격(px) */
+const TIP_GAP = 4;
+/** 말풍선 본체가 하단 영역 가장자리에서 떨어져야 하는 최소 거리(px) */
+const EDGE_MARGIN = 8;
+
 /**
- * 하단 CTA 영역 가운데에서 버튼 줄 바로 위(`top-4` = 영역 위 패딩 16px)에 놓이는 추천 안내 말풍선.
+ * 안내 대상 버튼(`anchorRef`) 중앙을 가리키는 추천 안내 말풍선. 하단 영역(`barRef`) 안에서 위치를 계산한다.
+ * 본체는 버튼 중앙에 두되 좌우가 잘리면 안쪽으로 밀고, 꼬리는 항상 버튼 중앙을 가리킨다.
+ * 세로는 컴포넌트 프레임이 아니라 실제 꼬리 끝이 버튼 윗면에서 `TIP_GAP`만큼 떨어지도록 맞춘다.
  */
-function CtaTooltip({ id, children }: { id: string; children: React.ReactNode }) {
+function CtaTooltip({
+  id,
+  anchorRef,
+  barRef,
+  children,
+}: {
+  id: string;
+  anchorRef: React.RefObject<HTMLElement | null>;
+  barRef: React.RefObject<HTMLElement | null>;
+  children: React.ReactNode;
+}) {
+  const elRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; tailFromRight: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const bar = barRef.current;
+      const anchor = anchorRef.current;
+      const el = elRef.current;
+      if (!bar || !anchor || !el) return;
+      const b = bar.getBoundingClientRect();
+      const a = anchor.getBoundingClientRect();
+      const w = el.offsetWidth;
+      const cx = a.left + a.width / 2 - b.left;
+      const left = Math.max(EDGE_MARGIN, Math.min(cx - w / 2, b.width - EDGE_MARGIN - w));
+      const next = { left, top: a.top - b.top + TAIL_TIP_INSET - TIP_GAP, tailFromRight: left + w - cx };
+      setPos((prev) => (prev && prev.left === next.left && prev.top === next.top && prev.tailFromRight === next.tailFromRight ? prev : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const node of [barRef.current, anchorRef.current, elRef.current]) if (node) ro.observe(node);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [anchorRef, barRef, children]);
   return (
-    <div id={id} role="tooltip" className="pointer-events-none absolute left-1/2 top-4 w-max max-w-64 -translate-x-1/2 -translate-y-full select-none">
-      <Bubble>{children}</Bubble>
+    <div
+      ref={elRef}
+      id={id}
+      role="tooltip"
+      data-cta-tooltip
+      className="pointer-events-none absolute w-max max-w-64 -translate-y-full select-none"
+      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden" }}
+    >
+      <Bubble tailFromRight={pos?.tailFromRight}>{children}</Bubble>
     </div>
   );
 }
@@ -212,12 +262,15 @@ export function BottomActionBar({
   onShowRec: () => void;
 }) {
   const scrollable = useScrollable();
+  const barRef = useRef<HTMLDivElement>(null);
+  const targetRef = useRef<HTMLDivElement>(null);
   // 오류 안내가 같은 자리에 있으면 겹치지 않도록 말풍선은 띄우지 않는다
   // 완료 축하 토스트가 떠 있는 동안에도 겹치지 않도록 말풍선은 숨긴다
   const tooltip = !canRecommend && !loading && !notice && !toast ? hint : null;
   const secondary = loading ? null : showingRec ? { label: "할 일 목록", onClick: onShowList } : hasRec ? { label: "추천 결과", onClick: onShowRec } : null;
   return (
     <div
+      ref={barRef}
       data-bottom-bar
       className={`fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-white px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 ${scrollable ? "shadow-[0_0_6px_rgba(0,0,0,0.12)]" : ""}`}
     >
@@ -238,7 +291,7 @@ export function BottomActionBar({
             {secondary.label}
           </Button>
         )}
-        <div className="flex min-w-0 flex-[232]">
+        <div ref={targetRef} className="flex min-w-0 flex-[232]">
           <Button
             size="large"
             iconRight={hasRec && !loading ? <ResetIcon /> : undefined}
@@ -253,7 +306,11 @@ export function BottomActionBar({
           </Button>
         </div>
       </div>
-      {tooltip && <CtaTooltip id="recommend-tooltip">{tooltip}</CtaTooltip>}
+      {tooltip && (
+        <CtaTooltip id="recommend-tooltip" anchorRef={targetRef} barRef={barRef}>
+          {tooltip}
+        </CtaTooltip>
+      )}
     </div>
   );
 }
