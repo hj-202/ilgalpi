@@ -34,3 +34,7 @@
 - `835fa021-4adb-45e4-98ab-8b218d069163` (12-15 13:03~13:04)
 
 삭제·제외는 사용자가 직접 결정한다(Mixpanel에서 Device ID로 필터해 제외하거나 삭제).
+
+## 서버 이벤트(Notification Sent)
+- 푸시 발송 성공은 서버(`lib/push/analytics.ts`)에서 Mixpanel로 직접 보낸다. `NEXT_PUBLIC_DEPLOY_ENV=production`이고 `PUSH_QA_MODE`가 꺼져 있을 때만 전송한다(Preview·로컬·QA 모드는 0건).
+- 브라우저 `?qa=1`은 서버 발송과 무관하므로, 운영에서 푸시 QA를 할 때는 실제 사용자 알림만 `Notification Sent`로 기록된다는 점에 유의한다(테스트 발송 API는 운영 빌드에서 닫혀 있다).

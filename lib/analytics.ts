@@ -63,6 +63,15 @@ interface EventMap {
   "Notification Permission Result": { result: "granted" | "denied" | "dismissed" | "unsupported_or_failed" };
   /** 알림을 눌러 서비스에 들어온 시점. 알림 유형(열거값)만 보내며 할 일 제목·마감 시각은 보내지 않는다. 기기 수신 여부는 기록하지 않는다 */
   "Notification Opened": { notification_type: "due1h" | "date18" | "date23" | "nodue23" | "merged23" | "unknown" };
+  /**
+   * 푸시 서비스가 알림 요청을 받은 시점(서버에서 기록, 알림 1건당 1번). 기기 수신·표시 여부는 알 수 없어 기록하지 않는다.
+   * 유형은 Notification Opened와 같은 notification_type 열거값이라 유형별 발송→클릭 전환을 비교할 수 있다. 할 일 제목·마감 시각은 보내지 않는다
+   */
+  "Notification Sent": { notification_type: "due1h" | "date18" | "date23" | "nodue23" | "merged23"; attempts: number; device_count: number };
+  /** 홈에 마감 임박 배너가 실제로 나타난 시점(하루 최대 1회, 재렌더링·개수 변화·다시 나타남으로는 추가 기록하지 않는다). 개수·할 일 내용은 보내지 않는다 */
+  "Deadline Banner Shown": Record<string, never>;
+  /** 추가 상황(자유 입력)이 담긴 상태로 추천을 요청한 시점(요청 1건당 1회). 입력 내용·길이는 보내지 않는다 */
+  "Context Applied": Record<string, never>;
 }
 export type EventName = keyof EventMap;
 
@@ -199,6 +208,14 @@ export function trackPage(page: PageName) {
   if (lastPage === page) return;
   lastPage = page;
   track("Page Viewed", { page });
+}
+
+let lastBannerDay: string | null = null;
+/** 마감 임박 배너 노출: 같은 날(로컬 날짜)에는 한 번만 기록한다. 개발 모드 이중 실행·재렌더링·사라졌다 다시 나타나는 경우도 중복되지 않는다 */
+export function trackDeadlineBannerShown(day: string) {
+  if (lastBannerDay === day) return;
+  lastBannerDay = day;
+  track("Deadline Banner Shown");
 }
 
 let lastStep: number | null = null;

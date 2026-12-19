@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackDeadlineBannerShown } from "@/lib/analytics";
 import { todayLocal } from "@/lib/date";
 import { countDueSoon, deadlineSoonParts } from "@/lib/deadlineSoon";
 import type { Task } from "@/lib/types";
@@ -45,9 +46,13 @@ function ClockFillIcon() {
  */
 export default function DeadlineBanner({ tasks, selected }: { tasks: readonly Task[]; selected: string }) {
   const now = useMinuteClock();
-  if (selected !== todayLocal(now)) return null;
+  const today = todayLocal(now);
+  const visible = selected === today && countDueSoon(tasks, now) > 0;
+  useEffect(() => {
+    if (visible) trackDeadlineBannerShown(today);
+  }, [visible, today]);
+  if (!visible) return null;
   const count = countDueSoon(tasks, now);
-  if (count <= 0) return null;
   const [before, num, after] = deadlineSoonParts(count);
   return (
     <div role="status" data-deadline-banner className="-mt-2 -mb-4 flex items-center gap-2 rounded-xl bg-highlight px-4 py-3">

@@ -143,6 +143,7 @@ export default function HomeView({
     const startedAt = clock();
     const isRetry = rec !== null;
     track("Recommendation Requested", { task_count: incomplete.length, is_retry: isRetry });
+    if (userContext.trim()) track("Context Applied");
     const planDate = selected;
     // 완료한 작업은 추천에서 제외된다. 제외한 개수를 추천 결과와 함께 저장해 안내 문구의 기준으로 쓴다
     const excludedCompletedCount = dayTasks.filter((t) => t.isCompleted).length;

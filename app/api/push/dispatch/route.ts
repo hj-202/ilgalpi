@@ -1,4 +1,5 @@
 import { runDispatch } from "@/lib/push/dispatch";
+import { reportNotificationSent } from "@/lib/push/analytics";
 import { sendWebPush, pushConfigured } from "@/lib/push/send";
 import { cronAuthorized, qaEnabled } from "@/lib/push/server";
 import { supabaseStore } from "@/lib/push/store";
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     }
   }
   try {
-    const summary = await runDispatch({ store: supabaseStore(admin), send: sendWebPush, now });
+    const summary = await runDispatch({ store: supabaseStore(admin), send: sendWebPush, now, onAccepted: qaEnabled() ? undefined : reportNotificationSent });
     return Response.json({ ok: true, summary });
   } catch {
     return Response.json({ ok: false, code: "DISPATCH_FAILED" }, { status: 500 });

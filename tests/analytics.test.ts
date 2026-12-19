@@ -153,6 +153,16 @@ describe("analytics — 속성과 중복 방지", () => {
     expect(mp.track.mock.calls.map((c) => c[1].page)).toEqual(["home", "records", "home"]);
   });
 
+  it("마감 임박 배너 노출은 같은 날 한 번만 기록하고 속성은 보내지 않는다", async () => {
+    const a = await loadAnalytics("tok");
+    a.resetIdentity();
+    a.trackDeadlineBannerShown("2026-12-20");
+    a.trackDeadlineBannerShown("2026-12-20"); // 재렌더링·개수 변화·이중 effect
+    a.trackDeadlineBannerShown("2026-12-21");
+    await flush();
+    expect(mp.track.mock.calls).toEqual([["Deadline Banner Shown", undefined], ["Deadline Banner Shown", undefined]]);
+  });
+
   it("온보딩 단계도 같은 단계는 중복 기록하지 않는다", async () => {
     const a = await loadAnalytics("tok");
     a.resetIdentity(); // 인증 확인 완료(게이트 열림)

@@ -67,7 +67,10 @@ export interface Summary {
   goneSubscriptions: number;
 }
 
-export async function runDispatch(deps: { store: Store; send: Sender; now: Date }): Promise<Summary> {
+/** 알림이 최종 'accepted'로 처리된 직후 호출된다(분석용). 실패해도 발송 처리에 영향을 주지 않는다 */
+export type AcceptedHook = (e: { userId: string; kind: string; attempts: number; deviceCount: number; logId: string }) => void | Promise<void>;
+
+export async function runDispatch(deps: { store: Store; send: Sender; now: Date; onAccepted?: AcceptedHook }): Promise<Summary> {
   const { store, send, now } = deps;
   const sum: Summary = { users: 0, planned: 0, skippedAlreadyHandled: 0, accepted: 0, retry: 0, failed: 0, expired: 0, goneSubscriptions: 0 };
 
@@ -91,7 +94,7 @@ export async function runDispatch(deps: { store: Store; send: Sender; now: Date 
         sum.skippedAlreadyHandled += 1;
         continue;
       }
-      await deliver({ store, send, now, row, subs, planned: p, sum });
+      await deliver({ store, send, now, row, subs, planned: p, sum, onAccepted: deps.onAccepted });
     }
   }
 
@@ -104,7 +107,7 @@ export async function runDispatch(deps: { store: Store; send: Sender; now: Date 
   return sum;
 }
 
-async function deliver(a: { store: Store; send: Sender; now: Date; row: LogRow; subs: Sub[]; planned: PlannedPush; sum: Summary }) {
+async function deliver(a: { store: Store; send: Sender; now: Date; row: LogRow; subs: Sub[]; planned: PlannedPush; sum: Summary; onAccepted?: AcceptedHook }) {
   const { store, send, now, row, subs, planned, sum } = a;
   const payload: PushPayload = { title: planned.title, body: planned.body, url: planned.url, tag: planned.tag, kind: planned.kind };
   const delivered = new Set(row.deliveredSubIds);
@@ -138,6 +141,12 @@ async function deliver(a: { store: Store; send: Sender; now: Date; row: LogRow; 
   }
   const ok = deliveredSubIds.length > 0;
   await store.finish(row.id, { status: ok ? "accepted" : "failed", attempts, deliveredSubIds, nextRetryAt: null, lastError: ok ? null : (lastError ?? "no-subscription") });
-  if (ok) sum.accepted += 1;
-  else sum.failed += 1;
+  if (ok) {
+    sum.accepted += 1;
+    try {
+      await a.onAccepted?.({ userId: row.userId, kind: planned.kind, attempts, deviceCount: deliveredSubIds.length, logId: row.id });
+    } catch {
+      /* 분석 오류는 발송에 영향을 주지 않는다 */
+    }
+  } else sum.failed += 1;
 }
