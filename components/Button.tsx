@@ -1,13 +1,18 @@
 /*
- * 공통 버튼 3유형(Figma MVP v1.1) × 4크기. Default / Pressed / Disabled만 정의하며 Hover 스타일은 두지 않는다.
+ * 공통 버튼(톤앤매너 12/20): Primary는 Gray 900 Solid, Secondary는 White + Gray 700 Outline(1px inset이라 너비·패딩이 변하지 않는다).
+ * Hover와 Pressed는 같은 스타일이다(hover는 마우스가 있는 환경에서만 적용). 크기·패딩·라운드는 유지하고 컬러만 바뀐다.
  * disabled 속성은 브라우저가 클릭·터치 이벤트를 차단한다.
  */
 export type ButtonVariant = "primary" | "secondary" | "tertiary";
 
+const SECONDARY =
+  "bg-white text-ink shadow-[inset_0_0_0_1px_var(--color-btn-secondary-border)] hover:bg-btn-secondary-hover active:bg-btn-secondary-hover disabled:bg-white disabled:text-btn-secondary-disabled-ink disabled:shadow-[inset_0_0_0_1px_var(--color-btn-secondary-disabled-border)]";
+
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-white active:bg-primary-pressed disabled:bg-primary-disabled disabled:text-white",
-  secondary: "bg-selected text-white active:bg-selected-pressed disabled:bg-border disabled:text-white",
-  tertiary: "bg-chip text-selected active:bg-line disabled:bg-line disabled:text-disabled",
+  primary: "bg-btn-primary text-white hover:bg-btn-primary-hover active:bg-btn-primary-hover disabled:bg-btn-primary-disabled disabled:text-white",
+  secondary: SECONDARY,
+  /** 이전 '보조(연한 회색 Fill)' 호출부용. 새 위계에는 보조 유형이 Secondary Outline 하나뿐이라 같은 스타일이다 */
+  tertiary: SECONDARY,
 };
 
 /** 시각적 높이는 유지하면서 위아래의 투명 영역으로 터치 높이 44px를 확보한다 */

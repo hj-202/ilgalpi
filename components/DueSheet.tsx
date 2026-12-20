@@ -135,7 +135,7 @@ export function DueTimeField({
               onChange("18:00");
               setOpen(true);
             }}
-            className="flex min-h-[44px] items-center gap-0.5 pl-3 text-caption-md font-semibold text-primary disabled:cursor-not-allowed disabled:text-disabled"
+            className="flex min-h-[44px] items-center gap-0.5 pl-3 text-caption-md font-semibold text-ink hover:underline active:underline disabled:cursor-not-allowed disabled:text-disabled disabled:no-underline"
           >
             <PlusIcon />
             추가

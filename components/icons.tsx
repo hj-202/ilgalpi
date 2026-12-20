@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 /* Figma MVP v1.1에서 내보낸 커스텀 아이콘(public/icons). 형태·컬러·그라데이션을 바꾸지 않고 크기만 지정한다 */
-export type AssetName = "icon_flag_default" | "icon_flag_completed" | "icon_empty_task" | "icon_empty_history" | "icon_ai_sparkle" | "icon_calendar";
+export type AssetName = "icon_empty_task" | "icon_empty_history" | "icon_ai_sparkle" | "icon_calendar";
 
 export function AssetIcon({ name, size, className = "" }: { name: AssetName; size: number; className?: string }) {
   return <Image src={`/icons/${name}.svg`} width={size} height={size} alt="" aria-hidden unoptimized loading="eager" className={`shrink-0 ${className}`} />;
@@ -12,7 +12,7 @@ export function Logo({ height = 24, className = "" }: { height?: number; classNa
   return <Image src="/logo.svg" width={(height * 75) / 24} height={height} alt="일갈피." unoptimized loading="eager" className={className} />;
 }
 
-/** 전체 완료 날짜의 Teal 체크 배지 (Figma DayCell `전체완료`) */
+/** 전체 완료 날짜의 Emerald 체크 배지 (Figma DayCell `전체완료`) */
 export function CompleteBadge({ size = 40 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>

@@ -66,12 +66,12 @@ export function DayMark({ stat, showRate = false }: { stat: DayStat | undefined;
   );
 }
 
-/** 날짜 숫자: 선택 = Dark Gray 캡슐, 선택되지 않은 오늘 = Teal 글자 */
+/** 날짜 숫자: 선택 = Dark Gray 캡슐, 선택되지 않은 오늘 = Emerald 글자 */
 export function DayNumber({ day, selected, today }: { day: number; selected: boolean; today: boolean }) {
   return (
     <span
       className={`flex h-[22px] w-8 items-center justify-center rounded-full ${
-        selected ? "bg-selected text-caption-md font-semibold text-white" : today ? "text-body-md font-bold text-primary-ink" : "text-body-md font-medium text-ink"
+        selected ? "bg-selected text-caption-md font-semibold text-white" : today ? "text-body-md font-bold text-accent-ink" : "text-body-md font-medium text-ink"
       }`}
     >
       {day}

@@ -31,7 +31,7 @@ function Avatar({ url }: { url: string | null }) {
   const [failed, setFailed] = useState<string | null>(null);
   const photo = url && failed !== url ? url : null;
   return (
-    <span aria-hidden className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-teal-100">
+    <span aria-hidden className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-line">
       {photo ? (
         // 외부(Google) 이미지라 최적화 없이 그대로 쓰고, 이미지 서버가 Referer를 막는 경우를 피하려 보내지 않는다
         // eslint-disable-next-line @next/next/no-img-element

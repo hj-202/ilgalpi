@@ -52,7 +52,7 @@ function Frame({ children, fade, className = "" }: { children: React.ReactNode; 
         style={{ width: WIDTH + BLEED * 2, paddingInline: BLEED, paddingTop: BLEED, transform: `translateX(-50%) scale(${scale})`, maskImage: mask, WebkitMaskImage: mask }}
         className="absolute bottom-0 left-1/2 origin-bottom"
       >
-        <div data-preview className={`flex flex-col rounded-3xl bg-white p-5 text-left shadow-[0_6px_20px_rgb(10_57_72/0.06)] ${className}`}>
+        <div data-preview className={`flex flex-col rounded-3xl bg-white p-5 text-left shadow-[0_6px_20px_rgb(6_69_52/0.06)] ${className}`}>
           {children}
         </div>
       </div>

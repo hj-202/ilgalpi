@@ -144,11 +144,11 @@ export default function RecordChart({
           {sel && feedback && (
             <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4" aria-live="polite">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-caption-md font-medium text-[#969da7]">{label}</span>
+                <span className="text-caption-md font-medium text-faint">{label}</span>
                 {sel.total > 0 && !sel.future && (
                   <span className="flex items-baseline gap-0.5 text-body-md">
                     <b className="font-bold text-ink">{sel.done}</b>
-                    <span className="text-[#969da7]">/ {sel.total}개</span>
+                    <span className="text-faint">/ {sel.total}개</span>
                   </span>
                 )}
               </div>
@@ -156,7 +156,7 @@ export default function RecordChart({
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="text-body-lg font-bold text-ink">
                     {feedback.main.map((part, i) => (
-                      <span key={i} className={part.em ? "text-primary" : undefined}>
+                      <span key={i} className={part.em ? "text-accent-ink" : undefined}>
                         {part.text}
                       </span>
                     ))}

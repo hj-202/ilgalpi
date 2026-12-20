@@ -31,7 +31,7 @@ export function TypeBadge({ type }: { type: StoredRecommendation["recommendation
   return <span className={`whitespace-nowrap rounded-full px-3 py-0.5 text-caption-md font-medium ${style}`}>{type === "ai" ? "AI 추천" : "기본 추천"}</span>;
 }
 
-/** 1순위 Teal 600 + 흰 숫자 / 2순위 Teal 200 / 3순위 Teal 100 / 4순위 이상 Gray. 완료 항목은 순위 숫자를 유지하고 뉴트럴로 */
+/** 1순위 Emerald 600 + 흰 숫자 / 2순위 Emerald 200 / 3순위 Emerald 100 / 4순위 이상 Gray. 완료 항목은 순위 숫자를 유지하고 뉴트럴로 */
 export function RankCircle({ n, done }: { n: number; done: boolean }) {
   const style = done
     ? "bg-chip text-subtle"
