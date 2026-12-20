@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { finishOnboarding } from "@/hooks/useAppStore";
 import { trackOnboardingStep } from "@/lib/analytics";
-import Button from "./Button";
+import Button, { TextButton } from "./Button";
 import { PREVIEWS } from "./onboarding/Previews";
 import { introSub, introTitle } from "./ui";
 
@@ -43,11 +43,11 @@ export default function Onboarding() {
 
   return (
     <div role="dialog" aria-modal="true" aria-label="일갈피 소개" onKeyDown={onKey} className="fixed inset-0 z-50 flex justify-center bg-page">
-      <div className="relative flex h-full w-full max-w-[480px] flex-col bg-[linear-gradient(180deg,var(--color-white)_0%,var(--color-teal-50)_42%,var(--color-white)_100%)]">
+      <div className="relative flex h-full w-full max-w-[480px] flex-col bg-[linear-gradient(180deg,var(--color-white)_0%,var(--color-emerald-50)_42%,var(--color-white)_100%)]">
         <div className="flex h-14 shrink-0 items-center justify-end px-4">
-          <button type="button" onClick={() => finishOnboarding("skipped")} className="min-h-[44px] px-3 text-body-md text-subtle">
+          <TextButton onClick={() => finishOnboarding("skipped")} className="min-h-[44px] px-3 text-body-md">
             건너뛰기
-          </button>
+          </TextButton>
         </div>
 
         <div

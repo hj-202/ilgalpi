@@ -11,7 +11,7 @@ import type { StoredRecommendation, Task } from "./types";
 
 // ---------- 표정 이모지 단계 ----------
 
-/** 0 아쉬움(Gray) · 1 작은 실천 · 2 미소 · 3 볼터치 미소(Teal) · 4 활짝(Yellow) */
+/** 0 아쉬움(Gray) · 1 작은 실천 · 2 미소 · 3 볼터치 미소(Emerald) · 4 활짝(Yellow) */
 export type FaceLevel = 0 | 1 | 2 | 3 | 4;
 
 /**
@@ -40,7 +40,7 @@ function copyLevel(done: number, total: number): FaceLevel {
 
 // ---------- 메시지 ----------
 
-/** 메인 카피의 한 조각. `em`은 브랜드 Teal로 강조한다 */
+/** 메인 카피의 한 조각. `em`은 브랜드 Emerald로 강조한다 */
 export interface Part {
   text: string;
   em?: boolean;

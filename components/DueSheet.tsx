@@ -10,6 +10,7 @@ import {
   monthGrid,
   WEEKDAY_SHORT_SUN_FIRST,
 } from "@/lib/date";
+import { TextButton } from "./Button";
 import { PlusIcon } from "./icons";
 import { AMPM, HOURS, MINUTES, parseHm, toHm, Wheel } from "./TimeWheels";
 import { ChevronIcon, CloseIcon } from "./ui";
@@ -128,18 +129,18 @@ export function DueTimeField({
             </button>
           </span>
         ) : (
-          <button
-            type="button"
+          <TextButton
+            variant="brand"
             disabled={disabled}
             onClick={() => {
               onChange("18:00");
               setOpen(true);
             }}
-            className="flex min-h-[44px] items-center gap-0.5 pl-3 text-caption-md font-semibold text-primary disabled:cursor-not-allowed disabled:text-disabled"
+            className="flex min-h-[44px] items-center gap-0.5 pl-3 text-caption-md font-semibold"
           >
             <PlusIcon />
             추가
-          </button>
+          </TextButton>
         )}
       </div>
       {disabled && !time && (

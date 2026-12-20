@@ -17,7 +17,7 @@ import {
 import { parseOpenTarget, type OpenTarget } from "@/lib/push/client";
 import { saveFlag, type LoadNotice } from "@/lib/storage";
 import { HomeHeader, PageHeader } from "./AppHeader";
-import Button from "./Button";
+import Button, { TextButton } from "./Button";
 import HistoryView from "./HistoryView";
 import HomeView from "./HomeView";
 import ImportModal from "./ImportModal";
@@ -64,9 +64,9 @@ function Banner({ children, onClose, tone = "plain", action }: { children: React
       <div className="-my-1 flex shrink-0 items-center">
         {action}
         {onClose && (
-          <button type="button" onClick={onClose} className="min-h-[36px] px-2 text-ink">
+          <TextButton onClick={onClose} className="min-h-[36px] px-2">
             닫기
-          </button>
+          </TextButton>
         )}
       </div>
     </div>

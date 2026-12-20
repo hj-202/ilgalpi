@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signInWithGoogle, startAsGuest } from "@/hooks/useAppStore";
 import { supabaseConfigured } from "@/lib/supabase/client";
+import { TextButton } from "./Button";
 import GoogleLoginButton from "./GoogleLoginButton";
 import { Logo } from "./icons";
 import { introSub, introTitle, showToast } from "./ui";
@@ -45,14 +46,9 @@ export default function StartScreen() {
 
       <div className="flex flex-col items-center">
         <GoogleLoginButton size="start" onClick={google} disabled={busy} aria-disabled={!supabaseConfigured || busy} dimmed={!supabaseConfigured || busy} />
-        <button
-          type="button"
-          onClick={startAsGuest}
-          disabled={busy}
-          className="mt-2 inline-flex min-h-12 items-center justify-center px-4 text-caption-md font-normal text-subtle active:text-ink"
-        >
+        <TextButton onClick={startAsGuest} disabled={busy} className="mt-2 inline-flex min-h-12 items-center justify-center px-4 text-caption-md font-normal">
           로그인 없이 시작하기
-        </button>
+        </TextButton>
       </div>
     </div>
   );

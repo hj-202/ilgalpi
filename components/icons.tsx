@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 /* Figma MVP v1.1에서 내보낸 커스텀 아이콘(public/icons). 형태·컬러·그라데이션을 바꾸지 않고 크기만 지정한다 */
-export type AssetName = "icon_flag_default" | "icon_flag_completed" | "icon_empty_task" | "icon_empty_history" | "icon_ai_sparkle" | "icon_calendar";
+export type AssetName = "icon_empty_task" | "icon_empty_history" | "icon_ai_sparkle" | "icon_calendar";
 
 export function AssetIcon({ name, size, className = "" }: { name: AssetName; size: number; className?: string }) {
   return <Image src={`/icons/${name}.svg`} width={size} height={size} alt="" aria-hidden unoptimized loading="eager" className={`shrink-0 ${className}`} />;
@@ -12,7 +12,7 @@ export function Logo({ height = 24, className = "" }: { height?: number; classNa
   return <Image src="/logo.svg" width={(height * 75) / 24} height={height} alt="일갈피." unoptimized loading="eager" className={className} />;
 }
 
-/** 전체 완료 날짜의 Teal 체크 배지 (Figma DayCell `전체완료`) */
+/** 전체 완료 날짜의 Emerald 체크 배지 (Figma DayCell `전체완료`) */
 export function CompleteBadge({ size = 40 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>
@@ -43,3 +43,17 @@ export function PlusIcon() {
   );
 }
 
+
+/** 작은 �divron(Figma 원본 icon_chevron_sm 경로, 16px). 색은 currentColor라 Text Button 상태 컬러를 따른다. 기본은 왼쪽을 향하며 `flip`이면 오른쪽 */
+export function ChevronSmIcon({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className={`shrink-0 ${flip ? "-scale-x-100" : ""}`}>
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M10.1381 3.52827C10.3984 3.78862 10.3984 4.21073 10.1381 4.47108L6.60948 7.99967L10.1381 11.5283C10.3984 11.7886 10.3984 12.2107 10.1381 12.4711C9.87772 12.7314 9.45561 12.7314 9.19526 12.4711L5.19526 8.47108C4.93491 8.21073 4.93491 7.78862 5.19526 7.52827L9.19526 3.52827C9.45561 3.26792 9.87772 3.26792 10.1381 3.52827Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}

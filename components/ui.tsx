@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { ratePct } from "@/lib/stats";
 import { AssetIcon } from "./icons";
@@ -43,7 +42,7 @@ export function OptionChip({
       disabled={disabled}
       onClick={onClick}
       className={`relative h-9 whitespace-nowrap rounded-full border px-4 text-caption-md transition-colors after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] disabled:opacity-40 ${
-        selected ? "border-primary bg-primary-soft font-semibold text-primary-ink" : "border-border bg-white text-secondary"
+        selected ? "border-chip-selected-border bg-chip-selected font-semibold text-chip-selected-ink" : "border-border bg-white text-secondary"
       }`}
     >
       {/* 두 상태(Regular·SemiBold) 중 넓은 글자 너비를 보이지 않게 확보해, 선택이 바뀌어도 칩이 움직이지 않는다.
@@ -193,8 +192,8 @@ const FILL_ICONS = {
 
 const EMPTY_ICONS = {
   task: <AssetIcon name="icon_empty_task" size={40} />,
-  // Figma `empty_graph`(33.33×30) 원본 비율 그대로
-  history: <Image src="/icons/icon_empty_graph.svg" width={33.3333} height={30} alt="" aria-hidden unoptimized loading="eager" className="shrink-0" />,
+  // 시안(EmptyState)에서 48px 에셋 프레임을 40px로 쓴다(내부 33.33px) — 두 아이콘 모두 같은 크기
+  history: <AssetIcon name="icon_empty_history" size={40} />,
   done: FILL_ICONS.done,
 };
 
@@ -214,7 +213,7 @@ export function EmptyState({
 }) {
   return (
     <div className={`flex flex-col items-center gap-4 rounded-[20px] border border-line bg-white px-6 py-8 text-center ${className}`}>
-      <div className="grid h-[72px] w-[72px] place-items-center rounded-3xl bg-chip text-primary">{EMPTY_ICONS[icon]}</div>
+      <div className="grid h-[72px] w-[72px] place-items-center rounded-3xl bg-chip">{EMPTY_ICONS[icon]}</div>
       <div className="flex flex-col gap-1">
         <strong className="block text-body-lg font-semibold">{title}</strong>
         {description && <p className="text-body-md text-subtle">{description}</p>}
@@ -343,12 +342,12 @@ export function ToastHost() {
   );
 }
 
-/** 완료 진행 바: 16px, 연한 Track + Teal 그라데이션 */
+/** 완료 진행 바: 16px, 연한 Track + Emerald 400→500 가로 그라데이션. 달성률이 바뀌면 너비가 부드럽게 늘고 줄어든다 */
 export function ProgressBar({ done, total }: { done: number; total: number }) {
   const pct = ratePct(done, total);
   return (
     <div className="h-4 overflow-hidden rounded-full bg-progress-track" role="progressbar" aria-label="완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-linear-to-r from-progress-from to-progress-to transition-[width] duration-200" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-linear-to-r from-progress-from to-progress-to transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
     </div>
   );
 }

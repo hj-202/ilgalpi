@@ -5,7 +5,7 @@ import { carryOverTasks } from "@/hooks/useAppStore";
 import { track } from "@/lib/analytics";
 import { addDays, formatMonthDay } from "@/lib/date";
 import type { Project, Task } from "@/lib/types";
-import Button from "./Button";
+import Button, { TextButton } from "./Button";
 import { PlusIcon } from "./icons";
 import TaskItem from "./TaskItem";
 import { EmptyState } from "./ui";
@@ -83,18 +83,17 @@ export default function DaySection({
 
         {(SHOW_BULK_MOVE_ENTRY || carrying) && incompleteIds.length > 0 && (
           <div className={`mt-2 flex items-center text-caption-sm ${carrying ? "justify-between" : "justify-end"}`}>
-            <button
-              type="button"
+            <TextButton
               onClick={() => {
                 if (!carrying) track("Task Move Started");
                 setCarrying(!carrying);
                 setPicked(new Set());
               }}
               aria-pressed={carrying}
-              className="min-h-[40px] text-subtle underline underline-offset-2"
+              className="min-h-[40px] underline underline-offset-2"
             >
               {carrying ? "옮기기 취소" : "할 일 옮기기"}
-            </button>
+            </TextButton>
             {carrying && (
               <button
                 type="button"
