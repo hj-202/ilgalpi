@@ -56,3 +56,26 @@ export default function Button({
     </button>
   );
 }
+
+/*
+ * Text Button: 크기·패딩·아이콘 위치는 호출하는 쪽의 className이 정한다(이 컴포넌트는 컬러·상태만 담당).
+ * 글자와 함께 쓰는 아이콘은 currentColor라 같은 상태 컬러를 따른다. Hover·Pressed 밑줄은 없다.
+ * hover는 마우스가 있는 환경에서만 적용되어 모바일에서 터치 후 Hover 색이 남지 않는다.
+ * - neutral: 일반 이동·보조 액션 (Gray 900 → Hover/Pressed Emerald 600)
+ * - brand: '+ 추가' 같은 인라인 액션 (Emerald 500 → Hover/Pressed Emerald 700)
+ */
+export type TextButtonVariant = "neutral" | "brand";
+
+const TEXT_VARIANT: Record<TextButtonVariant, string> = {
+  neutral: "text-ink hover:text-link-neutral-hover active:text-link-neutral-hover disabled:text-disabled",
+  brand: "text-link-brand hover:text-link-brand-hover active:text-link-brand-hover disabled:text-disabled",
+};
+
+export function TextButton({
+  variant = "neutral",
+  className = "",
+  type = "button",
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: TextButtonVariant }) {
+  return <button {...props} type={type} className={`${TEXT_VARIANT[variant]} disabled:cursor-not-allowed ${className}`} />;
+}

@@ -16,11 +16,11 @@ import { DEFAULT_AVATAR_SIZE, DEFAULT_AVATAR_SRC } from "@/lib/account/avatar";
 import { track, trackPage } from "@/lib/analytics";
 import { buildPeriod, pastRecords, type RecordMode } from "@/lib/stats";
 import { supabaseConfigured } from "@/lib/supabase/client";
-import Button from "./Button";
+import Button, { TextButton } from "./Button";
 import { requestAddSheet } from "./DaySection";
 import FeedbackModal from "./FeedbackModal";
 import GoogleLoginButton from "./GoogleLoginButton";
-import { PlusIcon } from "./icons";
+import { ChevronSmIcon, PlusIcon } from "./icons";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 import RecordChart from "./RecordChart";
 import RecordListItem from "./RecordListItem";
@@ -265,22 +265,10 @@ export default function MyPage({
             지난 기록
           </h2>
           {recent.length > 0 && (
-            <button
-              type="button"
-              onClick={onOpenHistory}
-              className="-my-3.5 -mr-1 inline-flex min-h-[44px] items-center gap-0.5 pl-3 text-body-md font-medium text-subtle active:text-ink"
-            >
+            <TextButton onClick={onOpenHistory} className="-my-3.5 -mr-1 inline-flex min-h-[44px] items-center gap-0.5 pl-3 text-body-md font-medium">
               전체보기
-              <Image
-                src="/icons/icon_chevron_sm.svg"
-                width={16}
-                height={16}
-                alt=""
-                aria-hidden
-                unoptimized
-                className="-scale-x-100"
-              />
-            </button>
+              <ChevronSmIcon flip />
+            </TextButton>
           )}
         </div>
         {recent.length > 0 ? (

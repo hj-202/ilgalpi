@@ -89,7 +89,7 @@ export default function AvailableTimePicker({
           이날 작업 가능한 시간
         </h2>
         {showSummary && (
-          <span className={`whitespace-nowrap ${readOnly ? "text-body-lg font-semibold text-primary-ink" : "text-body-md text-subtle"}`}>{formatMinutes(value)}</span>
+          <span className={`whitespace-nowrap ${readOnly ? "text-body-lg font-semibold text-primary" : "text-body-md text-subtle"}`}>{formatMinutes(value)}</span>
         )}
       </div>
 

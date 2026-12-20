@@ -42,7 +42,7 @@ export function OptionChip({
       disabled={disabled}
       onClick={onClick}
       className={`relative h-9 whitespace-nowrap rounded-full border px-4 text-caption-md transition-colors after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] disabled:opacity-40 ${
-        selected ? "border-primary bg-primary-soft font-semibold text-primary-ink" : "border-border bg-white text-secondary"
+        selected ? "border-chip-selected-border bg-chip-selected font-semibold text-chip-selected-ink" : "border-border bg-white text-secondary"
       }`}
     >
       {/* 두 상태(Regular·SemiBold) 중 넓은 글자 너비를 보이지 않게 확보해, 선택이 바뀌어도 칩이 움직이지 않는다.

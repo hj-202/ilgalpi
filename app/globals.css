@@ -134,6 +134,16 @@
   --color-btn-secondary-disabled-border: var(--color-gray-300);
   --color-btn-secondary-disabled-ink: var(--color-gray-400);
 
+  /* ---------- Semantic: Text Button (Neutral · Brand. Hover = Pressed, 밑줄 없음, Disabled Gray 400) ---------- */
+  --color-link-neutral-hover: var(--color-emerald-600);
+  --color-link-brand: var(--color-emerald-500);
+  --color-link-brand-hover: var(--color-emerald-700);
+
+  /* ---------- Semantic: 선택형 칩 Selected (Primitive는 그대로, 참조만) ---------- */
+  --color-chip-selected: var(--color-emerald-100);
+  --color-chip-selected-border: var(--color-emerald-400);
+  --color-chip-selected-ink: var(--color-emerald-700);
+
   /* ---------- Semantic: 추천 순위 (1 진함 / 2 · 3 Emerald Tint / 4 이상 Gray) ---------- */
   --color-rank1: var(--color-emerald-600);
   --color-rank2: var(--color-emerald-200);
