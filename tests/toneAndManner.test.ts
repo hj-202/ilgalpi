@@ -121,3 +121,18 @@ describe("2차: 선택형 칩 · Text Button · 작업 가능 시간 값", () =>
     expect(css).toContain("--color-primary: var(--color-emerald-500);");
   });
 });
+
+describe("3차: 나의 기록 그래프 말풍선 · 인사이트 강조", () => {
+  const chart = read("components/RecordChart.tsx");
+  it("말풍선 퍼센트는 Emerald 600, 인사이트 강조는 Emerald 500 전용 토큰이다", () => {
+    expect(css).toContain("--color-chart-tooltip-ink: var(--color-emerald-600);");
+    expect(css).toContain("--color-insight-em: var(--color-emerald-500);");
+    expect(chart).toContain("border border-primary-border bg-white text-caption-md font-bold text-chart-tooltip-ink"); // 크기·굵기·배경·테두리 유지
+    expect(chart).toContain('part.em ? "text-insight-em"');
+  });
+  it("선택 요일(Emerald 700)과 다른 화면 토큰은 바뀌지 않는다", () => {
+    expect(chart).toContain('"font-bold text-primary-ink" : "text-subtle"');
+    expect(css).toContain("--color-primary-ink: var(--color-emerald-700);");
+    expect(css).toContain("--color-accent-ink: var(--color-emerald-600);");
+  });
+});

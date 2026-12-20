@@ -116,6 +116,8 @@
   --color-primary-ink: var(--color-emerald-700); /* 흰·Tint 배경 위 브랜드 텍스트(선택 요일·툴팁·선택 칩) */
   --color-primary-ink-strong: var(--color-emerald-800);
   --color-accent-ink: var(--color-emerald-600); /* 오늘 날짜 · 100% 달성 · 카피 강조 */
+  --color-chart-tooltip-ink: var(--color-emerald-600); /* 나의 기록 그래프 말풍선 퍼센트 */
+  --color-insight-em: var(--color-emerald-500); /* 나의 기록 인사이트 문구 강조(모든 유형) */
   --color-progress-from: var(--color-emerald-400); /* 프로그레스바·선택 막대 그라데이션 */
   --color-progress-to: var(--color-emerald-500);
   --color-progress-track: rgb(0 0 0 / 0.08);

@@ -122,7 +122,7 @@ export default function RecordChart({
                   />
                   {idx === i && b.pct !== null && (
                     <span
-                      className="absolute left-1/2 z-[1] flex h-8 w-[58px] -translate-x-1/2 items-center justify-center rounded-[9px] border border-primary-border bg-white text-caption-md font-bold text-primary-ink shadow-[0_2px_6px_rgba(0,0,0,0.07)] after:absolute after:-bottom-[6px] after:left-1/2 after:h-[9px] after:w-[9px] after:-translate-x-1/2 after:rotate-45 after:border-b after:border-r after:border-primary-border after:bg-white after:content-['']"
+                      className="absolute left-1/2 z-[1] flex h-8 w-[58px] -translate-x-1/2 items-center justify-center rounded-[9px] border border-primary-border bg-white text-caption-md font-bold text-chart-tooltip-ink shadow-[0_2px_6px_rgba(0,0,0,0.07)] after:absolute after:-bottom-[6px] after:left-1/2 after:h-[9px] after:w-[9px] after:-translate-x-1/2 after:rotate-45 after:border-b after:border-r after:border-primary-border after:bg-white after:content-['']"
                       style={{ bottom: `calc(${h} + 11px)` }}
                       aria-hidden
                     >
@@ -156,7 +156,7 @@ export default function RecordChart({
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="text-body-lg font-bold text-ink">
                     {feedback.main.map((part, i) => (
-                      <span key={i} className={part.em ? "text-accent-ink" : undefined}>
+                      <span key={i} className={part.em ? "text-insight-em" : undefined}>
                         {part.text}
                       </span>
                     ))}
