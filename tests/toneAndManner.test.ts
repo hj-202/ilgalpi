@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CLOVER_STAGES } from "../components/cloverAssets";
+import { tooltipPath, TOOLTIP_H } from "../components/ChartTooltip";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const css = read("app/globals.css");
@@ -127,12 +128,34 @@ describe("3차: 나의 기록 그래프 말풍선 · 인사이트 강조", () =>
   it("말풍선 퍼센트는 Emerald 600, 인사이트 강조는 Emerald 500 전용 토큰이다", () => {
     expect(css).toContain("--color-chart-tooltip-ink: var(--color-emerald-600);");
     expect(css).toContain("--color-insight-em: var(--color-emerald-500);");
-    expect(chart).toContain("border border-primary-border bg-white text-caption-md font-bold text-chart-tooltip-ink"); // 크기·굵기·배경·테두리 유지
+    const tip = read("components/ChartTooltip.tsx");
+    expect(tip).toContain("text-caption-md font-bold text-chart-tooltip-ink"); // 크기·굵기 유지
+    expect(tip).toContain('fill="var(--color-white)" stroke="var(--color-primary-border)"'); // 배경·테두리 유지
+    expect(chart).toContain("<ChartTooltip");
     expect(chart).toContain('part.em ? "text-insight-em"');
   });
   it("선택 요일(Emerald 700)과 다른 화면 토큰은 바뀌지 않는다", () => {
     expect(chart).toContain('"font-bold text-primary-ink" : "text-subtle"');
     expect(css).toContain("--color-primary-ink: var(--color-emerald-700);");
     expect(css).toContain("--color-accent-ink: var(--color-emerald-600);");
+  });
+});
+
+describe("4차: 나의 기록 말풍선 — 본체+꼬리 단일 Path", () => {
+  it("하나의 닫힌 윤곽(M 1개, Z 1개)이고 꼬리 끝은 가로 중앙 아래에 있다", () => {
+    for (const w of [58, 64, 80.5]) {
+      const d = tooltipPath(w);
+      expect(d.match(/M/g)).toHaveLength(1);
+      expect(d.match(/Z/g)).toHaveLength(1);
+      expect(d).toContain(`L${w / 2} ${TOOLTIP_H - 0.5 + 5}L`);
+    }
+  });
+  it("꼬리 양끝이 본체 아래 변(y=31.5) 위에서 시작·종료해 단차가 없다", () => {
+    const d = tooltipPath(58);
+    expect(d).toContain("H34L29 36.5L24 31.5H"); // 아래 변 → 꼬리 → 아래 변이 같은 y로 이어진다
+  });
+  it("너비가 늘면 윤곽도 함께 늘어난다(자릿수 가변)", () => {
+    expect(tooltipPath(80)).toContain("79.5 9V23"); // 오른쪽 변 x = width - 0.5
+    expect(tooltipPath(80)).not.toEqual(tooltipPath(58));
   });
 });

@@ -7,6 +7,7 @@ import { WEEKDAYS } from "@/lib/date";
 import { dayFeedback, weekFeedback, type Feedback } from "@/lib/recordFeedback";
 import { buildPeriod, defaultBarIndex, type RecordMode } from "@/lib/stats";
 import type { StoredRecommendation, Task } from "@/lib/types";
+import ChartTooltip from "./ChartTooltip";
 import FaceEmoji from "./FaceEmoji";
 import { EmptyState, Segmented } from "./ui";
 
@@ -121,13 +122,7 @@ export default function RecordChart({
                     style={{ height: h }}
                   />
                   {idx === i && b.pct !== null && (
-                    <span
-                      className="absolute left-1/2 z-[1] flex h-8 w-[58px] -translate-x-1/2 items-center justify-center rounded-[9px] border border-primary-border bg-white text-caption-md font-bold text-chart-tooltip-ink shadow-[0_2px_6px_rgba(0,0,0,0.07)] after:absolute after:-bottom-[6px] after:left-1/2 after:h-[9px] after:w-[9px] after:-translate-x-1/2 after:rotate-45 after:border-b after:border-r after:border-primary-border after:bg-white after:content-['']"
-                      style={{ bottom: `calc(${h} + 11px)` }}
-                      aria-hidden
-                    >
-                      {b.pct}%
-                    </span>
+                    <ChartTooltip style={{ bottom: `calc(${h} + 11px)` }}>{b.pct}%</ChartTooltip>
                   )}
                 </button>
               );
