@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 /**
  * 안내 말풍선(Figma `Tooltip/Tooltip` 242:18527 프레임).
  * 좌우 12 · 상하 8 · r8 · 14/19.6 Medium · 자간 0, 꼬리 17.887×5.927(영역 높이 8).
- * 배경·꼬리는 Gray 800 단색(불투명 100%), 글자는 White. 아래 화면의 터치는 가로채지 않는다.
+ * 배경·꼬리는 Emerald 700(`--color-tooltip`) 단색(불투명 100%), 글자는 White. 아래 화면의 터치는 가로채지 않는다.
  */
-const TOOLTIP_FILL = "bg-gray-800";
+const TOOLTIP_FILL = "bg-tooltip";
 
 /** Figma 꼬리(`Arrow`, 17.887×5.927) 아랫변 윤곽. 오른쪽 위 모서리(17.887,0)에서 시작해 왼쪽 위 모서리(0,0)로 끝난다 */
 const TAIL_PATH =

@@ -71,6 +71,21 @@ describe("신규 아이콘·표정 에셋", () => {
   });
 });
 
+describe("Tooltip · 선택 칩 컬러", () => {
+  it("공통 Tooltip(Bubble)은 본체·꼬리 모두 Emerald 700 토큰, 글자 White", () => {
+    expect(css).toContain("--color-tooltip: var(--color-emerald-700);");
+    const b = read("components/Bubble.tsx");
+    expect(b).toContain('const TOOLTIP_FILL = "bg-tooltip";');
+    expect(b).not.toContain("gray-800");
+    expect(b).toContain("text-white");
+  });
+  it("선택 칩 배경은 Emerald 50, 테두리·글자는 유지", () => {
+    expect(css).toContain("--color-chip-selected: var(--color-emerald-50);");
+    expect(css).toContain("--color-chip-selected-border: var(--color-emerald-400);");
+    expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-700);");
+  });
+});
+
 describe("버튼 스타일", () => {
   const btn = read("components/Button.tsx");
   it("Primary: Gray 900 Solid, Hover·Pressed Gray 700, Disabled Gray 300, 글자 White", () => {
@@ -117,7 +132,7 @@ describe("2차: 선택형 칩 · Text Button · 작업 가능 시간 값", () =>
   const btn = read("components/Button.tsx");
 
   it("선택 칩은 Emerald 100 배경 / 400 테두리 / 700 글자를 토큰으로 참조하고, Primitive는 그대로다", () => {
-    expect(css).toContain("--color-chip-selected: var(--color-emerald-100);");
+    expect(css).toContain("--color-chip-selected: var(--color-emerald-50);");
     expect(css).toContain("--color-chip-selected-border: var(--color-emerald-400);");
     expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-700);");
     expect(css).toContain("--color-emerald-100: #d9f2e8;");
