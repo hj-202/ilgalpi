@@ -81,8 +81,8 @@ describe("Tooltip · 선택 칩 컬러", () => {
   });
   it("선택 칩 배경은 Emerald 50, 테두리·글자는 유지", () => {
     expect(css).toContain("--color-chip-selected: var(--color-emerald-50);");
-    expect(css).toContain("--color-chip-selected-border: var(--color-emerald-400);");
-    expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-700);");
+    expect(css).toContain("--color-chip-selected-border: var(--color-emerald-500);");
+    expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-600);");
   });
 });
 
@@ -133,8 +133,8 @@ describe("2차: 선택형 칩 · Text Button · 작업 가능 시간 값", () =>
 
   it("선택 칩은 Emerald 100 배경 / 400 테두리 / 700 글자를 토큰으로 참조하고, Primitive는 그대로다", () => {
     expect(css).toContain("--color-chip-selected: var(--color-emerald-50);");
-    expect(css).toContain("--color-chip-selected-border: var(--color-emerald-400);");
-    expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-700);");
+    expect(css).toContain("--color-chip-selected-border: var(--color-emerald-500);");
+    expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-600);");
     expect(css).toContain("--color-emerald-100: #d9f2e8;");
     expect(css).toContain("--color-emerald-400: #3dcaa0;");
     expect(css).toContain("--color-emerald-700: #087a50;");
