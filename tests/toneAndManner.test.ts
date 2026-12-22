@@ -8,7 +8,7 @@ const css = read("app/globals.css");
 
 describe("톤앤매너 12/20 · 디자인 토큰", () => {
   it("Emerald 50~900이 Figma 값 그대로 추가돼 있다", () => {
-    const expected = { 50: "#f0f9f5", 100: "#e0f6ed", 200: "#b5ebd6", 300: "#6bd9b5", 400: "#3dcaa0", 500: "#10b981", 600: "#0d9470", 700: "#087a50", 800: "#065f46", 900: "#064534" };
+    const expected = { 50: "#f0f9f5", 100: "#d9f2e8", 200: "#b5ebd6", 300: "#6bd9b5", 400: "#3dcaa0", 500: "#10b981", 600: "#0e9f75", 700: "#087a50", 800: "#065f46", 900: "#064534" };
     for (const [k, v] of Object.entries(expected)) expect(css).toContain(`--color-emerald-${k}: ${v};`);
   });
 
@@ -73,10 +73,38 @@ describe("신규 아이콘·표정 에셋", () => {
 
 describe("버튼 스타일", () => {
   const btn = read("components/Button.tsx");
-  it("Primary는 Gray 900 Solid(Hover·Pressed Gray 700, Disabled Gray 300), Secondary는 Outline", () => {
-    expect(btn).toContain('primary: "bg-btn-primary text-white hover:bg-btn-primary-hover active:bg-btn-primary-hover disabled:bg-btn-primary-disabled');
-    expect(btn).toContain("hover:bg-btn-secondary-hover active:bg-btn-secondary-hover");
-    expect(btn).toContain("disabled:text-btn-secondary-disabled-ink");
+  it("Primary: Gray 900 Solid, Hover·Pressed Gray 700, Disabled Gray 300, 글자 White", () => {
+    expect(btn).toContain('primary: "bg-btn-primary text-white hover:bg-btn-primary-hover active:bg-btn-primary-hover disabled:bg-btn-primary-disabled disabled:text-white"');
+    expect(css).toContain("--color-btn-primary-disabled: var(--color-gray-300);");
+  });
+  it("Secondary: Brand Outline(Emerald 600 → Hover·Pressed Emerald 100 Fill + Emerald 700)", () => {
+    expect(css).toContain("--color-btn-secondary-border: var(--color-emerald-600);");
+    expect(css).toContain("--color-btn-secondary-ink: var(--color-emerald-600);");
+    expect(css).toContain("--color-btn-secondary-hover: var(--color-emerald-100);");
+    expect(css).toContain("--color-btn-secondary-hover-border: var(--color-emerald-700);");
+    expect(css).toContain("--color-btn-secondary-hover-ink: var(--color-emerald-700);");
+    expect(btn).toContain("enabled:hover:bg-btn-secondary-hover");
+    expect(btn).toContain("enabled:active:bg-btn-secondary-hover");
+  });
+  it("Tertiary: Neutral Outline(Gray 400 테두리·Gray 900 글자 → Hover·Pressed Gray 100 Fill + Gray 900 테두리)", () => {
+    expect(css).toContain("--color-btn-tertiary-border: var(--color-gray-400);");
+    expect(css).toContain("--color-btn-tertiary-ink: var(--color-gray-900);");
+    expect(css).toContain("--color-btn-tertiary-hover: var(--color-gray-100);");
+    expect(css).toContain("--color-btn-tertiary-hover-border: var(--color-gray-900);");
+    expect(btn).toContain("enabled:hover:bg-btn-tertiary-hover");
+    expect(btn).toContain("enabled:active:bg-btn-tertiary-hover");
+  });
+  it("Secondary·Tertiary Disabled는 공통: 배경 없음, Gray 200 테두리, Gray 400 글자", () => {
+    expect(css).toContain("--color-btn-outline-disabled-border: var(--color-gray-200);");
+    expect(css).toContain("--color-btn-outline-disabled-ink: var(--color-gray-400);");
+    expect(btn).toContain("disabled:bg-transparent disabled:text-btn-outline-disabled-ink");
+    expect(btn.match(/\$\{OUTLINE_DISABLED\}/g)).toHaveLength(2);
+  });
+  it("화면별 위계: 추천·시트 실행 버튼 Primary, 홈 + 추가하기 Secondary, 할 일 목록·추천 결과·초기화 Tertiary", () => {
+    expect(read("components/DaySection.tsx")).toMatch(/variant="secondary"[^>]*iconLeft=\{<PlusIcon/);
+    expect(read("components/RecommendSection.tsx")).toMatch(/variant="tertiary"[\s\S]*?secondary\.label/);
+    expect(read("components/ConditionSheet.tsx")).toMatch(/variant="tertiary"[\s\S]*?iconLeft=\{<ResetIcon/);
+    expect(read("components/Onboarding.tsx")).toMatch(/<Button size="large"/);
   });
   it("크기·패딩·라운드 정의는 그대로다", () => {
     expect(btn).toContain("h-8 gap-1 rounded-lg px-3");
@@ -92,7 +120,7 @@ describe("2차: 선택형 칩 · Text Button · 작업 가능 시간 값", () =>
     expect(css).toContain("--color-chip-selected: var(--color-emerald-100);");
     expect(css).toContain("--color-chip-selected-border: var(--color-emerald-400);");
     expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-700);");
-    expect(css).toContain("--color-emerald-100: #e0f6ed;");
+    expect(css).toContain("--color-emerald-100: #d9f2e8;");
     expect(css).toContain("--color-emerald-400: #3dcaa0;");
     expect(css).toContain("--color-emerald-700: #087a50;");
     expect(ui).toContain('selected ? "border-chip-selected-border bg-chip-selected font-semibold text-chip-selected-ink" : "border-border bg-white text-secondary"');
