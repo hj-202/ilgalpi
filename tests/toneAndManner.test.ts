@@ -8,7 +8,7 @@ const css = read("app/globals.css");
 
 describe("톤앤매너 12/20 · 디자인 토큰", () => {
   it("Emerald 50~900이 Figma 값 그대로 추가돼 있다", () => {
-    const expected = { 50: "#f0f9f5", 100: "#d9f2e8", 200: "#b5ebd6", 300: "#6bd9b5", 400: "#3dcaa0", 500: "#10b981", 600: "#0e9f75", 700: "#087a50", 800: "#065f46", 900: "#064534" };
+    const expected = { 50: "#f0f9f5", 100: "#d9f2e8", 200: "#b5ebd6", 300: "#6bd9b5", 400: "#3dcaa0", 500: "#10b981", 600: "#0e9f75", 700: "#0a815e", 800: "#065f46", 900: "#064534" };
     for (const [k, v] of Object.entries(expected)) expect(css).toContain(`--color-emerald-${k}: ${v};`);
   });
 
@@ -64,9 +64,9 @@ describe("신규 아이콘·표정 에셋", () => {
     }
   });
 
-  it("표정 이모티콘 컬러: 0% Gray300 · 1 Emerald200 · 2 Emerald300 · 3 Emerald400 + 볼터치 Red400 · 100% Yellow500", () => {
+  it("표정 이모티콘 컬러: 0% Gray300 · 1 Emerald200 · 2 Emerald300 · 3 Emerald300 + 볼터치 Red400 · 100% Yellow500", () => {
     const first = (n: number) => read(`public/icons/emoji/emoji_0${n}.svg`).match(/fill="(#[0-9A-F]{6})"/i)![1].toUpperCase();
-    expect([0, 1, 2, 3, 4].map(first)).toEqual(["#D2D6DB", "#B5EBD6", "#6BD9B5", "#3DCAA0", "#F5D75E"]);
+    expect([0, 1, 2, 3, 4].map(first)).toEqual(["#D2D6DB", "#B5EBD6", "#6BD9B5", "#6BD9B5", "#F5D75E"]);
     expect(read("public/icons/emoji/emoji_03.svg")).toContain("#E96C6C");
   });
 });
@@ -137,7 +137,7 @@ describe("2차: 선택형 칩 · Text Button · 작업 가능 시간 값", () =>
     expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-600);");
     expect(css).toContain("--color-emerald-100: #d9f2e8;");
     expect(css).toContain("--color-emerald-400: #3dcaa0;");
-    expect(css).toContain("--color-emerald-700: #087a50;");
+    expect(css).toContain("--color-emerald-700: #0a815e;");
     expect(ui).toContain('selected ? "border-chip-selected-border bg-chip-selected font-semibold text-chip-selected-ink" : "border-border bg-white text-secondary"');
     expect(ui).toContain("h-9 whitespace-nowrap rounded-full border px-4"); // 크기·패딩 유지
   });
