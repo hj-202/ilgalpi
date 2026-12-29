@@ -42,6 +42,8 @@ export function currentNotes(lines: string[], rankings: StoredRecommendation["ta
   return lines.filter((line) => {
     if (titles.some((title) => line.includes(title))) return false;
     const named = ranksIn(line);
-    return !named.length || !named.every((n) => doneRanks.has(n));
+    // 마감 위험 안내는 두 작업을 견주는 말이라 한쪽만 끝나도 맞지 않는다
+    const gone = line.includes("놓칠 수 있어요") ? named.some((n) => doneRanks.has(n)) : named.every((n) => doneRanks.has(n));
+    return !named.length || !gone;
   });
 }

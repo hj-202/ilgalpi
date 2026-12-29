@@ -4,7 +4,7 @@
  */
 import { formatMinutes } from "../format";
 import type { Dependency } from "./plan";
-import { AT_LEAST, AT_MOST, TYPICAL, type Scored } from "./score";
+import { AT_LEAST, AT_MOST, deadlineRisk, riskNote, TYPICAL, type Scored } from "./score";
 
 /** 규모를 정한 작업들의 합계 설명. 셀 것이 없으면 null */
 export function totalLabel(items: Scored[]): string | null {
@@ -33,7 +33,10 @@ export function buildGuide(input: { ordered: Scored[]; deps: Dependency[]; avail
 
   // 1) 시간이 급한 작업: 순위상 가장 앞의 것
   const urgent = ordered.find((s) => s.pressure === "short" || s.pressure === "imminent" || s.pressure === "soon");
-  if (urgent) {
+  // 앞 순위를 붙잡으면 다른 마감까지 놓칠 수 있으면, '빠듯해요' 대신 위험과 대안을 말한다
+  const risk = deadlineRisk(ordered, deps);
+  if (risk) lines.push(riskNote(risk, rank));
+  if (urgent && urgent !== risk?.blocker && urgent !== risk?.target) {
     const due = urgent.task.dueTime ? `${urgent.task.dueTime} 마감` : "오늘 마감";
     lines.push(urgent.pressure === "short" ? `${rank(urgent)}순위는 ${due}까지 시간이 빠듯해요.` : rank(urgent) === 1
           ? `1순위는 ${due}이라 먼저 처리해 보세요.`
@@ -74,7 +77,9 @@ export function buildGuide(input: { ordered: Scored[]; deps: Dependency[]; avail
       }
     }
     picked.sort((a, b) => rank(a) - rank(b));
-    if (split) {
+    if (split && risk) {
+      // 무엇부터 할지는 위 마감 위험 안내가 이미 말했다
+    } else if (split) {
       // 1순위는 일부만 할 수 있다. 시간이 빠듯한 1순위에는 카드에서 이미 조정을 안내한다
       if (picked[0].pressure !== "short") {
         lines.push(`1순위는 ${formatMinutes(availableMinutes)}에 다 끝내기 어려울 수 있어 일부부터 진행해 보세요.`);

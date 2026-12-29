@@ -7,8 +7,9 @@ import { exceedsAvailable, orderByDependencies, timeWarnings, type Dependency } 
 import { fitNote } from "../recommend/overview";
 import { checkReasonQuality } from "../recommend/reasonQuality";
 import { sanitizeNote, sanitizeRecommendation, type SanitizeContext } from "../recommend/sanitize";
+import { deadlineRisk, riskNote, scoreTasks } from "../recommend/score";
 import { validateRecommendation } from "../recommend/validate";
-import type { RecommendationResult, RecommendErrorCode, RecommendRequest } from "../types";
+import type { RecommendationResult, RecommendErrorCode, RecommendRequest, Task } from "../types";
 import { callGemini, type TokenUsage } from "./gemini";
 import { buildRetryPrompt, buildUserPrompt } from "./prompt";
 
@@ -189,6 +190,15 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
             nowTime: req.currentTime,
             brief: true,
           });
+          // AI 순위는 바꾸지 않는다. 기본 추천과 같은 기준으로 놓칠 수 있는 마감이 있으면 맨 앞에서 알린다
+          const scored = new Map(scoreTasks(req.tasks.map((t) => ({ ...t, id: toShort.get(t.id)! }) as unknown as Task), outcome.dependencies, req.currentDate, req.currentTime).map((s) => [s.task.id, s]));
+          const inOrder = planned.taskRankings.map((r) => scored.get(r.taskId)!);
+          const risk = deadlineRisk(inOrder, outcome.dependencies);
+          if (risk) {
+            const tight = time.findIndex((w) => w.includes("넉넉하지 않아"));
+            if (tight >= 0) time.splice(tight, 1);
+            time.unshift(riskNote(risk, (s) => inOrder.indexOf(s) + 1));
+          }
           addSummary(planned, readable, (parsed as { summary?: unknown }).summary, outcome.dependencies, words, ctx.facts!, time);
           return { ok: true, recommendation: restoreIds(planned, toOrig), attempts: n, model, trail, quality, ...summarizeCalls(calls) };
         }

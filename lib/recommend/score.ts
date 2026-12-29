@@ -130,23 +130,61 @@ const meets = (s: Scored, times: Map<Scored, number>) => s.left !== null && time
  */
 function rescueDeadlines(order: Scored[], deps: Dependency[]): Scored[] {
   let current = order;
-  // 오늘 마감은 남은 시간이 길어도 앞의 일이 많으면 놓칠 수 있다
-  const soonest = order.filter((s) => s.left !== null && s.left > 0 && (s.d === 0 || s.left <= 360)).sort((a, b) => a.left! - b.left!);
-  for (const target of soonest) {
-    const before = finishTimes(current);
-    if (meets(target, before)) continue;
-    const block = current.filter((s) => s === target || dependentsOf(s.task.id, deps).includes(target.task.id));
-    const rest = current.filter((s) => !block.includes(s));
-    // 덜 흔드는 자리부터 본다
-    for (let j = current.indexOf(block[0]) - 1; j >= 0; j--) {
-      const next = [...rest.slice(0, j), ...block, ...rest.slice(j)];
-      const after = finishTimes(next);
-      const jumped = rest.slice(j);
-      if (meets(target, after) && !jumped.some((s) => s.pressure === "short" || (meets(s, before) && !meets(s, after)))) {
-        current = next;
-        break;
-      }
-    }
+  for (const target of rescuable(order)) {
+    const moved = earlier(current, target, deps, (jumped) => !jumped.some((s) => s.pressure === "short"));
+    if (moved) current = moved.order;
   }
   return current;
+}
+
+/** 오늘 마감은 남은 시간이 길어도 앞의 일이 많으면 놓칠 수 있다. 마감이 이른 것부터 */
+const rescuable = (order: Scored[]) => order.filter((s) => s.left !== null && s.left > 0 && (s.d === 0 || s.left <= 360)).sort((a, b) => a.left! - b.left!);
+
+/**
+ * `target`을 이 순서대로면 놓칠 때, 다른 마감을 깨지 않고 지킬 수 있는 가장 가까운 앞자리로 옮긴 순서.
+ * 놓치지 않거나 옮길 자리가 없으면 null
+ */
+function earlier(current: Scored[], target: Scored, deps: Dependency[], allow: (jumped: Scored[]) => boolean) {
+  const before = finishTimes(current);
+  if (meets(target, before)) return null;
+  const block = current.filter((s) => s === target || dependentsOf(s.task.id, deps).includes(target.task.id));
+  const rest = current.filter((s) => !block.includes(s));
+  // 덜 흔드는 자리부터 본다
+  for (let j = current.indexOf(block[0]) - 1; j >= 0; j--) {
+    const next = [...rest.slice(0, j), ...block, ...rest.slice(j)];
+    const after = finishTimes(next);
+    const jumped = rest.slice(j);
+    if (meets(target, after) && allow(jumped) && !jumped.some((s) => meets(s, before) && !meets(s, after))) return { order: next, jumped };
+  }
+  return null;
+}
+
+export interface Risk {
+  /** 이 순서대로면 마감을 놓칠 수 있는 작업 */
+  target: Scored;
+  /** 그 앞에서 시간을 쓰는 작업. 시간이 모자란 작업(short)이 있으면 그것 */
+  blocker: Scored;
+  /** 선행 작업 없이 target만 먼저 할 수 있는가 */
+  alone: boolean;
+}
+
+/**
+ * 추천 순서대로 하면 놓치지만, 먼저 했다면 지킬 수 있는 가장 급한 마감. 순위는 바꾸지 않고 안내에만 쓴다(기본·AI 공용).
+ */
+export function deadlineRisk(order: Scored[], deps: Dependency[]): Risk | null {
+  for (const target of rescuable(order)) {
+    const moved = earlier(order, target, deps, () => true);
+    if (!moved) continue;
+    const blocker = moved.jumped.find((s) => s.pressure === "short") ?? moved.jumped[0];
+    return { target, blocker, alone: deps.every((d) => d.after !== target.task.id) };
+  }
+  return null;
+}
+
+/** 위험과 대안을 말하는 종합 안내 한 줄. `rank`는 화면에 보이는 순위 */
+export function riskNote({ target, blocker, alone }: Risk, rank: (s: Scored) => number): string {
+  const [b, t] = [rank(blocker), rank(target)];
+  if (blocker.pressure !== "short") return `${t}순위는 순서대로 하면 마감을 놓칠 수 있어요. 먼저 챙길 수 있는지 살펴보세요.`;
+  const lead = `${b}순위를 먼저 붙잡으면 ${t}순위 마감을 놓칠 수 있어요.`;
+  return alone ? `${lead} ${t}순위부터 끝내거나 ${b}순위는 필요한 부분만 해 보세요.` : `${lead} ${b}순위는 필요한 부분만 하고 넘어가 보세요.`;
 }

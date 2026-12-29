@@ -5,7 +5,7 @@
 import { REASON_MAX } from "../constants";
 import { truncate } from "../format";
 import type { Dependency } from "./plan";
-import { TYPICAL, type Scored } from "./score";
+import { deadlineRisk, TYPICAL, type Scored } from "./score";
 import { josa } from "./sanitize";
 
 const q = (title: string) => `‘${truncate(title, 20)}’`;
@@ -130,6 +130,10 @@ export function explainAll(ordered: Scored[], deps: Dependency[], availableMinut
   // 시간 부족 안내는 종류(조정/미루기)마다 처음 해당하는 카드에만 붙인다. 같은 말이 카드마다 반복되지 않게 한다
   const noted = { adjust: false, defer: false };
 
+  const risk = deadlineRisk(ordered, deps);
+  // 시간이 모자란 일 때문에 놓칠 수 있는 작업에는 '앞의 일에 이어' 대신 순서를 바꿀 수 있음을 말한다
+  const atRisk = risk?.blocker.pressure === "short" && risk.alone ? risk.target : null;
+
   return ordered.map((x, i) => {
     const before = planned;
     const need = x.task.effort ? TYPICAL[x.task.effort] : 0;
@@ -137,6 +141,7 @@ export function explainAll(ordered: Scored[], deps: Dependency[], availableMinut
     const related = relation(x, deps, byId);
     const candidates = basis(x, ordered.slice(0, i), ordered.slice(i + 1));
     let text = related ?? candidates.find((c) => !used.has(c)) ?? candidates[candidates.length - 1];
+    if (x === atRisk) return "마감이 가까워요. 앞의 일을 먼저 하면 놓칠 수 있으니 이 일부터 끝내는 것도 방법이에요.";
     used.add(text);
     if (related) return text;
 

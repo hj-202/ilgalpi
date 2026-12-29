@@ -12,7 +12,7 @@ import { recommendDisabledHint } from "@/lib/hintPolicy";
 import { ERROR_MESSAGES } from "@/lib/messages";
 import { basicRecommend } from "@/lib/recommend/basic";
 import { executeRecommend, type FailureSource } from "@/lib/recommend/execute";
-import { failureAction, FALLBACK_FAILED_MESSAGE } from "@/lib/recommend/failure";
+import { failureAction, FALLBACK_FAILED_MESSAGE, hasFreshRec } from "@/lib/recommend/failure";
 import { buildRecommendRequest, createStoredRecommendation, getActiveProjects, getIncompleteTasks } from "@/lib/recommend/buildRequest";
 import type { AppState, RecommendErrorCode, RecommendResponse } from "@/lib/types";
 import AddTaskSheet from "./AddTaskSheet";
@@ -206,7 +206,8 @@ export default function HomeView({
     const showError = (message: string, canRetry: boolean) => {
       if (show) setNotice({ kind: "error", message, canRetry });
     };
-    if (failureAction(failure, rec !== null && !stale) === "error") {
+    // 추천 뒤 마감이 지난 결과는 최신이 아니다. 그대로 두면 화면의 '다시 추천받으면 새로 정리해요'가 지켜지지 않는다
+    if (failureAction(failure, hasFreshRec(rec, stale, dayTasks, new Date())) === "error") {
       // 입력 오류이거나, 최신 결과가 이미 있어 오류만으로 대체하거나 지우지 않는 경우
       track("Recommendation Completed", { outcome: "error", ...failed });
       showError(info.message, info.canRetry);
