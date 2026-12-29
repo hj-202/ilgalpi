@@ -8,7 +8,7 @@ import type { Dependency } from "./plan";
 import { TYPICAL, type Scored } from "./score";
 import { josa } from "./sanitize";
 
-const q = (title: string) => `‘${truncate(title, 30)}’`;
+const q = (title: string) => `‘${truncate(title, 20)}’`;
 
 /** 같은 조건으로 묶이는가(마감·중요도·규모가 모두 같음) */
 const sameConditions = (a: Scored, b: Scored) =>
@@ -28,13 +28,17 @@ function basis(x: Scored, ahead: Scored[]): string[] {
   if (pressure === "short") return ["마감까지 남은 시간보다 예상 소요시간이 길어요. 꼭 필요한 부분부터 하거나 일정을 조정해 보세요."];
   if (pressure === "imminent") {
     const lead = imp === "high" ? "중요한 일인데 " : imp === "medium" ? "중요도는 보통이지만 " : "";
-    return [`${lead}마감까지 남은 시간이 아주 짧아요. 다른 일보다 먼저 처리해 보세요.`];
+    const action = ahead.length ? "앞의 일에 이어 바로 챙겨 보세요." : "다른 일보다 먼저 처리해 보세요.";
+    return [`${lead}마감까지 남은 시간이 아주 짧아요. ${action}`];
   }
   if (pressure === "soon") {
+    if (ahead.length) return ["마감이 다가오고 있어요. 앞의 일에 이어 바로 시작해 보세요."];
     return imp === "high"
       ? ["중요한 일의 마감이 다가오고 있어요. 여유가 더 줄기 전에 시작해 보세요."]
       : ["마감이 다가오고 있어요. 시간이 남아 있을 때 먼저 끝내 보세요."];
   }
+  // 맨 앞 작업에는 '다른 일 뒤에'라는 말을 쓰지 않는다
+  if (!ahead.length) return [top(x)];
   if (d === 0) {
     if (imp === "high") {
       return afterUrgent
@@ -61,6 +65,19 @@ function basis(x: Scored, ahead: Scored[]): string[] {
   if (imp === "high") return ["정해진 마감은 없지만 중요도가 높아, 급한 일 다음에 시간을 잡아 보세요.", "마감이 없어도 중요한 일이라 미루지 않게 챙겨 보세요."];
   if (imp === "low") return ["마감이 없고 중요도도 낮아요. 다른 일을 마친 뒤 여유가 있을 때 해 보세요.", "급하지 않은 일이라 시간이 남으면 진행해도 충분해요."];
   return ["정해진 마감이 없어요. 급한 일을 마친 뒤 이어서 해도 괜찮아요.", "마감이 없는 일이라 여유 있을 때 진행해 보세요."];
+}
+
+/** 급하게 몰린 마감이 없는 1순위 작업 */
+function top({ task, d }: Scored): string {
+  const high = task.importance === "high";
+  if (d === 0) return high ? "오늘까지 끝내야 하는 중요한 작업이에요." : "오늘까지 끝내야 하는 작업이에요. 먼저 시작해 보세요.";
+  if (d === 1) return high ? "내일까지 끝내야 하는 중요한 작업이에요." : "내일까지 끝내야 해요. 먼저 시작해 두면 좋아요.";
+  if (d !== null && d <= 7) {
+    const span = d <= 3 ? "며칠 안에" : "일주일 안에";
+    return high ? `${span} 끝내야 하는 중요한 작업이에요.` : `${span} 끝내면 돼요. 지금 시작해 두면 여유가 생겨요.`;
+  }
+  if (d !== null) return high ? "마감은 여유 있지만 중요도가 높아 먼저 시작해 두면 좋아요." : "아직 마감에 여유가 있어요. 이 작업부터 차근히 시작해 보세요.";
+  return high ? "정해진 마감은 없지만 중요도가 높아 먼저 시간을 잡아 보세요." : "급하게 닥친 마감이 없어요. 이 작업부터 시작해 보세요.";
 }
 
 /** 관계가 있는 작업의 설명. 제목으로 추정한 관계이므로 단정하지 않는다 */

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useScrollable } from "@/hooks/useScrollable";
 import { formatMonthDay } from "@/lib/date";
+import { currentNotes, EXPIRED_REASON, expiredSince } from "@/lib/recommend/display";
 import { fitNote } from "@/lib/recommend/overview";
 import type { Project, StoredRecommendation, Task } from "@/lib/types";
 import Bubble, { TAIL_TIP_INSET } from "./Bubble";
@@ -89,11 +90,12 @@ export function RecommendResult({
   const projectById = new Map(projects.map((p) => [p.id, p]));
   const ranked = rec ? rec.taskRankings.filter((r) => taskById.has(r.taskId)) : [];
   const title = selected === today ? "오늘의 우선순위" : `${formatMonthDay(selected)}의 우선순위`;
+  const expired = rec ? expiredSince(rec, dayTasks, new Date(`${today}T${nowTime}:00`)) : new Set<string>();
   const summary = !rec
     ? []
     : rec.recommendationType === "basic"
-      ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...(rec.userContext ? [CONTEXT_NOT_APPLIED] : []), ...rec.warnings]
-      : fitNote(rec.warnings); // 이전에 저장한 긴 안내도 같은 한도로 보여준다
+      ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...(rec.userContext ? [CONTEXT_NOT_APPLIED] : []), ...currentNotes(rec.warnings, dayTasks, expired)]
+      : currentNotes(fitNote(rec.warnings), dayTasks, expired); // 이전에 저장한 긴 안내도 같은 한도로 보여준다
 
   return (
     <section aria-labelledby="rec-title" className="flex flex-col gap-3">
@@ -137,7 +139,7 @@ export function RecommendResult({
                     <p className={`text-body-lg font-semibold ${t.isCompleted ? "text-faint line-through" : "text-ink"}`}>{t.title}</p>
                     {project && <p className="text-caption-sm text-subtle">{project.name}</p>}
                     <ConditionChips task={t} today={today} nowTime={nowTime} tone="strong" />
-                    <p className={`mt-2 text-caption-md ${t.isCompleted ? "text-faint" : "text-subtle"}`}>{r.reason}</p>
+                    <p className={`mt-2 text-caption-md ${t.isCompleted ? "text-faint" : "text-subtle"}`}>{expired.has(r.taskId) ? EXPIRED_REASON : r.reason}</p>
                   </div>
                   <CompleteCheck task={t} source="recommendation" />
                 </li>

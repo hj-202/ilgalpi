@@ -56,17 +56,19 @@ export function scoreTasks(tasks: Task[], deps: Dependency[], today: string, now
     const chain = [task, ...tasks.filter((p) => dependentsOf(p.id, deps).includes(task.id))];
     const sum = (table: Record<Effort, number>) => chain.reduce((n, t) => n + (t.effort ? table[t.effort] : 0), 0);
 
+    // 날짜가 내일이어도 3시간 안에 닥치는 마감(예: 23시에 보는 00:30)은 오늘 마감과 같이 본다
+    const near = !overdue && (d === 0 || (d !== null && left !== null && left <= 180));
     let pressure: Pressure = overdue ? "overdue" : "open";
     let boost = 0;
     if (!overdue && left !== null && d !== null) {
       if (left < sum(AT_LEAST)) [pressure, boost] = ["short", 30];
-      else if (d === 0 && left <= 60) [pressure, boost] = ["imminent", 40];
-      else if (d === 0 && (left <= 180 || left - sum(TYPICAL) <= 60)) [pressure, boost] = ["soon", 28];
-      else if (d === 0 && left <= 360 && task.dueTime !== null) boost = 10;
+      else if (near && left <= 60) [pressure, boost] = ["imminent", 40];
+      else if (near && (left <= 180 || left - sum(TYPICAL) <= 60)) [pressure, boost] = ["soon", 28];
+      else if (near && left <= 360 && task.dueTime !== null) boost = 10;
     }
     // 규모가 큰 작업은 마감이 며칠 남았을 때 미리 착수해야 한다. 마감이 없거나 먼 작업은 크다는 이유로 올리지 않는다
-    const earlyStart = task.effort === "long" && d !== null && d >= 1 && d <= 3 ? 5 : 0;
-    const score = urgencyScore(d, overdue) + boost + earlyStart + IMPORTANCE_SCORE[task.importance];
+    const earlyStart = task.effort === "long" && !near && d !== null && d >= 1 && d <= 3 ? 5 : 0;
+    const score = urgencyScore(near ? 0 : d, overdue) + boost + earlyStart + IMPORTANCE_SCORE[task.importance];
     return { task, d, left, pressure, score, deadline: end === null ? Number.POSITIVE_INFINITY : Math.floor(end / 30) };
   });
 }
@@ -106,5 +108,40 @@ export function orderTasks(scored: Scored[], deps: Dependency[]): Scored[] {
     }
   };
   sorted.forEach(place);
-  return out;
+  return rescueDeadlines(out, deps);
+}
+
+/** 순서대로 했을 때 각 작업이 끝나는 누적 시간(분). 규모 미정은 1시간으로 어림한다 */
+const minutes = (s: Scored) => (s.task.effort ? TYPICAL[s.task.effort] : 60);
+function finishTimes(order: Scored[]): Map<Scored, number> {
+  let total = 0;
+  return new Map(order.map((s) => [s, (total += minutes(s))]));
+}
+const meets = (s: Scored, times: Map<Scored, number>) => s.left !== null && times.get(s)! <= s.left;
+
+/**
+ * 점수 순서대로 하면 곧 마감인 작업을 놓치는데, 앞당겨도 다른 작업의 마감에 지장이 없으면 앞당긴다.
+ * (예: 14시 마감인 30분짜리 일은 18시 마감 묶음보다 먼저 해도 둘 다 지킬 수 있다)
+ * 시간이 모자라 조정이 필요한 작업(short)보다 앞으로는 가지 않는다. 선행 작업은 함께 옮긴다.
+ */
+function rescueDeadlines(order: Scored[], deps: Dependency[]): Scored[] {
+  let current = order;
+  const soonest = order.filter((s) => s.left !== null && s.left > 0 && s.left <= 360).sort((a, b) => a.left! - b.left!);
+  for (const target of soonest) {
+    const before = finishTimes(current);
+    if (meets(target, before)) continue;
+    const block = current.filter((s) => s === target || dependentsOf(s.task.id, deps).includes(target.task.id));
+    const rest = current.filter((s) => !block.includes(s));
+    // 덜 흔드는 자리부터 본다
+    for (let j = current.indexOf(block[0]) - 1; j >= 0; j--) {
+      const next = [...rest.slice(0, j), ...block, ...rest.slice(j)];
+      const after = finishTimes(next);
+      const jumped = rest.slice(j);
+      if (meets(target, after) && !jumped.some((s) => s.pressure === "short" || (meets(s, before) && !meets(s, after)))) {
+        current = next;
+        break;
+      }
+    }
+  }
+  return current;
 }

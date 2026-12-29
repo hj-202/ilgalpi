@@ -40,7 +40,8 @@ describe("실제 사용 사례", () => {
       expect(x.reason.length).toBeLessThanOrEqual(100);
     }
     const guide = r.warnings.join(" ");
-    expect(guide).toContain("‘공고 리스트 중간 정리 및 분류’는 16:30 마감");
+    // 안내의 중복 제거: 급한 작업이 순서의 첫 항목이면 마감을 순서 안에 함께 적는다
+    expect(guide).toContain("‘공고 리스트 중간 정리 및 분류’(16:30 마감) →");
     expect(guide).toContain("5시간~11시간");
     expect(guide).toContain("오늘 가용시간 4시간");
     expect(guide).not.toMatch(/다른 날로/); // 전부 오늘 마감이라 옮기라고 하지 않는다
@@ -131,7 +132,7 @@ describe("순위·이유·종합 안내의 일치", () => {
     const tasks = realCase();
     const r = run(tasks);
     const title = (id: string) => tasks.find((t) => t.id === id)!.title;
-    expect(r.warnings[0]).toContain(title(order(r)[0]));
+    expect(r.warnings.join(" ").match(/‘([^’]+)’/)![1]).toBe(title(order(r)[0])); // 안내가 처음 언급하는 작업 = 1순위
     const plan = r.warnings.find((w) => w.includes("→"))!;
     const positions = order(r).slice(0, 3).map((id) => plan.indexOf(`‘${title(id).slice(0, 10)}`));
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
