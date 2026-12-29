@@ -19,6 +19,8 @@ export interface Scored {
   /** 지금부터 마감까지 남은 분(시각이 없으면 그날 끝). 현재 시각을 모르면 null */
   left: number | null;
   pressure: Pressure;
+  /** 곧 마감인데, 규모 구간의 윗값만큼 걸리면 넘긴다(점수에는 쓰지 않는다) */
+  mayOverrun: boolean;
   score: number;
   /** 마감 시점(30분 단위). 점수가 같을 때 비교한다 */
   deadline: number;
@@ -66,10 +68,12 @@ export function scoreTasks(tasks: Task[], deps: Dependency[], today: string, now
       else if (near && (left <= 180 || left - sum(TYPICAL) <= 60)) [pressure, boost] = ["soon", 28];
       else if (near && left <= 360 && task.dueTime !== null) boost = 10;
     }
+    // '2시간 초과'는 끝이 없어 3시간으로 어림한다
+    const mayOverrun = near && left !== null && task.effort !== null && task.effort !== "short" && (pressure === "soon" || pressure === "imminent") && left < sum({ short: 60, medium: 120, long: 180 });
     // 규모가 큰 작업은 마감이 며칠 남았을 때 미리 착수해야 한다. 마감이 없거나 먼 작업은 크다는 이유로 올리지 않는다
     const earlyStart = task.effort === "long" && !near && d !== null && d >= 1 && d <= 3 ? 5 : 0;
     const score = urgencyScore(near ? 0 : d, overdue) + boost + earlyStart + IMPORTANCE_SCORE[task.importance];
-    return { task, d, left, pressure, score, deadline: end === null ? Number.POSITIVE_INFINITY : Math.floor(end / 30) };
+    return { task, d, left, pressure, mayOverrun, score, deadline: end === null ? Number.POSITIVE_INFINITY : Math.floor(end / 30) };
   });
 }
 
@@ -126,7 +130,8 @@ const meets = (s: Scored, times: Map<Scored, number>) => s.left !== null && time
  */
 function rescueDeadlines(order: Scored[], deps: Dependency[]): Scored[] {
   let current = order;
-  const soonest = order.filter((s) => s.left !== null && s.left > 0 && s.left <= 360).sort((a, b) => a.left! - b.left!);
+  // 오늘 마감은 남은 시간이 길어도 앞의 일이 많으면 놓칠 수 있다
+  const soonest = order.filter((s) => s.left !== null && s.left > 0 && (s.d === 0 || s.left <= 360)).sort((a, b) => a.left! - b.left!);
   for (const target of soonest) {
     const before = finishTimes(current);
     if (meets(target, before)) continue;

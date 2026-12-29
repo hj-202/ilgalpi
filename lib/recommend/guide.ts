@@ -35,7 +35,9 @@ export function buildGuide(input: { ordered: Scored[]; deps: Dependency[]; avail
   const urgent = ordered.find((s) => s.pressure === "short" || s.pressure === "imminent" || s.pressure === "soon");
   if (urgent) {
     const due = urgent.task.dueTime ? `${urgent.task.dueTime} 마감` : "오늘 마감";
-    lines.push(urgent.pressure === "short" ? `${rank(urgent)}순위는 ${due}까지 시간이 빠듯해요.` : `${rank(urgent)}순위는 ${due}이라 먼저 처리해 보세요.`);
+    lines.push(urgent.pressure === "short" ? `${rank(urgent)}순위는 ${due}까지 시간이 빠듯해요.` : rank(urgent) === 1
+          ? `1순위는 ${due}이라 먼저 처리해 보세요.`
+          : `${rank(urgent)}순위는 ${due}이라 놓치지 않게 챙겨 보세요.`);
   }
   const overdue = ordered.filter((s) => s.pressure === "overdue").length;
   if (overdue) lines.push(`마감이 지난 작업이 ${overdue}개 있어요. 일정을 다시 확인해 보세요.`);
@@ -49,12 +51,19 @@ export function buildGuide(input: { ordered: Scored[]; deps: Dependency[]; avail
     lines.push(`${amount}${day} 가용시간 ${formatMinutes(availableMinutes)} 안에 모두 끝내기는 ${min > availableMinutes ? "어려워요." : "어려워 보여요."}`);
 
     // 3) 그 시간 안에서 할 것. 순위대로 담고, 안 들어가는 작업 뒤에서는 마감이 닥친 것만 더 담는다
-    const picked: Scored[] = [ordered[0]];
     const split = size(ordered[0]) > availableMinutes;
-    let used = split ? 0 : size(ordered[0]);
+    // 곧 마감이라고 알린 작업은 목표에서 빠지지 않게 먼저 자리를 잡는다(선행 작업이 있으면 순위대로 담는다)
+    const must = urgent && urgent.pressure !== "short" && deps.every((d) => d.after !== urgent.task.id) ? urgent : undefined;
+    const picked: Scored[] = [must && !split ? must : ordered[0]];
+    let used = split ? 0 : size(picked[0]);
+    if (split && must && must !== ordered[0] && size(must) <= availableMinutes) {
+      picked.push(must);
+      used = size(must);
+    }
     let skipped = false;
     const passed: Scored[] = []; // 시간이 안 맞아 건너뛴 작업
-    for (const s of ordered.slice(1)) {
+    for (const s of ordered) {
+      if (picked.includes(s)) continue;
       const ready = deps.every((d) => d.after !== s.task.id || picked.some((p) => p.task.id === d.before));
       if (ready && used + size(s) <= availableMinutes && (dueNow(s) || (!split && !skipped))) {
         picked.push(s);
@@ -64,13 +73,14 @@ export function buildGuide(input: { ordered: Scored[]; deps: Dependency[]; avail
         passed.push(s);
       }
     }
+    picked.sort((a, b) => rank(a) - rank(b));
     if (split) {
       // 1순위는 일부만 할 수 있다. 시간이 빠듯한 1순위에는 카드에서 이미 조정을 안내한다
       if (picked[0].pressure !== "short") {
         lines.push(`1순위는 ${formatMinutes(availableMinutes)}에 다 끝내기 어려울 수 있어 일부부터 진행해 보세요.`);
       }
       // 그 시간에 손댈 만한 마감 닥친 일. 규모를 모르면 권하지 않고, 최대 소요가 넘으면 다 못 끝낼 수 있다고 밝힌다
-      const quick = picked.slice(1).find((s) => s.task.effort);
+      const quick = picked.find((s) => s !== ordered[0] && s.task.effort);
       if (quick) {
         const most = AT_MOST[quick.task.effort!];
         lines.push(
@@ -83,7 +93,10 @@ export function buildGuide(input: { ordered: Scored[]; deps: Dependency[]; avail
       // 순위를 건너뛰어 권할 때는 그 까닭을 먼저 말한다
       const jumped = passed.filter((s) => rank(s) < rank(picked[picked.length - 1]));
       if (jumped.length) lines.push(`${day} 시간에는 ${ranks(jumped.map(rank))}까지 넣기 어려워, 마감이 먼저인 일을 골랐어요.`);
-      const names = picked.slice(0, 3).map(rank);
+      // 세 개까지만 권하되 곧 마감인 작업은 남긴다
+      const top = picked.slice(0, 3);
+      if (must && picked.includes(must) && !top.includes(must)) top[2] = must;
+      const names = top.map(rank);
       lines.push(names.length > 1 ? `${day}은 ${ranks(names)}를 목표로 해 보세요.` : `${day}은 ${names[0]}순위부터 시작해 보세요.`);
     }
 

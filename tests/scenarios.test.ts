@@ -196,3 +196,44 @@ describe("마감 순서와 순위가 엇갈릴 때의 근거", () => {
     expect(r.taskRankings.filter((x) => /범위를 줄일|꼭 필요한 부분/.test(x.reason))).toHaveLength(1);
   });
 });
+
+describe("마감 초과 위험(점수는 그대로, 순서 보정)", () => {
+  const tomorrow = (n: number): Row[] => Array.from({ length: n }, (_, i): Row => [`내일 중요 ${i + 1}`, 1, null, H, "long"]);
+  const run = (rows: Row[], now = "10:00") => runScenario({ id: "risk", what: "", now, avail: 360, rows, expect: [] });
+  const at = (rows: Row[], id: string) => run(rows).taskRankings.find((x) => x.taskId === id)!.rank;
+  it("순서대로 해도 지킬 수 있으면 오늘 마감이라는 이유만으로 올리지 않는다", () => {
+    expect(at([...tomorrow(3), ["고객 회신", 0, "18:00", M, "short"]], "고객 회신")).toBe(4); // 누적 480분 = 남은 480분
+    expect(at([...tomorrow(5), ["고객 회신", 0, null, M, "short"]], "고객 회신")).toBe(6);
+  });
+  it("시각 없는 오늘 마감도 놓치게 되면 필요한 만큼만 앞당긴다", () => {
+    expect(at([...tomorrow(6), ["고객 회신", 0, null, M, "short"]], "고객 회신")).toBe(6); // 7위 → 한 칸만
+  });
+  it("중요도 근거 문장은 카드마다 반복하지 않는다", () => {
+    const reasons = run([...tomorrow(4), ["고객 회신", 0, null, M, "short"]]).taskRankings.map((x) => x.reason);
+    expect(reasons.filter((r) => r.includes("오늘 마감 일보다 앞에"))).toHaveLength(1);
+  });
+  it("규모 구간의 윗값이 남은 시간을 넘으면 알리고, 넉넉하면 말하지 않는다", () => {
+    const first = (rows: Row[]) => run(rows, "13:00").taskRankings[0].reason;
+    expect(first([["보고서", 0, "14:30", H, "medium"]])).toContain("길어지면 넘길 수 있으니");
+    expect(first([["보고서", 0, "15:10", H, "long"]])).toContain("길어지면 넘길 수 있으니");
+    expect(first([["보고서", 0, "15:30", H, "medium"]])).not.toContain("길어지면");
+  });
+  it("'챙기라'고 알린 작업은 권장 목표에도 들어간다(무작위 3000회)", () => {
+    let seed = 11;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
+    for (let k = 0; k < 3000; k++) {
+      const rows: Row[] = Array.from({ length: 3 + Math.floor(rnd() * 6) }, (_, i): Row => {
+        const d = pick([null, -1, 0, 0, 1]);
+        return [`일 ${i}`, d, d === 0 ? pick([null, "12:00", "18:00"]) : null, pick<Importance>([H, M, L]), pick<Effort | null>(["short", "medium", "long", null])];
+      });
+      const r = runScenario({ id: "u", what: "", now: pick(["10:00", "11:30", "17:00"]), avail: pick([180, 300]), rows, expect: [] });
+      const urgent = r.warnings.join(" ").match(/(\d)순위는 [^.]*마감이라/);
+      const target = r.warnings.find((w) => w.includes("목표로"));
+      if (!urgent || !target) continue;
+      const range = target.match(/(\d)~(\d)순위/);
+      const named = range ? Array.from({ length: +range[2] - +range[1] + 1 }, (_, i) => +range[1] + i) : target.match(/\d/g)!.map(Number);
+      expect(named).toContain(+urgent[1]);
+    }
+  });
+});

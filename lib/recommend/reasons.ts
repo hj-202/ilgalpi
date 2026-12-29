@@ -14,8 +14,7 @@ const q = (title: string) => `‘${truncate(title, 20)}’`;
 const sameConditions = (a: Scored, b: Scored) =>
   a.task.dueDate === b.task.dueDate && a.task.dueTime === b.task.dueTime && a.task.importance === b.task.importance && a.task.effort === b.task.effort;
 
-/** 이 작업의 마감·중요도를 설명하는 문장 후보. 앞의 것부터 쓰고, 이미 쓴 문장이면 다음 것을 쓴다 */
-function basis(x: Scored, ahead: Scored[], behind: Scored[]): string[] {
+function general(x: Scored, ahead: Scored[]): string[] {
   const { task, d, pressure } = x;
   const imp = task.importance;
   // 더 급한 일 뒤에 놓인 경우, 왜 뒤인지 함께 말한다
@@ -26,6 +25,10 @@ function basis(x: Scored, ahead: Scored[], behind: Scored[]): string[] {
       : ["마감이 지났어요. 지금도 필요한 일인지 확인하고 일정을 다시 잡아 보세요.", "이미 마감이 지난 일이에요. 새 일정을 정해 두면 좋아요."];
   }
   if (pressure === "short") return ["마감까지 남은 시간보다 예상 소요시간이 길어요. 꼭 필요한 부분부터 하거나 일정을 조정해 보세요."];
+  if (x.mayOverrun) {
+    const lead = imp === "high" ? "중요한 일의 마감이 가까워요." : "마감이 가까워요.";
+    return [`${lead} 예상보다 길어지면 넘길 수 있으니 ${ahead.length ? "앞의 일에 이어 바로" : "지금 바로"} 시작해 보세요.`];
+  }
   if (pressure === "imminent") {
     const lead = imp === "high" ? "중요한 일인데 " : imp === "medium" ? "중요도는 보통이지만 " : "";
     const action = ahead.length ? "앞의 일에 이어 바로 챙겨 보세요." : "다른 일보다 먼저 처리해 보세요.";
@@ -36,16 +39,6 @@ function basis(x: Scored, ahead: Scored[], behind: Scored[]): string[] {
     return imp === "high"
       ? ["중요한 일의 마감이 다가오고 있어요. 여유가 더 줄기 전에 시작해 보세요."]
       : ["마감이 다가오고 있어요. 시간이 남아 있을 때 먼저 끝내 보세요."];
-  }
-  // 마감 순서와 순위가 엇갈리면, 왜 그렇게 놓였는지(중요도)를 말한다
-  const level = { high: 2, medium: 1, low: 0 };
-  const later = (o: Scored) => o.d === null || o.d > 0;
-  if (d === 0 && ahead.some((a) => later(a) && level[a.task.importance] > level[imp])) {
-    const name = imp === "medium" ? "보통" : "낮음";
-    return [`오늘 마감이지만 중요도가 ${name}이라, 중요도가 더 높은 일 다음에 뒀어요.`, `오늘까지지만 중요도가 ${name}이라 순서는 뒤예요.`];
-  }
-  if (d === 1 && imp === "high" && behind.some((b) => b.d === 0 && level[b.task.importance] < level[imp])) {
-    return ["마감은 내일이지만 중요도가 높아, 중요도가 더 낮은 오늘 마감 일보다 앞에 뒀어요."];
   }
   // 맨 앞 작업에는 '다른 일 뒤에'라는 말을 쓰지 않는다
   if (!ahead.length) return [top(x)];
@@ -75,6 +68,25 @@ function basis(x: Scored, ahead: Scored[], behind: Scored[]): string[] {
   if (imp === "high") return ["정해진 마감은 없지만 중요도가 높아, 급한 일 다음에 시간을 잡아 보세요.", "마감이 없어도 중요한 일이라 미루지 않게 챙겨 보세요."];
   if (imp === "low") return ["마감이 없고 중요도도 낮아요. 다른 일을 마친 뒤 여유가 있을 때 해 보세요.", "급하지 않은 일이라 시간이 남으면 진행해도 충분해요."];
   return ["정해진 마감이 없어요. 급한 일을 마친 뒤 이어서 해도 괜찮아요.", "마감이 없는 일이라 여유 있을 때 진행해 보세요."];
+}
+
+/** 이 작업의 설명 후보. 앞의 것부터 쓰고, 이미 쓴 문장이면 다음 것을 쓴다 */
+function basis(x: Scored, ahead: Scored[], behind: Scored[]): string[] {
+  const { task, d, pressure } = x;
+  const imp = task.importance;
+  const rest = general(x, ahead);
+  if (pressure !== "open") return rest;
+  // 마감 순서와 순위가 엇갈리면, 왜 그렇게 놓였는지(중요도)를 말한다
+  const level = { high: 2, medium: 1, low: 0 };
+  const later = (o: Scored) => o.d === null || o.d > 0;
+  if (d === 0 && ahead.some((a) => later(a) && level[a.task.importance] > level[imp])) {
+    const name = imp === "medium" ? "보통" : "낮음";
+    return [`오늘 마감이지만 중요도가 ${name}이라, 중요도가 더 높은 일 다음에 뒀어요.`, `오늘까지지만 중요도가 ${name}이라 순서는 뒤예요.`, ...rest];
+  }
+  if (d === 1 && imp === "high" && behind.some((b) => b.d === 0 && level[b.task.importance] < level[imp])) {
+    return ["마감은 내일이지만 중요도가 높아, 중요도가 더 낮은 오늘 마감 일보다 앞에 뒀어요.", ...rest];
+  }
+  return rest;
 }
 
 /** 급하게 몰린 마감이 없는 1순위 작업 */
@@ -124,7 +136,7 @@ export function explainAll(ordered: Scored[], deps: Dependency[], availableMinut
     planned += need;
     const related = relation(x, deps, byId);
     const candidates = basis(x, ordered.slice(0, i), ordered.slice(i + 1));
-    let text = related ?? candidates.find((c) => !used.has(c)) ?? candidates[0];
+    let text = related ?? candidates.find((c) => !used.has(c)) ?? candidates[candidates.length - 1];
     used.add(text);
     if (related) return text;
 
