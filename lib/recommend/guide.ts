@@ -53,28 +53,41 @@ export function buildGuide(input: { ordered: Scored[]; deps: Dependency[]; avail
     const split = size(ordered[0]) > availableMinutes;
     let used = split ? 0 : size(ordered[0]);
     let skipped = false;
+    const passed: Scored[] = []; // 시간이 안 맞아 건너뛴 작업
     for (const s of ordered.slice(1)) {
       const ready = deps.every((d) => d.after !== s.task.id || picked.some((p) => p.task.id === d.before));
       if (ready && used + size(s) <= availableMinutes && (dueNow(s) || (!split && !skipped))) {
         picked.push(s);
         used += size(s);
-      } else skipped = true;
+      } else {
+        skipped = true;
+        passed.push(s);
+      }
     }
     if (split) {
-      // 1순위를 한 번에 못 끝내면, 그 시간에 처리할 수 있는 마감 닥친 일을 함께 알려 준다
-      const quick = picked[1];
-      // 시간이 빠듯한 1순위에는 카드에서 이미 조정을 안내하므로 '나눠서'를 덧붙이지 않는다
-      const tight = picked[0].pressure === "short";
-      const extra = quick ? `짧게 처리할 일이 필요하면 ${rank(quick)}순위를 살펴보세요.` : "";
-      // 두 문장으로 나눠 둔다: 한쪽 작업을 완료하면 그 문장만 빠진다
-      if (!tight) lines.push(quick ? "1순위는 나눠서 진행해 보세요." : `${day}은 1순위를 나눠서 시작해 보세요.`);
-      if (extra) lines.push(extra);
+      // 1순위는 일부만 할 수 있다. 시간이 빠듯한 1순위에는 카드에서 이미 조정을 안내한다
+      if (picked[0].pressure !== "short") {
+        lines.push(`1순위는 ${formatMinutes(availableMinutes)}에 다 끝내기 어려울 수 있어 일부부터 진행해 보세요.`);
+      }
+      // 그 시간에 손댈 만한 마감 닥친 일. 규모를 모르면 권하지 않고, 최대 소요가 넘으면 다 못 끝낼 수 있다고 밝힌다
+      const quick = picked.slice(1).find((s) => s.task.effort);
+      if (quick) {
+        const most = AT_MOST[quick.task.effort!];
+        lines.push(
+          most !== null && most <= availableMinutes
+            ? `끝낼 수 있는 일이 필요하면 ${rank(quick)}순위를 살펴보세요.`
+            : `짧은 일이 필요하면 ${rank(quick)}순위를 살펴보세요. ${formatMinutes(most ?? availableMinutes)} 이내 작업이라 다 못 끝낼 수 있어요.`,
+        );
+      }
     } else {
+      // 순위를 건너뛰어 권할 때는 그 까닭을 먼저 말한다
+      const jumped = passed.filter((s) => rank(s) < rank(picked[picked.length - 1]));
+      if (jumped.length) lines.push(`${day} 시간에는 ${ranks(jumped.map(rank))}까지 넣기 어려워, 마감이 먼저인 일을 골랐어요.`);
       const names = picked.slice(0, 3).map(rank);
       lines.push(names.length > 1 ? `${day}은 ${ranks(names)}를 목표로 해 보세요.` : `${day}은 ${names[0]}순위부터 시작해 보세요.`);
     }
 
-    const rest = ordered.filter((s) => !(split ? picked.slice(0, 2) : picked).includes(s));
+    const rest = ordered.filter((s) => !picked.includes(s));
     const tomorrow = rest.filter((s) => !dueNow(s) && s.d === 1).length;
     // 오늘·지난 마감의 조정 안내는 각 작업 카드에 있어 여기서 되풀이하지 않는다
     const later = rest.length - rest.filter(dueNow).length - tomorrow;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** 이 시간이 지나도 응답이 없으면 지연 안내로 바꾼다(실제 진행률이 아니므로 숫자는 보이지 않는다) */
 export const SLOW_AFTER_MS = 8_000;
@@ -23,13 +23,18 @@ export function clampLoadingHeight(prev: number | null) {
 
 export default function RecommendLoading({ prevHeight = null }: { prevHeight?: number | null }) {
   const [slow, setSlow] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // 로딩이 하단 고정 버튼 뒤에 가리지 않게 보이는 위치로 옮긴다(이미 보이면 움직이지 않는다)
+    box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
   useEffect(() => {
     const t = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     return () => clearTimeout(t);
   }, []);
 
   return (
-    <div role="status" aria-live="polite" style={{ minHeight: clampLoadingHeight(prevHeight) }} className="flex flex-col items-center justify-center px-4 py-8 text-center">
+    <div ref={box} role="status" aria-live="polite" style={{ minHeight: clampLoadingHeight(prevHeight) }} className="flex scroll-mb-[calc(112px+env(safe-area-inset-bottom))] flex-col items-center justify-center px-4 py-8 text-center">
       <svg aria-hidden="true" width="140" height="140" viewBox="0 0 140 140" className="block">
         <circle cx="70" cy="70" r="64.5" fill="none" stroke="var(--color-line)" strokeWidth="11" />
         <circle

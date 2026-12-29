@@ -37,6 +37,8 @@ interface EventMap {
     duration_ms: number;
     is_retry: boolean;
     error_code?: string;
+    /** 실패 지점(열거값). 같은 AI_TIMEOUT이라도 서버 응답인지 화면 대기 초과인지 구분한다 */
+    failure_source?: "server" | "client_timeout" | "bad_response" | "network";
     model?: string;
     attempts?: number;
   };

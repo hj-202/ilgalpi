@@ -130,15 +130,15 @@ it("함께 알려 준 짧은 작업을 완료하면 그 문장만 빠진다", ()
   const notes = currentNotes(r.warnings, r.taskRankings, tasks, new Set()).join(" ");
   expect(r.warnings.join(" ")).toContain("2순위를 살펴보세요");
   expect(notes).not.toContain("2순위");
-  expect(notes).toContain("1순위는 나눠서");
+  expect(notes).toContain("1순위는 30분에 다 끝내기 어려울 수 있어");
 });
 
 describe("가용시간별 안내: 순위는 같고, 그 시간에 할 것만 달라진다", () => {
   const rows: Row[] = [["제안서 마감 작성", 0, "18:00", H, "long"], ["고객 회신", 0, null, M, "short"], ["팀 회의 자료", 1, null, H, "medium"], ["영수증 정리", null, null, L, "short"]];
   const at = (avail: number) => runScenario({ id: "a", what: "", now: "10:00", avail, rows, expect: [] });
   it.each([
-    [30, "짧게 처리할 일이 필요하면 3순위를 살펴보세요."],
-    [60, "짧게 처리할 일이 필요하면 3순위를 살펴보세요."],
+    [30, "짧은 일이 필요하면 3순위를 살펴보세요. 1시간 이내 작업이라 다 못 끝낼 수 있어요."], // 최대 1시간이라 완료를 장담하지 않는다
+    [60, "끝낼 수 있는 일이 필요하면 3순위를 살펴보세요."],
     [180, "오늘은 1·3순위를 목표로 해 보세요."],
     [270, "오늘은 1~3순위를 목표로 해 보세요."],
   ])("%i분", (avail, line) => {
@@ -176,5 +176,23 @@ describe("자정 이후의 저장 결과", () => {
     const rec = { generatedAt: new Date(`${TODAY}T23:00:00`).toISOString() } as Parameters<typeof expiredSince>[0];
     expect(expiredSince(rec, tasks, new Date(`${TODAY}T23:58:00`)).size).toBe(0);
     expect([...expiredSince(rec, tasks, new Date("2026-12-30T00:05:00"))]).toEqual(["오늘 일"]);
+  });
+});
+
+describe("마감 순서와 순위가 엇갈릴 때의 근거", () => {
+  const rows: Row[] = [["제안서 마감 작성", 0, "18:00", H, "long"], ["고객 회신", 0, null, M, "short"], ["팀 회의 자료", 1, null, H, "medium"]];
+  const run = (avail: number) => runScenario({ id: "why", what: "", now: "10:00", avail, rows, expect: [] });
+  const reason = (id: string) => run(300).taskRankings.find((x) => x.taskId === id)!.reason;
+  it("내일 마감이 위에 놓인 까닭을 두 카드 모두 중요도로 말한다", () => {
+    expect(reason("팀 회의 자료")).toContain("중요도가 높아");
+    expect(reason("고객 회신")).toContain("중요도가 보통이라");
+  });
+  it("순위를 건너뛰어 권하면 까닭을 말하고, 그대로 권하면 말하지 않는다", () => {
+    expect(run(180).warnings).toContain("오늘 시간에는 2순위까지 넣기 어려워, 마감이 먼저인 일을 골랐어요.");
+    expect(run(270).warnings.join()).not.toContain("넣기 어려워");
+  });
+  it("시간 부족 조정 안내는 한 카드에만 붙는다", () => {
+    const r = runScenario({ id: "once", what: "", now: "10:00", avail: 60, rows: [1, 2, 3, 4].map((i): Row => [`일 ${i}`, 0, null, H, "medium"]), expect: [] });
+    expect(r.taskRankings.filter((x) => /범위를 줄일|꼭 필요한 부분/.test(x.reason))).toHaveLength(1);
   });
 });

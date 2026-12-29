@@ -11,7 +11,7 @@ import { isRecommendationStale } from "@/lib/fingerprint";
 import { recommendDisabledHint } from "@/lib/hintPolicy";
 import { ERROR_MESSAGES } from "@/lib/messages";
 import { basicRecommend } from "@/lib/recommend/basic";
-import { executeRecommend } from "@/lib/recommend/execute";
+import { executeRecommend, type FailureSource } from "@/lib/recommend/execute";
 import { failureAction, FALLBACK_FAILED_MESSAGE } from "@/lib/recommend/failure";
 import { buildRecommendRequest, createStoredRecommendation, getActiveProjects, getIncompleteTasks } from "@/lib/recommend/buildRequest";
 import type { AppState, RecommendErrorCode, RecommendResponse } from "@/lib/types";
@@ -152,6 +152,7 @@ export default function HomeView({
     setNotice(null);
     if (rec) setViewRec(true);
     let failure: RecommendErrorCode | null = null;
+    let source: FailureSource | undefined;
     let meta: { model: string; attempts: number } | null = null;
     try {
       // 요청 생성·전송 중 어떤 예외가 나도 오류 코드로 돌려받는다(생성 실패는 INVALID_REQUEST). 아래 finally가 로딩을 푼다
@@ -169,6 +170,7 @@ export default function HomeView({
       );
       if (!result.ok) {
         failure = result.code;
+        source = result.source;
       } else {
         const { request, data } = result;
         meta = data.meta;
@@ -200,18 +202,19 @@ export default function HomeView({
       return;
     }
     const info = ERROR_MESSAGES[failure];
+    const failed = { duration_ms, is_retry: isRetry, error_code: failure, ...(source && { failure_source: source }) };
     const showError = (message: string, canRetry: boolean) => {
       if (show) setNotice({ kind: "error", message, canRetry });
     };
     if (failureAction(failure, rec !== null && !stale) === "error") {
       // 입력 오류이거나, 최신 결과가 이미 있어 오류만으로 대체하거나 지우지 않는 경우
-      track("Recommendation Completed", { outcome: "error", duration_ms, is_retry: isRetry, error_code: failure });
+      track("Recommendation Completed", { outcome: "error", ...failed });
       showError(info.message, info.canRetry);
     } else if (storeBasic(excludedCompletedCount, show)) {
-      track("Recommendation Completed", { outcome: "fallback", duration_ms, is_retry: isRetry, error_code: failure });
+      track("Recommendation Completed", { outcome: "fallback", ...failed });
     } else {
       // 조건 기반 추천까지 만들지 못한 최종 실패: 오류 안내와 재시도를 제공한다
-      track("Recommendation Completed", { outcome: "error", duration_ms, is_retry: isRetry, error_code: failure });
+      track("Recommendation Completed", { outcome: "error", ...failed });
       showError(FALLBACK_FAILED_MESSAGE, true);
     }
   };

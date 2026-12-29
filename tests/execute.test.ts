@@ -53,7 +53,7 @@ describe("executeRecommend", () => {
 
   it("서버 오류 응답은 해당 오류 코드를 돌려준다(기본 추천 전환 대상 유지)", async () => {
     const result = await executeRecommend(() => request, async () => ({ ok: false, error: { code: "AI_RATE_LIMITED", message: "x" } }));
-    expect(result).toEqual({ ok: false, code: "AI_RATE_LIMITED" });
+    expect(result).toEqual({ ok: false, code: "AI_RATE_LIMITED", source: "server" });
     expect(failureAction("AI_RATE_LIMITED", false)).toBe("fallback");
   });
 
@@ -64,7 +64,14 @@ describe("executeRecommend", () => {
     const network = await executeRecommend(() => request, async () => {
       throw named("TypeError");
     });
-    expect(timeout).toEqual({ ok: false, code: "AI_TIMEOUT" });
-    expect(network).toEqual({ ok: false, code: "NETWORK_ERROR" });
+    expect(timeout).toEqual({ ok: false, code: "AI_TIMEOUT", source: "client_timeout" });
+    expect(network).toEqual({ ok: false, code: "NETWORK_ERROR", source: "network" });
+    const bad = await executeRecommend(() => request, async () => JSON.parse("<html>"));
+    expect(bad).toEqual({ ok: false, code: "NETWORK_ERROR", source: "bad_response" });
+    // 서버가 알려 준 AI 타임아웃·외부 AI 오류는 화면 타임아웃과 구분된다
+    for (const code of ["AI_TIMEOUT", "AI_UPSTREAM_ERROR"] as const) {
+      const fromServer = await executeRecommend(() => request, async () => ({ ok: false, error: { code, message: "x" } }));
+      expect(fromServer).toEqual({ ok: false, code, source: "server" });
+    }
   });
 });

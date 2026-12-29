@@ -105,7 +105,7 @@ describe("동일 조건·가용 시간", () => {
   it("가용 시간보다 긴 작업은 나눠 하도록 안내한다", () => {
     const r = run([mk("big", { imp: "high", effort: "long" }), mk("small", { effort: "short" })], 60);
     expect(reason(r, "big")).toContain("나눠서");
-    expect(r.warnings.join()).toContain("나눠서");
+    expect(r.warnings.join()).toContain("다 끝내기 어려울 수 있어 일부부터");
   });
   it("오늘이 아닌 날의 계획은 '이날'로 말한다", () => {
     const r = basicRecommend({ tasks: [mk("a", { effort: "long" }), mk("b", { effort: "long" })], projects: [], availableMinutes: 120, today: TODAY, planDate: "2026-12-31", nowTime: "10:00" });

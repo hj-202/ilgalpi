@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useScrollable } from "@/hooks/useScrollable";
 import { formatMonthDay } from "@/lib/date";
 import { currentNotes, EXPIRED_REASON, expiredSince } from "@/lib/recommend/display";
@@ -86,6 +86,9 @@ export function RecommendResult({
   notice: PanelNotice | null;
   onRetry: () => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // 로딩을 보이려고 내려간 화면에서 결과 제목이 헤더 뒤에 남지 않게 한다(이미 보이면 움직이지 않는다)
+  useEffect(() => heading.current?.scrollIntoView({ block: "nearest" }), []);
   const taskById = new Map(dayTasks.map((t) => [t.id, t]));
   const projectById = new Map(projects.map((p) => [p.id, p]));
   const ranked = rec ? rec.taskRankings.filter((r) => taskById.has(r.taskId)) : [];
@@ -94,17 +97,19 @@ export function RecommendResult({
   const summary = !rec
     ? []
     : rec.recommendationType === "basic"
-      ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...(rec.userContext ? [CONTEXT_NOT_APPLIED] : []), ...currentNotes(rec.warnings, rec.taskRankings, dayTasks, expired)]
+      ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...currentNotes(rec.warnings, rec.taskRankings, dayTasks, expired)]
       : currentNotes(fitNote(rec.warnings), rec.taskRankings, dayTasks, expired); // 이전에 저장한 긴 안내도 같은 한도로 보여준다
 
   return (
     <section aria-labelledby="rec-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="rec-title" className="text-head-sm font-bold">
+        <h2 ref={heading} id="rec-title" className="scroll-mt-20 text-head-sm font-bold">
           {title}
         </h2>
         {rec && <TypeBadge type={rec.recommendationType} />}
       </div>
+
+      {rec?.recommendationType === "basic" && rec.userContext && <p className="-mt-1 text-caption-md text-subtle">{CONTEXT_NOT_APPLIED}</p>}
 
       {notice && (
         <div role="alert" className="flex items-start justify-between gap-2 rounded-xl bg-danger-soft px-4 py-3 text-caption-md text-danger-ink">

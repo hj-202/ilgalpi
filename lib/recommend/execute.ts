@@ -2,7 +2,10 @@ import type { RecommendErrorCode, RecommendRequest, RecommendResponse } from "..
 
 export type ExecuteResult =
   | { ok: true; request: RecommendRequest; data: Extract<RecommendResponse, { ok: true }> }
-  | { ok: false; code: RecommendErrorCode };
+  | { ok: false; code: RecommendErrorCode; source?: FailureSource };
+
+/** 실패가 어디서 났는지(분석용). server=서버가 오류 코드를 돌려줌(AI 오류 포함), client_timeout=화면 대기 한도 초과, bad_response=응답 해석 실패, network=전송 실패 */
+export type FailureSource = "server" | "client_timeout" | "bad_response" | "network";
 
 /**
  * 추천 요청 1건을 만들고 보낸다. 어떤 단계에서 예외가 나도 던지지 않고 오류 코드로 돌려준다.
@@ -22,8 +25,11 @@ export async function executeRecommend(
   }
   try {
     const data = await send(request);
-    return data.ok ? { ok: true, request, data } : { ok: false, code: data.error.code };
+    return data.ok ? { ok: true, request, data } : { ok: false, code: data.error.code, source: "server" };
   } catch (err) {
-    return { ok: false, code: (err as Error)?.name === "TimeoutError" ? "AI_TIMEOUT" : "NETWORK_ERROR" };
+    const name = (err as Error)?.name;
+    // 오류 코드는 기존 분석과 이어지도록 그대로 두고, 구분은 source로 한다
+    if (name === "TimeoutError") return { ok: false, code: "AI_TIMEOUT", source: "client_timeout" };
+    return { ok: false, code: "NETWORK_ERROR", source: name === "SyntaxError" ? "bad_response" : "network" };
   }
 }

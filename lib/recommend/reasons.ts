@@ -15,7 +15,7 @@ const sameConditions = (a: Scored, b: Scored) =>
   a.task.dueDate === b.task.dueDate && a.task.dueTime === b.task.dueTime && a.task.importance === b.task.importance && a.task.effort === b.task.effort;
 
 /** 이 작업의 마감·중요도를 설명하는 문장 후보. 앞의 것부터 쓰고, 이미 쓴 문장이면 다음 것을 쓴다 */
-function basis(x: Scored, ahead: Scored[]): string[] {
+function basis(x: Scored, ahead: Scored[], behind: Scored[]): string[] {
   const { task, d, pressure } = x;
   const imp = task.importance;
   // 더 급한 일 뒤에 놓인 경우, 왜 뒤인지 함께 말한다
@@ -36,6 +36,16 @@ function basis(x: Scored, ahead: Scored[]): string[] {
     return imp === "high"
       ? ["중요한 일의 마감이 다가오고 있어요. 여유가 더 줄기 전에 시작해 보세요."]
       : ["마감이 다가오고 있어요. 시간이 남아 있을 때 먼저 끝내 보세요."];
+  }
+  // 마감 순서와 순위가 엇갈리면, 왜 그렇게 놓였는지(중요도)를 말한다
+  const level = { high: 2, medium: 1, low: 0 };
+  const later = (o: Scored) => o.d === null || o.d > 0;
+  if (d === 0 && ahead.some((a) => later(a) && level[a.task.importance] > level[imp])) {
+    const name = imp === "medium" ? "보통" : "낮음";
+    return [`오늘 마감이지만 중요도가 ${name}이라, 중요도가 더 높은 일 다음에 뒀어요.`, `오늘까지지만 중요도가 ${name}이라 순서는 뒤예요.`];
+  }
+  if (d === 1 && imp === "high" && behind.some((b) => b.d === 0 && level[b.task.importance] < level[imp])) {
+    return ["마감은 내일이지만 중요도가 높아, 중요도가 더 낮은 오늘 마감 일보다 앞에 뒀어요."];
   }
   // 맨 앞 작업에는 '다른 일 뒤에'라는 말을 쓰지 않는다
   if (!ahead.length) return [top(x)];
@@ -105,13 +115,15 @@ export function explainAll(ordered: Scored[], deps: Dependency[], availableMinut
   const used = new Set<string>();
   const day = isToday ? "오늘" : "이날";
   let planned = 0; // 이 작업 앞까지의 예상 시간
+  // 시간 부족 안내는 종류(조정/미루기)마다 처음 해당하는 카드에만 붙인다. 같은 말이 카드마다 반복되지 않게 한다
+  const noted = { adjust: false, defer: false };
 
   return ordered.map((x, i) => {
     const before = planned;
     const need = x.task.effort ? TYPICAL[x.task.effort] : 0;
     planned += need;
     const related = relation(x, deps, byId);
-    const candidates = basis(x, ordered.slice(0, i));
+    const candidates = basis(x, ordered.slice(0, i), ordered.slice(i + 1));
     let text = related ?? candidates.find((c) => !used.has(c)) ?? candidates[0];
     used.add(text);
     if (related) return text;
@@ -123,8 +135,13 @@ export function explainAll(ordered: Scored[], deps: Dependency[], availableMinut
     else if (split) extras.push(`${day} 가용시간보다 길 수 있어 나눠서 진행해 보세요.`);
     else if (need > 0 && before > 0 && before + need > availableMinutes && x.pressure === "open") {
       // 가용 시간을 넘는 자리: 오늘까지인 일은 미루라고 하지 않고, 마감이 내일인 일도 옮기라고 하지 않는다
-      if (x.d === 0) extras.push(`${day} 시간이 모자랄 수 있으니 범위를 줄일 수 있는지 살펴보세요.`, "남은 시간에 맞춰 꼭 필요한 부분부터 해 보세요.");
-      else if (x.d === null || x.d >= 2) extras.push(`${day} 시간이 부족하면 다른 날에 해도 괜찮아요.`);
+      if (x.d === 0 && !noted.adjust) {
+        extras.push(`${day} 시간이 모자랄 수 있으니 범위를 줄일 수 있는지 살펴보세요.`);
+        noted.adjust = true;
+      } else if ((x.d === null || x.d >= 2) && !noted.defer) {
+        extras.push(`${day} 시간이 부족하면 다른 날에 해도 괜찮아요.`);
+        noted.defer = true;
+      }
     }
     const twin = ordered.find((o, j) => j !== i && sameConditions(o, x) && !deps.some((d) => d.before === o.task.id || d.after === o.task.id));
     if (twin) {
