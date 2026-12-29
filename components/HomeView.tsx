@@ -26,7 +26,7 @@ import RecommendLoading from "./RecommendLoading";
 import CompletionToast from "./CompletionToast";
 import { BottomActionBar, RecommendResult, type PanelNotice } from "./RecommendSection";
 
-const CLIENT_TIMEOUT_MS = 45_000;
+const CLIENT_TIMEOUT_MS = 23_000;
 /** 요청 소요 시간 측정용(이벤트 처리 중에만 호출) */
 const clock = () => performance.now();
 

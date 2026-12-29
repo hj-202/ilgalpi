@@ -319,3 +319,30 @@ describe("요청 검증: dueTime / effort", () => {
     expect(validateRecommendRequest({ ...request(), currentTime: "25:00" }).ok).toBe(false);
   });
 });
+
+describe("AI 요청의 시간 상한", () => {
+  it("모델이 모두 응답하지 않아도 20초에 AI_TIMEOUT으로 끝난다(12초 + 남은 8초, 모의 응답)", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("timeout", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    const fetchMock = vi.fn((_url: string, init: RequestInit) => new Promise<Response>((_, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason))));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    try {
+      let done: Awaited<ReturnType<typeof call>> | undefined;
+      void call(request()).then((r) => (done = r));
+      await vi.advanceTimersByTimeAsync(19_999);
+      expect(done).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(done!.status).toBe(504);
+      expect(done!.data.ok === false && done!.data.error.code).toBe("AI_TIMEOUT");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+});

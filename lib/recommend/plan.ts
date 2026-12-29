@@ -78,6 +78,8 @@ export function dependentsOf(id: string, deps: Dependency[]): string[] {
 const SUBMIT = /제출|접수|신청|발송|지원(?=\s*$|\s*\(|\s*하기|\s*마감)/;
 /** 제출 뒤에 하는 일은 선행 작업으로 보지 않는다 */
 const AFTERWARD = /면접|후속|회신|결과|피드백|정산/;
+/** 선행 작업은 제출할 것을 만드는 일이어야 한다. 대상 단어만 같은 일(영어 단어 암기 → 영어 시험 접수)은 잇지 않는다 */
+const PREP = /이력서|포폴|포트폴리오|자소서|자기소개서|지원서|신청서|제안서|기획안|보고서|견적서|계획서|서류|원고|초안|증빙|작성/;
 /** 같은 대상이라는 근거가 되지 않는 흔한 말 */
 const COMMON = new Set([
   "정리", "작성", "제출", "접수", "신청", "발송", "지원", "지원서", "준비", "보완", "보강", "개선", "수정", "추가", "확인", "검토", "완료", "진행",
@@ -99,7 +101,7 @@ export function inferDependencies(tasks: PlanTask[]): Dependency[] {
   for (const final of tasks.filter((t) => SUBMIT.test(t.title))) {
     const target = keywords(final.title);
     for (const prep of tasks) {
-      if (SUBMIT.test(prep.title) || AFTERWARD.test(prep.title)) continue;
+      if (SUBMIT.test(prep.title) || AFTERWARD.test(prep.title) || !PREP.test(prep.title)) continue;
       if (prep.dueDate && final.dueDate && prep.dueDate > final.dueDate) continue;
       if ([...keywords(prep.title)].some((w) => target.has(w))) deps.push({ before: prep.id, after: final.id });
     }

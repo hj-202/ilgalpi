@@ -94,8 +94,8 @@ export function RecommendResult({
   const summary = !rec
     ? []
     : rec.recommendationType === "basic"
-      ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...(rec.userContext ? [CONTEXT_NOT_APPLIED] : []), ...currentNotes(rec.warnings, dayTasks, expired)]
-      : currentNotes(fitNote(rec.warnings), dayTasks, expired); // 이전에 저장한 긴 안내도 같은 한도로 보여준다
+      ? ["마감·중요도·소요시간을 기준으로 실행 순서를 정리했어요.", ...(rec.userContext ? [CONTEXT_NOT_APPLIED] : []), ...currentNotes(rec.warnings, rec.taskRankings, dayTasks, expired)]
+      : currentNotes(fitNote(rec.warnings), rec.taskRankings, dayTasks, expired); // 이전에 저장한 긴 안내도 같은 한도로 보여준다
 
   return (
     <section aria-labelledby="rec-title" className="flex flex-col gap-3">

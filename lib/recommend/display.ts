@@ -4,7 +4,6 @@
  */
 import { truncate } from "../format";
 import type { StoredRecommendation, Task } from "../types";
-import { GUIDE_TITLE_MAX } from "./guide";
 
 export const EXPIRED_REASON = "추천받은 뒤 마감 시각이 지났어요. 아직 처리할 수 있는지 확인해 보세요.";
 export const EXPIRED_NOTE = "추천받은 뒤 마감이 지난 작업이 있어요. 다시 추천받으면 순서를 새로 정리해요.";
@@ -15,28 +14,34 @@ export function expiredSince(rec: StoredRecommendation, tasks: Task[], now: Date
   return new Set(
     tasks
       .filter((t) => {
-        if (t.isCompleted || !t.dueDate || !t.dueTime) return false;
-        const due = new Date(`${t.dueDate}T${t.dueTime}:00`).getTime();
+        if (t.isCompleted || !t.dueDate) return false;
+        // 시각이 없는 마감은 그날이 끝날 때 지난 것으로 본다
+        const due = new Date(`${t.dueDate}T${t.dueTime ?? "23:59"}:00`).getTime();
         return due > made && due < now.getTime();
       })
       .map((t) => t.id),
   );
 }
 
-const ORDER_LINE = /^(\S+은 )(.+)( 순서를 목표로 해 보세요\.)$/;
+const RANKS = /(\d+)(?:~(\d+)|((?:·\d+)*))순위/g;
+
+/** 안내 문장이 가리키는 순위 번호 */
+function ranksIn(line: string): number[] {
+  return [...line.matchAll(RANKS)].flatMap(([, first, last, more]) =>
+    last ? Array.from({ length: Number(last) - Number(first) + 1 }, (_, i) => Number(first) + i) : [first, ...(more ?? "").split("·").filter(Boolean)].map(Number),
+  );
+}
 
 /** 완료한 작업을 '하라'고 말하는 안내와, 지나간 마감을 앞둔 것처럼 말하는 안내를 걷어낸다 */
-export function currentNotes(lines: string[], tasks: Task[], expired: Set<string>): string[] {
+export function currentNotes(lines: string[], rankings: StoredRecommendation["taskRankings"], tasks: Task[], expired: Set<string>): string[] {
   if (expired.size) return [EXPIRED_NOTE];
-  // 24·30자는 이전에 저장한 안내의 인용 길이
-  const done = tasks.filter((t) => t.isCompleted).flatMap((t) => [GUIDE_TITLE_MAX, 24, 30].map((n) => `‘${truncate(t.title, n)}’`));
-  const mentionsDone = (text: string) => done.some((title) => text.includes(title));
-  return lines.flatMap((line) => {
-    if (!mentionsDone(line)) return [line];
-    // 권장 순서는 완료한 항목만 빼고 남긴다
-    const order = ORDER_LINE.exec(line);
-    const rest = order?.[2].split(" → ").filter((name) => !mentionsDone(name)) ?? [];
-    if (!order || !rest.length) return [];
-    return [rest.length > 1 ? `${order[1]}${rest.join(" → ")}${order[3]}` : `${order[1]}${rest[0]}부터 시작해 보세요.`];
+  const completed = tasks.filter((t) => t.isCompleted);
+  const doneRanks = new Set(rankings.filter((r) => completed.some((t) => t.id === r.taskId)).map((r) => r.rank));
+  // 제목을 인용한 안내(이전에 저장한 결과)는 길이가 달랐다
+  const titles = completed.flatMap((t) => [20, 24, 30].map((n) => `‘${truncate(t.title, n)}’`));
+  return lines.filter((line) => {
+    if (titles.some((title) => line.includes(title))) return false;
+    const named = ranksIn(line);
+    return !named.length || !named.every((n) => doneRanks.has(n));
   });
 }

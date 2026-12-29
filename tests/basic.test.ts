@@ -100,7 +100,7 @@ describe("basicRecommend", () => {
     const r = run(list, [], 60);
     expect(r.taskRankings[0].taskId).toBe("t-긴작업");
     expect(r.taskRankings).toHaveLength(2);
-    expect(r.warnings.join()).toContain("긴작업");
+    expect(r.warnings.join()).toContain("1순위를 나눠서"); // 안내는 제목 대신 순위 번호를 쓴다
     expect(run(list, [], 180).warnings.join()).not.toContain("긴작업");
   });
 

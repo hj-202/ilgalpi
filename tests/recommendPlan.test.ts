@@ -73,7 +73,7 @@ describe("기본 추천: 마감·의존성·가용 시간", () => {
     const tasks = [task("a", "보고서", { due: TODAY, imp: "high", effort: "medium" }), task("bb", "설계", { effort: "long" }), task("ccc", "메일", { effort: "short" })];
     const short = basic(tasks, 120).warnings.join(" ");
     expect(short).toContain("모두 끝내기는 어려워");
-    expect(short).toContain("‘보고서’ → ‘메일’ 순서"); // 2시간 안에 들어가는 상위 작업까지만
+    expect(short).toContain("1·2순위를 목표로"); // 2시간 안에 들어가는 상위 작업까지만
     expect(basic(tasks, 360).warnings).toEqual([]);
   });
 

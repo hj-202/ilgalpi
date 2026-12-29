@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { basicRecommend } from "../lib/recommend/basic";
 import { createStoredRecommendation } from "../lib/recommend/buildRequest";
 import { currentNotes, EXPIRED_NOTE, expiredSince } from "../lib/recommend/display";
+import { inferDependencies } from "../lib/recommend/plan";
 import type { Effort, Importance, Task } from "../lib/types";
 
 /*
@@ -70,12 +71,12 @@ describe("종합 안내의 타당성", () => {
   it("내일 마감 작업을 다른 날로 옮기라고 하지 않는다", () => {
     const r = runScenario({ id: "g1", what: "", now: "10:00", avail: 60, rows: [["오늘 일", 0, null, H, "medium"], ["내일 일", 1, null, M, "medium"]], expect: [] });
     const guide = r.warnings.join(" ");
-    expect(guide).toContain("내일 마감인 1개");
+    expect(guide).toContain("내일 마감 1개");
     expect(guide).not.toContain("다른 날로");
   });
   it("지난 작업을 '오늘까지'로 부르지 않고, 급한 작업 안내를 되풀이하지 않는다", () => {
     const guide = runScenario(scenario("S3")).warnings.join(" ");
-    expect(guide.match(/범위를 줄이/g)!.length).toBeLessThanOrEqual(2);
+    expect(guide).not.toContain("범위를 줄이"); // 조정 안내는 카드에서 한 번만
     expect(guide).not.toContain("나눠서 진행");
     expect(guide).not.toContain("오늘까지인");
   });
@@ -86,18 +87,13 @@ describe("종합 안내의 타당성", () => {
     expect(expiredSince(rec, tasks, new Date(`${TODAY}T14:20:00`)).size).toBe(0);
     const late = expiredSince(rec, tasks, new Date(`${TODAY}T14:31:00`));
     expect([...late]).toEqual(["택배 접수"]);
-    expect(currentNotes(rec.warnings, tasks, late)).toEqual([EXPIRED_NOTE]);
-  });
-  it("권장 순서에서는 완료한 항목만 빼고 남긴다", () => {
-    const s = scenario("S6");
-    const tasks = toTasks(s.rows).map((t) => ({ ...t, isCompleted: t.id === "회의 자료 인쇄" }));
-    const line = "오늘은 ‘회의 자료 인쇄’(14:00 마감) → ‘B사 포트폴리오 정리’ → ‘B사 서류 제출’ 순서를 목표로 해 보세요.";
-    expect(currentNotes([line], tasks, new Set())).toEqual(["오늘은 ‘B사 포트폴리오 정리’ → ‘B사 서류 제출’ 순서를 목표로 해 보세요."]);
+    expect(currentNotes(rec.warnings, rec.taskRankings, tasks, late)).toEqual([EXPIRED_NOTE]);
   });
   it("완료한 작업을 가리키는 안내는 보여주지 않는다", () => {
     const s = scenario("S2");
     const tasks = toTasks(s.rows).map((t) => (t.id === "택배 접수" ? { ...t, isCompleted: true } : t));
-    expect(currentNotes(runScenario(s).warnings, tasks, new Set()).join()).not.toContain("택배");
+    const r = runScenario(s);
+    expect(currentNotes(r.warnings, r.taskRankings, tasks, new Set()).join()).not.toContain("1순위");
   });
 });
 
@@ -124,5 +120,61 @@ describe("무작위 조합의 불변 조건(고정 시드 3000회)", () => {
       }
       if (!rows.some(([, d]) => d === null || d > 1)) expect(r.warnings.join()).not.toContain("다른 날로");
     }
+  });
+});
+
+it("함께 알려 준 짧은 작업을 완료하면 그 문장만 빠진다", () => {
+  const rows: Row[] = [["긴 일", 0, "18:00", H, "long"], ["짧은 일", 0, null, M, "short"]];
+  const r = runScenario({ id: "q", what: "", now: "10:00", avail: 30, rows, expect: [] });
+  const tasks = toTasks(rows).map((t) => ({ ...t, isCompleted: t.id === "짧은 일" }));
+  const notes = currentNotes(r.warnings, r.taskRankings, tasks, new Set()).join(" ");
+  expect(r.warnings.join(" ")).toContain("2순위를 살펴보세요");
+  expect(notes).not.toContain("2순위");
+  expect(notes).toContain("1순위는 나눠서");
+});
+
+describe("가용시간별 안내: 순위는 같고, 그 시간에 할 것만 달라진다", () => {
+  const rows: Row[] = [["제안서 마감 작성", 0, "18:00", H, "long"], ["고객 회신", 0, null, M, "short"], ["팀 회의 자료", 1, null, H, "medium"], ["영수증 정리", null, null, L, "short"]];
+  const at = (avail: number) => runScenario({ id: "a", what: "", now: "10:00", avail, rows, expect: [] });
+  it.each([
+    [30, "짧게 처리할 일이 필요하면 3순위를 살펴보세요."],
+    [60, "짧게 처리할 일이 필요하면 3순위를 살펴보세요."],
+    [180, "오늘은 1·3순위를 목표로 해 보세요."],
+    [270, "오늘은 1~3순위를 목표로 해 보세요."],
+  ])("%i분", (avail, line) => {
+    const r = at(avail);
+    expect(r.taskRankings.map((x) => x.taskId)).toEqual(["제안서 마감 작성", "팀 회의 자료", "고객 회신", "영수증 정리"]);
+    expect(r.warnings).toContain(line);
+    expect(r.warnings.join()).not.toContain("‘"); // 안내는 제목을 되풀이하지 않는다
+  });
+});
+
+it("모두 들어가는 시간(5시간)이면 부족 안내를 하지 않는다", () => {
+  const r = runScenario({ id: "a5", what: "", now: "10:00", avail: 300, rows: [["긴 일", 0, "18:00", H, "long"], ["짧은 일", 0, null, M, "short"]], expect: [] });
+  expect(r.warnings.join()).not.toContain("가용시간");
+});
+
+describe("제목 기반 선후 관계", () => {
+  const linked = (prep: string, final: string) => inferDependencies(toTasks([[prep, null, null, L, "long"], [final, 0, "18:00", H, "short"]])).length > 0;
+  it.each([
+    ["영어 단어 암기", "영어 시험 접수"],
+    ["UI 트렌드 읽기", "UI 컨퍼런스 신청"],
+    ["회사 비품 점검", "회사 보험 신청"],
+    ["운동 영상 보기", "운동 대회 신청"],
+    ["A사 미팅 참석", "A사 견적서 발송"],
+  ])("대상 단어만 같으면 잇지 않는다: %s → %s", (prep, final) => expect(linked(prep, final)).toBe(false));
+  it.each([
+    ["A사 포트폴리오 정리", "A사 지원"],
+    ["B사 이력서 수정", "B사 서류 제출"],
+    ["정부지원금 서류 준비", "정부지원금 신청"],
+  ])("제출할 것을 만드는 일은 잇는다: %s → %s", (prep, final) => expect(linked(prep, final)).toBe(true));
+});
+
+describe("자정 이후의 저장 결과", () => {
+  it("시각 없는 오늘 마감도 날짜가 바뀌면 지난 것으로 알린다", () => {
+    const tasks = toTasks([["오늘 일", 0, null, H, "short"], ["내일 일", 1, null, M, "short"]]);
+    const rec = { generatedAt: new Date(`${TODAY}T23:00:00`).toISOString() } as Parameters<typeof expiredSince>[0];
+    expect(expiredSince(rec, tasks, new Date(`${TODAY}T23:58:00`)).size).toBe(0);
+    expect([...expiredSince(rec, tasks, new Date("2026-12-30T00:05:00"))]).toEqual(["오늘 일"]);
   });
 });
