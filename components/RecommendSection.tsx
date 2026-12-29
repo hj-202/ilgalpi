@@ -88,7 +88,10 @@ export function RecommendResult({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // 로딩을 보이려고 내려간 화면에서 결과 제목이 헤더 뒤에 남지 않게 한다(이미 보이면 움직이지 않는다)
-  useEffect(() => heading.current?.scrollIntoView({ block: "nearest" }), []);
+  // 본문을 중괄호로 감싼다: 최신 브라우저의 scrollIntoView는 Promise를 돌려주는데, effect가 그것을 반환하면 화면이 사라질 때 앱이 죽는다
+  useEffect(() => {
+    heading.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   const taskById = new Map(dayTasks.map((t) => [t.id, t]));
   const projectById = new Map(projects.map((p) => [p.id, p]));
   const ranked = rec ? rec.taskRankings.filter((r) => taskById.has(r.taskId)) : [];
