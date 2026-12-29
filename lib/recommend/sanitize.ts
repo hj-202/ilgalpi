@@ -60,6 +60,13 @@ function batchim(word: string): 0 | 1 | 2 {
   return /[036mn]/i.test(c) ? 1 : 0;
 }
 
+/** 받침에 맞는 조사를 고른다. `으로/로`는 ㄹ 받침이면 '로' */
+export function josa(word: string, withFinal: string, without: string): string {
+  const b = batchim(word);
+  if (withFinal === "으로") return b === 1 ? withFinal : without;
+  return b === 0 ? without : withFinal;
+}
+
 /** 바꿔 넣은 말 뒤의 조사를 받침에 맞춘다 */
 export function withParticle(word: string, shown: string, rest: string): string {
   const m = /^(은\(는\)|이\(가\)|을\(를\)|과\(와\)|\(으\)로|으로|은|는|이|가|을|를|과|와|로)(?=$|[^가-힣]|는|도|만|의|부터|까지|서|써)/.exec(rest);

@@ -75,7 +75,7 @@ describe("서버 로그: 호출별 모델·결과·토큰·429", () => {
     expect(line).not.toContain(SECRET_TITLE);
   });
 
-  it("두 모델 모두 429: 실패 로그에도 호출 기록과 429가 남고 사용자 응답은 기존과 같다", async () => {
+  it("모든 모델 429: 실패 로그에도 호출 기록과 429가 남고 사용자 응답은 기존과 같다", async () => {
     vi.stubEnv("GEMINI_API_KEY", SECRET_KEY);
     vi.stubEnv("GEMINI_MODEL", "");
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ error: { message: "quota" } }), { status: 429 }));
@@ -84,10 +84,10 @@ describe("서버 로그: 호출별 모델·결과·토큰·429", () => {
     const res = await post();
     expect(res.status).toBe(429);
     expect((await res.json()).error.code).toBe("AI_RATE_LIMITED");
-    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(fetchFn).toHaveBeenCalledTimes(3);
     const p = JSON.parse(String(err.mock.calls[0][0]));
     expect(p).toMatchObject({ outcome: "fail", code: "AI_RATE_LIMITED", rateLimited: true });
-    expect(p.calls).toHaveLength(2);
+    expect(p.calls).toHaveLength(3);
     expect(p.calls.every((c: { status: number }) => c.status === 429)).toBe(true);
   });
 

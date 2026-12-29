@@ -1,0 +1,110 @@
+/*
+ * 기본 추천의 점수·정렬. 마감까지 남은 시간, 중요도, 예상 규모, 선후 관계를 함께 본다.
+ * 점수 = 긴급도(마감) + 당일 시간 압박 + 큰 작업 조기 착수 + 중요도
+ */
+import { daysUntilDue } from "../date";
+import type { Effort, Importance, Task } from "../types";
+import { dependentsOf, type Dependency } from "./plan";
+
+/**
+ * 마감 상황. overdue=지남, short=남은 시간이 최소 소요보다 짧음, imminent=1시간 이내,
+ * soon=3시간 이내이거나 시작을 미루기 어려움, open=그 밖
+ */
+export type Pressure = "overdue" | "short" | "imminent" | "soon" | "open";
+
+export interface Scored {
+  task: Task;
+  /** 마감까지 남은 날. 마감이 없으면 null */
+  d: number | null;
+  /** 지금부터 마감까지 남은 분(시각이 없으면 그날 끝). 현재 시각을 모르면 null */
+  left: number | null;
+  pressure: Pressure;
+  score: number;
+  /** 마감 시점(30분 단위). 점수가 같을 때 비교한다 */
+  deadline: number;
+}
+
+/** 규모 구간의 하한 / 대표값 / 상한(분). 상한 null은 끝이 없음. 미정은 합산하지 않는다 */
+export const AT_LEAST: Record<Effort, number> = { short: 0, medium: 60, long: 120 };
+export const TYPICAL: Record<Effort, number> = { short: 30, medium: 90, long: 150 };
+export const AT_MOST: Record<Effort, number | null> = { short: 60, medium: 120, long: null };
+
+const IMPORTANCE_SCORE: Record<Importance, number> = { high: 60, medium: 35, low: 10 };
+const IMPORTANCE_ORDER: Record<Importance, number> = { high: 0, medium: 1, low: 2 };
+const EFFORT_ORDER: Record<Effort, number> = { short: 0, medium: 1, long: 2 };
+
+function urgencyScore(d: number | null, overdue: boolean): number {
+  if (overdue) return 100;
+  if (d === null) return 20; // 마감 없음을 최하위로 고정하지 않음
+  if (d === 0) return 90;
+  if (d === 1) return 75;
+  if (d <= 3) return 55;
+  if (d <= 7) return 35;
+  if (d <= 14) return 20;
+  return 10;
+}
+
+const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+
+export function scoreTasks(tasks: Task[], deps: Dependency[], today: string, nowTime?: string): Scored[] {
+  return tasks.map((task) => {
+    const d = daysUntilDue(task.dueDate, today);
+    const end = d === null ? null : d * 1440 + toMin(task.dueTime ?? "23:59");
+    const left = end === null || !nowTime ? null : end - toMin(nowTime);
+    const overdue = d !== null && (d < 0 || (d === 0 && left !== null && task.dueTime !== null && left < 0));
+    // 먼저 해야 하는 작업의 시간까지 있어야 이 작업을 끝낼 수 있다
+    const chain = [task, ...tasks.filter((p) => dependentsOf(p.id, deps).includes(task.id))];
+    const sum = (table: Record<Effort, number>) => chain.reduce((n, t) => n + (t.effort ? table[t.effort] : 0), 0);
+
+    let pressure: Pressure = overdue ? "overdue" : "open";
+    let boost = 0;
+    if (!overdue && left !== null && d !== null) {
+      if (left < sum(AT_LEAST)) [pressure, boost] = ["short", 30];
+      else if (d === 0 && left <= 60) [pressure, boost] = ["imminent", 40];
+      else if (d === 0 && (left <= 180 || left - sum(TYPICAL) <= 60)) [pressure, boost] = ["soon", 28];
+      else if (d === 0 && left <= 360 && task.dueTime !== null) boost = 10;
+    }
+    // 규모가 큰 작업은 마감이 며칠 남았을 때 미리 착수해야 한다. 마감이 없거나 먼 작업은 크다는 이유로 올리지 않는다
+    const earlyStart = task.effort === "long" && d !== null && d >= 1 && d <= 3 ? 5 : 0;
+    const score = urgencyScore(d, overdue) + boost + earlyStart + IMPORTANCE_SCORE[task.importance];
+    return { task, d, left, pressure, score, deadline: end === null ? Number.POSITIVE_INFINITY : Math.floor(end / 30) };
+  });
+}
+
+/** 점수 → 마감 시점 → 중요도 → 규모(작은 것 먼저) → 모두 같으면 등록 순서 */
+export function compareScored(a: Scored, b: Scored): number {
+  if (b.score !== a.score) return b.score - a.score;
+  if (a.deadline !== b.deadline) return a.deadline < b.deadline ? -1 : 1;
+  const importance = IMPORTANCE_ORDER[a.task.importance] - IMPORTANCE_ORDER[b.task.importance];
+  if (importance !== 0) return importance;
+  const effort = (a.task.effort ? EFFORT_ORDER[a.task.effort] : 1) - (b.task.effort ? EFFORT_ORDER[b.task.effort] : 1);
+  return effort !== 0 ? effort : a.task.createdAt.localeCompare(b.task.createdAt);
+}
+
+/**
+ * 정렬한 뒤 선후 관계를 반영한다.
+ * - 급한 후행 작업이 있으면 선행 작업이 그 앞자리로 올라온다
+ * - 선행 작업 바로 뒤에 후행 작업을 이어 붙인다. 단, 더 급한(점수가 높거나 같은 점수에 마감이 이른) 작업이 남아 있으면 양보한다
+ */
+export function orderTasks(scored: Scored[], deps: Dependency[]): Scored[] {
+  const sorted = [...scored].sort(compareScored);
+  const byId = new Map(sorted.map((s) => [s.task.id, s]));
+  const placed = new Set<string>();
+  const out: Scored[] = [];
+  const moreUrgent = (a: Scored, b: Scored) => a.score > b.score || (a.score === b.score && a.deadline < b.deadline);
+  const place = (cur: Scored) => {
+    if (placed.has(cur.task.id)) return;
+    placed.add(cur.task.id);
+    const before = sorted.filter((s) => deps.some((d) => d.after === cur.task.id && d.before === s.task.id));
+    before.forEach(place);
+    out.push(cur);
+    for (const d of deps.filter((x) => x.before === cur.task.id)) {
+      const next = byId.get(d.after)!;
+      const ready = deps.every((x) => x.after !== d.after || placed.has(x.before));
+      if (!ready || placed.has(d.after)) continue;
+      if (!sorted.some((s) => s !== next && !placed.has(s.task.id) && moreUrgent(s, next))) place(next);
+    }
+  };
+  sorted.forEach(place);
+  return out;
+}

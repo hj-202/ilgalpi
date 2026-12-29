@@ -204,7 +204,7 @@ describe("POST /api/recommend", () => {
     const { status, data } = await call(request());
     expect(status).toBe(429);
     if (!data.ok) expect(data.error.code).toBe("AI_RATE_LIMITED");
-    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(fetchFn).toHaveBeenCalledTimes(3); // 모델마다 한 번씩, 한도 초과는 재시도하지 않는다
   });
 
   it("Gemini 500 → AI_UPSTREAM_ERROR", async () => {
@@ -244,6 +244,26 @@ describe("POST /api/recommend", () => {
     expect(data.ok).toBe(true);
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(String(fetchFn.mock.calls[0][0])).not.toBe(String(fetchFn.mock.calls[1][0]));
+  });
+
+  it("앞의 두 모델이 과부하(503)면 세 번째 예비 모델로 성공한다", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "k");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const busy = { status: 503, body: { error: { message: "high demand" } } };
+    const fetchFn = mockFetch(busy, busy, { body: geminiBody(goodPayload) });
+    const { data } = await call(request());
+    expect(data.ok).toBe(true);
+    expect(String(fetchFn.mock.calls[2][0])).toContain("gemini-3.1-flash-lite");
+  });
+
+  it("모든 모델이 과부하면 잠깐 뒤 한 번만 더 시도하고 AI_UPSTREAM_ERROR", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "k");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchFn = mockFetchAlways({ status: 503, body: {} });
+    const { data } = await call(request());
+    if (!data.ok) expect(data.error.code).toBe("AI_UPSTREAM_ERROR");
+    else throw new Error("should fail");
+    expect(fetchFn).toHaveBeenCalledTimes(4);
   });
 
   it("thinking 설정을 거부하면 설정 없이 한 번 더 호출해 성공한다", async () => {

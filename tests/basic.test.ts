@@ -40,8 +40,9 @@ const project = (id: string, name: string): Project => ({
 
 function run(tasks: Task[], projects: Project[], availableMinutes: number) {
   const result = basicRecommend({ tasks, projects, availableMinutes, today: TODAY });
+  // 종합 안내는 규모 구간의 합(범위)을 말하므로 AI용 근거 검사에서는 제외한다
   const out = validateRecommendation(
-    result,
+    { ...result, warnings: [] },
     buildValidationContext(
       tasks.map((t) => t.id),
       projects.map((p) => p.id),

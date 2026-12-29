@@ -8,8 +8,9 @@ import type { RecommendErrorCode, RecommendResponse } from "@/lib/types";
 export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 32 * 1024;
-// 2026-10 진단: gemini-3.8/3.7-flash는 과부하(503·무응답)였고 아래 모델은 1.5~3초에 응답했다.
-const DEFAULT_MODELS = ["gemini-3.5-flash", "gemini-3-flash-preview"];
+// 2026-10 진단: gemini-3.8/3.7-flash는 과부하(503·무응답)였고 앞의 두 모델은 1.5~3초에 응답했다.
+// 2026-12-29: 앞의 두 모델이 동시에 503을 내 기본 추천으로 전환됐다. 용량 풀이 다른 lite 모델을 마지막 예비로 둔다.
+const DEFAULT_MODELS = ["gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.1-flash-lite"];
 const DEFAULT_TIMEOUT_MS = 12_000;
 const BUDGET_MS = 30_000;
 

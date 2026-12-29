@@ -124,6 +124,7 @@ export default function HomeView({
         projects: getActiveProjects(app.projects, incomplete),
         availableMinutes,
         today,
+        planDate: selected,
         nowTime,
       });
       setRecommendation(selected, createStoredRecommendation(result, "basic", { tasks: incomplete, availableMinutes, date: today, userContext, excludedCompletedCount }));

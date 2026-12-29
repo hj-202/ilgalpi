@@ -19,6 +19,8 @@ export interface AiOptions {
   timeoutMs: number;
   /** 재시도를 포함한 전체 시간 예산 */
   budgetMs: number;
+  /** 모든 모델이 과부하(5xx)일 때 한 번 더 시도하기 전에 기다리는 시간 */
+  retryDelayMs?: number;
 }
 
 /** 호출 1회의 기록. 모델·결과·HTTP 상태·소요 시간·토큰 수만 담는다(작업 내용·응답 본문 없음). */
@@ -58,6 +60,7 @@ export function summarizeCalls(calls: CallRecord[]): CallSummary {
 }
 
 const MIN_RETRY_MS = 5_000;
+const RETRY_DELAY_MS = 1_500;
 
 /** UUID → 짧은 ID(t1, p1)로 바꿔 LLM 복사 오류를 줄이고, 결과는 원래 ID로 되돌린다. */
 function buildIdMaps(req: RecommendRequest) {
@@ -120,8 +123,9 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
 
   let modelIdx = 0;
   let formatTries = 0;
+  let overloadRetried = false;
   let firstFailure: { code: RecommendErrorCode; detail: string } | null = null;
-  for (let n = 1; n <= opts.models.length + 2; n++) {
+  for (let n = 1; n <= opts.models.length + 3; n++) {
     const remaining = opts.budgetMs - (Date.now() - started);
     const model = opts.models[modelIdx];
     const callStart = Date.now();
@@ -133,14 +137,25 @@ export async function runAiRecommendation(req: RecommendRequest, opts: AiOptions
     });
     const record: CallRecord = { model, result: res.ok ? "ok" : res.code, status: res.ok ? 200 : res.status, ms: Date.now() - callStart, usage: res.usage };
     calls.push(record);
+    // 다음 시도 여부는 방금 호출에 쓴 시간까지 뺀 값으로 판단한다
+    const left = opts.budgetMs - (Date.now() - started);
     if (!res.ok) {
       trail.push(`${model}:${res.code}`);
       if (res.code !== "AI_INVALID_RESPONSE") {
         // 과부하·타임아웃·한도·모델 오류는 다음 모델로 넘어간다. 인증 오류 등은 즉시 종료.
         firstFailure ??= { code: res.code, detail: res.detail };
         const transient = res.code === "AI_UPSTREAM_ERROR" || res.code === "AI_TIMEOUT" || res.code === "AI_RATE_LIMITED" || res.code === "AI_MODEL_ERROR";
-        if (transient && modelIdx < opts.models.length - 1 && remaining > MIN_RETRY_MS) {
+        if (transient && !overloadRetried && modelIdx < opts.models.length - 1 && left > MIN_RETRY_MS) {
           modelIdx++;
+          continue;
+        }
+        // 일시적인 과부하(5xx)는 잠깐 뒤 풀리는 경우가 많아, 시간이 남으면 두 번째 모델로 한 번만 더 시도한다.
+        // 한도(429)·타임아웃은 다시 부르지 않는다(호출 한도와 대기 시간만 늘어난다)
+        const delay = opts.retryDelayMs ?? RETRY_DELAY_MS;
+        if (!overloadRetried && res.code === "AI_UPSTREAM_ERROR" && (res.status ?? 0) >= 500 && left > MIN_RETRY_MS + delay) {
+          overloadRetried = true;
+          modelIdx = Math.min(1, opts.models.length - 1);
+          await new Promise((done) => setTimeout(done, delay));
           continue;
         }
         return { ok: false, ...(transient && firstFailure ? firstFailure : { code: res.code, detail: res.detail }), attempts: n, trail, ...summarizeCalls(calls) };
