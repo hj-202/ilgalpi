@@ -85,7 +85,7 @@ const noop = () => {};
 /** 1. 할 일 추가 바텀시트. 닫기(X)·안내 상자·'미정' 칩·완료 기한·하단 버튼은 미리보기에서만 뺀다 */
 export function TasksPreview() {
   return (
-    <Frame fade={24} className="gap-3">
+    <Frame fade={24} className="gap-3 pb-8">
       <p className="text-head-sm font-bold">할 일 추가</p>
       <div className="flex flex-col gap-2">
         <p className="text-body-lg font-semibold">할 일</p>
