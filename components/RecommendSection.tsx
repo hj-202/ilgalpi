@@ -375,7 +375,7 @@ export function BottomActionBar({
     <div
       ref={barRef}
       data-bottom-bar
-      className={`fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-white px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 ${scrollable ? "shadow-[0_0_6px_rgba(0,0,0,0.12)]" : ""}`}
+      className={`fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-white px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 ${scrollable ? "shadow-[0_-6px_6px_-6px_rgba(0,0,0,0.12)]" : ""}`}
     >
       {toast}
       {notice && !loading && (
