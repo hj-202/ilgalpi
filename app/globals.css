@@ -136,8 +136,8 @@
   --color-bar: var(--color-blue-200); /* 차트 비선택 막대 */
   --color-progress-card: var(--color-gray-100); /* 달성률 카드 0~99% */
   --color-progress-card-done: var(--color-blue-50); /* 달성률 카드 100% */
-  --color-highlight: var(--color-yellow-100); /* 마감 임박 안내(브랜드와 무관한 주의색) */
-  --color-highlight-ink: var(--color-yellow-800);
+  --color-highlight: var(--color-orange-50); /* 마감 임박 안내(브랜드와 무관한 주의색) */
+  --color-highlight-ink: var(--color-orange-600);
   --color-ai-chip: var(--color-orange-50); /* 'AI 추천' 칩 */
   --color-ai-chip-ink: var(--color-orange-700);
   --color-check-active: var(--color-gray-500); /* 하늘색 활성화 카드 위의 미완료 체크 테두리 */

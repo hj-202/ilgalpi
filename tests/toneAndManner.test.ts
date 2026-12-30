@@ -22,7 +22,7 @@ describe("Blue 톤앤매너 · 디자인 토큰", () => {
     expect(css).not.toContain("var(--color-emerald-");
   });
   it("시맨틱 상태 컬러(오류·마감 임박)는 브랜드와 분리된 채 유지된다", () => {
-    pairs({ danger: "red-600", highlight: "yellow-100" });
+    pairs({ danger: "red-600", highlight: "orange-50", "highlight-ink": "orange-600" });
   });
   it("시간 배분 그래프는 Blue 500 · Blue 300 · Violet 400 · Gray 300이며 Orange를 쓰지 않는다", () => {
     pairs({ "alloc-1": "blue-500", "alloc-2": "blue-300", "alloc-3": "violet-400", "alloc-rest": "gray-300" });
