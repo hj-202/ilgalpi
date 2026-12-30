@@ -11,8 +11,8 @@ export default function TimeAllocation({
 }: {
   minutes: number;
   segments: AllocationSegment[];
-  /** 범례 항목 사이 가로 간격. 온보딩 예시만 12px로 좁힌다 */
-  legendGap?: "gap-x-3" | "gap-x-4";
+  /** 범례 항목 사이 가로 간격. 온보딩 예시만 9px로 좁힌다 */
+  legendGap?: "gap-x-[9px]" | "gap-x-4";
 }) {
   return (
     <div data-allocation className="flex flex-col gap-3">
