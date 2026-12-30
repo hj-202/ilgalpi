@@ -338,6 +338,11 @@ function CtaTooltip({
   );
 }
 
+// 그림자는 화면보다 넓은 가상 요소에 그린 뒤 화면 폭에서 잘라낸다.
+// 양끝까지 농도가 같고 좌우·하단으로는 번지지 않는다. 막대 위의 말풍선·토스트는 잘리지 않는다.
+const BAR_SHADOW =
+  "before:pointer-events-none before:absolute before:-inset-x-6 before:inset-y-0 before:-z-10 before:shadow-[0_0_12px_rgba(0,0,0,0.12)] before:[clip-path:inset(-24px_24px_0)]";
+
 export function BottomActionBar({
   hasRec,
   showingRec,
@@ -375,7 +380,7 @@ export function BottomActionBar({
     <div
       ref={barRef}
       data-bottom-bar
-      className={`fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-white px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 ${scrollable ? "shadow-[0_-6px_6px_-6px_rgba(0,0,0,0.12)]" : ""}`}
+      className={`fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 bg-white px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 ${scrollable ? BAR_SHADOW : ""}`}
     >
       {toast}
       {notice && !loading && (
