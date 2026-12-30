@@ -1,5 +1,5 @@
 /*
- * 공통 버튼: Primary = Brand Solid(Blue 500), Secondary = Brand Outline(Blue 500), Tertiary = Neutral Fill(Gray 100), Danger = Red(삭제 확인).
+ * 공통 버튼: Primary = Brand Solid(Blue 500), Secondary = Brand Outline(Blue 500), Tertiary = Neutral Fill(Gray 100), Danger = Red(할 일 삭제 확인은 Primary를 쓴다).
  * Hover와 Pressed는 같은 스타일이다(hover는 마우스가 있는 환경에서만 적용). Secondary만 1px inset 그림자 테두리라 너비·패딩이 변하지 않는다.
  * disabled 속성은 브라우저가 클릭·터치 이벤트를 차단한다. enabled:가 붙어 Disabled에서는 Hover·Pressed가 적용되지 않는다.
  */

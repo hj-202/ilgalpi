@@ -83,7 +83,7 @@ export default function AvailableTimePicker({
     <section aria-labelledby="avail-title" className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <h2 id="avail-title" className="text-head-xs font-bold">
-          이날 작업 가능한 시간
+          나에게 주어진 시간
         </h2>
         {showSummary && (
           <span className="whitespace-nowrap text-body-md text-subtle">{formatMinutes(value)}</span>
@@ -91,7 +91,7 @@ export default function AvailableTimePicker({
       </div>
 
       <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="이날 작업 가능한 시간">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="나에게 주어진 시간">
             {AVAIL_PRESETS.map((m) => (
               <OptionChip
                 key={m}

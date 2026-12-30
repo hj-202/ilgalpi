@@ -92,7 +92,7 @@ describe("버튼 스타일", () => {
     expect(read("components/DaySection.tsx")).toMatch(/variant="secondary"[^>]*iconLeft=\{<PlusIcon/);
     expect(read("components/RecommendSection.tsx")).toMatch(/variant="tertiary"[\s\S]*?secondary\.label/);
     expect(read("components/RecommendSection.tsx")).not.toContain('variant={hasRec');
-    expect(read("components/TaskItem.tsx")).toContain('<Button variant="danger" onClick={confirmDelete}');
+    expect(read("components/TaskItem.tsx")).toContain('<Button variant="primary" onClick={confirmDelete}');
     expect(read("components/ConditionSheet.tsx")).toMatch(/variant="tertiary"[\s\S]*?iconLeft=\{<ResetIcon/);
     expect(read("components/Onboarding.tsx")).toMatch(/<Button size="large"/);
   });

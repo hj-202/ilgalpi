@@ -279,7 +279,7 @@ export default function TaskItem({
             <Button variant="tertiary" onClick={() => setConfirming(false)} className="flex-1">
               취소
             </Button>
-            <Button variant="danger" onClick={confirmDelete} className="flex-1">
+            <Button variant="primary" onClick={confirmDelete} className="flex-1">
               삭제
             </Button>
           </div>
