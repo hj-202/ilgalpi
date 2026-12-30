@@ -16,10 +16,10 @@ export function Chip({
   tone = "default",
 }: {
   children: ReactNode;
-  tone?: "default" | "strong" | "warn";
+  tone?: "default" | "strong" | "warn" | "white";
 }) {
-  const style = tone === "warn" ? "bg-danger-soft text-danger-ink" : tone === "strong" ? "bg-chip text-secondary" : "bg-chip text-subtle";
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-caption-md ${style}`}>{children}</span>;
+  const style = tone === "warn" ? "bg-danger-soft text-danger-ink" : tone === "strong" ? "bg-chip text-secondary" : tone === "white" ? "bg-white text-ink" : "bg-chip text-subtle";
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-caption-md transition-[background-color] duration-200 motion-reduce:transition-none ${style}`}>{children}</span>;
 }
 
 /** 선택 칩(조건·작업 가능 시간 공용). 36px, 투명 영역으로 터치 높이 44px */
@@ -182,22 +182,17 @@ export function CloudIcon() {
   );
 }
 
-const FILL_ICONS = {
+const EMPTY_ICONS = {
+  task: <AssetIcon name="icon_empty_task" size={48} />,
+  history: <AssetIcon name="icon_empty_history" size={48} />,
   done: (
-    <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden>
+    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden className="text-primary">
       <path d="M10 25l9 9L39 14" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </svg>
   ),
 };
 
-const EMPTY_ICONS = {
-  task: <AssetIcon name="icon_empty_task" size={40} />,
-  // 시안(EmptyState)에서 48px 에셋 프레임을 40px로 쓴다(내부 33.33px) — 두 아이콘 모두 같은 크기
-  history: <AssetIcon name="icon_empty_history" size={40} />,
-  done: FILL_ICONS.done,
-};
-
-/** 공통 Empty state: White + Outline 카드, 연한 Gray 라운드 아이콘 컨테이너 / 제목 / 설명 / CTA */
+/** 공통 Empty state(Figma `EmptyState`): Gray 100 면(테두리 없음) · r20 · 24×32 / 아이콘 48 / 제목 / 설명 / CTA */
 export function EmptyState({
   icon,
   title,
@@ -212,8 +207,8 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-col items-center gap-4 rounded-[20px] border border-line bg-white px-6 py-8 text-center ${className}`}>
-      <div className="grid h-[72px] w-[72px] place-items-center rounded-3xl bg-chip">{EMPTY_ICONS[icon]}</div>
+    <div className={`flex flex-col items-center gap-3 rounded-[20px] bg-chip px-6 py-8 text-center ${className}`}>
+      {EMPTY_ICONS[icon]}
       <div className="flex flex-col gap-1">
         <strong className="block text-body-lg font-semibold">{title}</strong>
         {description && <p className="text-body-md text-subtle">{description}</p>}
@@ -342,11 +337,11 @@ export function ToastHost() {
   );
 }
 
-/** 완료 진행 바: 16px, 연한 Track + Emerald 400→500 가로 그라데이션. 달성률이 바뀌면 너비가 부드럽게 늘고 줄어든다 */
+/** 완료 진행 바: 12px, Gray 200 Track + Blue 400→500 가로 그라데이션. 달성률이 바뀌면 너비가 부드럽게 늘고 줄어든다 */
 export function ProgressBar({ done, total }: { done: number; total: number }) {
   const pct = ratePct(done, total);
   return (
-    <div className="h-4 overflow-hidden rounded-full bg-progress-track" role="progressbar" aria-label="완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-3 overflow-hidden rounded-full bg-progress-track" role="progressbar" aria-label="완료율" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full rounded-full bg-linear-to-r from-progress-from to-progress-to transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
     </div>
   );

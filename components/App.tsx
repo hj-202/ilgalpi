@@ -24,6 +24,7 @@ import ImportModal from "./ImportModal";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 import MyPage from "./MyPage";
 import Onboarding from "./Onboarding";
+import RecordDetailModal from "./RecordDetailModal";
 import StartScreen from "./StartScreen";
 import { ToastHost } from "./ui";
 
@@ -157,19 +158,15 @@ export default function App() {
   // 작업 가능 시간·추가 상황 입력이 그대로 남고 추천 API도 다시 호출되지 않는다. 스크롤 위치는 따로 기억한다.
   const homeScroll = useRef(0);
   const restoreScroll = useRef(false);
-  // 날짜 상세에서 브라우저 뒤로가기를 눌렀을 때 돌아갈 곳(history=전체보기, records=나의 기록)
-  const detailFrom = useRef<"history" | "records" | null>(null);
+  // 지난 기록 상세보기 팝업의 날짜. 화면은 그대로 두고 위에 띄운다
+  const [detail, setDetail] = useState<string | null>(null);
 
-  // 지난 기록 전체보기·날짜 상세는 브라우저 뒤로가기와 함께 동작한다
+  // 지난 기록 전체보기·상세보기 팝업은 브라우저 뒤로가기와 함께 동작한다
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const kind = (e.state as { ilgalpi?: string } | null)?.ilgalpi;
-      const from = detailFrom.current;
-      detailFrom.current = null;
-      setView((v) => {
-        if (v === "home" && from) return from; // 날짜 상세 → 직전 화면
-        return kind === "history" ? "history" : v === "history" ? "records" : v;
-      });
+      setDetail(null);
+      setView((v) => (kind === "history" ? "history" : v === "history" && kind !== "detail" ? "records" : v));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -193,21 +190,18 @@ export default function App() {
     if ((window.history.state as { ilgalpi?: string } | null)?.ilgalpi === "history") window.history.back();
     else setView("records");
   }, []);
-  const openDate = useCallback(
-    (ymd: string) => {
-      track("History Detail Viewed");
-      const from = view === "history" ? "history" : "records";
-      detailFrom.current = from;
-      window.history.pushState({ ilgalpi: "detail" }, "");
-      setSelected(ymd);
-      setView("home");
-    },
-    [view],
-  );
+  const openDate = useCallback((ymd: string) => {
+    track("History Detail Viewed");
+    window.history.pushState({ ilgalpi: "detail" }, "");
+    setDetail(ymd);
+  }, []);
+  const closeDate = useCallback(() => {
+    if ((window.history.state as { ilgalpi?: string } | null)?.ilgalpi === "detail") window.history.back();
+    else setDetail(null);
+  }, []);
 
   /** 나의 기록 뒤로가기: 들어오기 직전의 홈(화면·날짜·스크롤)으로 돌아간다 */
   const backToHome = () => {
-    detailFrom.current = null;
     restoreScroll.current = true;
     setView("home");
   };
@@ -216,7 +210,6 @@ export default function App() {
    * 홈은 마운트된 채라 추천 API는 호출되지 않고 저장된 추천·입력값도 그대로다(보던 화면만 오늘 목록으로 되돌린다).
    */
   const goToday = () => {
-    detailFrom.current = null;
     restoreScroll.current = false;
     setSelected(null);
     setListToken((n) => n + 1);
@@ -248,7 +241,6 @@ export default function App() {
       /* 무시 */
     }
     track("Notification Opened", { notification_type: openTarget.type });
-    detailFrom.current = null;
     restoreScroll.current = false;
     const { date, taskId: id } = openTarget;
     queueMicrotask(() => {
@@ -319,7 +311,7 @@ export default function App() {
           today={today}
         />
       )}
-      {view === "records" && <PageHeader title="나의 기록" backLabel="홈으로 돌아가기" onBack={backToHome} onHome={goToday} />}
+      {view === "records" && <PageHeader muted={app.tasks.length > 0} title="나의 기록" backLabel="홈으로 돌아가기" onBack={backToHome} onHome={goToday} />}
       {view === "history" && <PageHeader title="지난 기록" backLabel="나의 기록으로 돌아가기" onBack={leaveHistory} onHome={goToday} />}
       <main className={`flex-1 px-5 pt-4 ${view === "home" ? "pb-[calc(112px+env(safe-area-inset-bottom))]" : "pb-[calc(40px+env(safe-area-inset-bottom))]"}`}>
 
@@ -349,6 +341,7 @@ export default function App() {
         {view === "history" && <HistoryView tasks={app.tasks} today={today} onOpenDate={openDate} />}
       </main>
 
+      {detail && <RecordDetailModal date={detail} tasks={app.tasks} onClose={closeDate} />}
       {store.importOffer && <ImportModal offer={store.importOffer} state={store.importState} />}
       <ToastHost />
     </div>

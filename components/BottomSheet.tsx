@@ -73,16 +73,13 @@ export default function BottomSheet({
     };
   }, [close]);
 
-  // 시트가 열려 있는 동안 뒤 화면 스크롤을 잠근다. 페이지 스크롤바가 사라지며 가로 레이아웃이 밀리지 않도록 스크롤바 폭만큼 보정한다
+  // 시트가 열려 있는 동안 뒤 화면 스크롤을 잠근다. 스크롤바 자리는 globals.css의 scrollbar-gutter가 유지하므로 폭 보정은 하지 않는다
   useEffect(() => {
-    const { body, documentElement: root } = document;
-    const prev = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
-    const bar = window.innerWidth - root.clientWidth;
-    if (bar > 0) body.style.paddingRight = `${parseFloat(getComputedStyle(body).paddingRight) + bar}px`;
+    const { body } = document;
+    const prev = body.style.overflow;
     body.style.overflow = "hidden";
     return () => {
-      body.style.overflow = prev.overflow;
-      body.style.paddingRight = prev.paddingRight;
+      body.style.overflow = prev;
     };
   }, []);
 

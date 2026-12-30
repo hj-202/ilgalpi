@@ -6,36 +6,26 @@ import { tooltipPath, TOOLTIP_H } from "../components/ChartTooltip";
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const css = read("app/globals.css");
 
-describe("톤앤매너 12/20 · 디자인 토큰", () => {
-  it("Emerald 50~900이 Figma 값 그대로 추가돼 있다", () => {
-    const expected = { 50: "#f0f9f5", 100: "#d9f2e8", 200: "#b5ebd6", 300: "#6bd9b5", 400: "#3dcaa0", 500: "#10b981", 600: "#0e9f75", 700: "#0a815e", 800: "#065f46", 900: "#064534" };
-    for (const [k, v] of Object.entries(expected)) expect(css).toContain(`--color-emerald-${k}: ${v};`);
-  });
+const pairs = (map: Record<string, string>) => {
+  for (const [token, ref] of Object.entries(map)) expect(css, token).toContain(`--color-${token}: var(--color-${ref});`);
+};
+const palette = (name: string, values: string) => values.split(" ").forEach((v, i) => expect(css).toContain(`--color-${name}-${[50, 100, 200, 300, 400, 500, 600, 700, 800, 900][i]}: ${v};`));
 
-  it("기존 Teal·Green·Gray·Yellow·Red·Orange 프리미티브는 삭제·수정되지 않았다", () => {
-    expect(css).toContain("--color-teal-500: #1aa3c1;");
-    expect(css).toContain("--color-green-500: #22854d;");
-    expect(css).toContain("--color-gray-900: #191d22;");
-    expect(css).toContain("--color-yellow-50: #fffbea;");
-    expect(css).toContain("--color-red-600: #c92f35;");
-    expect(css).toContain("--color-orange-500: #f97316;");
+describe("Blue 톤앤매너 · 디자인 토큰", () => {
+  it("Blue·Violet·Orange 50~900이 지정한 값이다", () => {
+    palette("blue", "#f0f9ff #c9ebff #98ddff #55beff #2693ff #106bff #0050d6 #003ead #003184 #08255d");
+    palette("violet", "#f6f5ff #eeecff #dcd8ff #b9b2fa #9187ed #7567de #5f50c4 #4c3da4 #3b3082 #2b235f");
+    palette("orange", "#fff3e3 #ffe8c4 #ffd18a #ffb34d #ffa51f #ff8a00 #ef7000 #bd5000 #933c00 #702d06");
   });
-
-  it("브랜드 시맨틱 토큰은 Emerald, 버튼은 Gray 900 무채색을 참조한다", () => {
-    expect(css).toContain("--color-primary: var(--color-emerald-500);");
-    expect(css).toContain("--color-progress-from: var(--color-emerald-400);");
-    expect(css).toContain("--color-progress-to: var(--color-emerald-500);");
-    expect(css).toContain("--color-bar: var(--color-emerald-200);");
-    expect(css).toContain("--color-btn-primary: var(--color-gray-900);");
-    expect(css).toContain("--color-btn-primary-hover: var(--color-gray-700);");
-    expect(css).toContain("--color-btn-primary-disabled: var(--color-gray-300);");
-    expect(css).toContain("--color-progress-card: var(--color-emerald-50);");
-    expect(css).toContain("--color-progress-card-done: var(--color-yellow-50);");
+  it("브랜드 시맨틱 토큰은 Blue를 참조하고 Emerald를 참조하지 않는다", () => {
+    pairs({ primary: "blue-500", "progress-from": "blue-400", "progress-to": "blue-500", "progress-track": "gray-200", bar: "blue-200", "progress-card": "gray-100", "progress-card-done": "blue-50" });
+    expect(css).not.toContain("var(--color-emerald-");
   });
-
   it("시맨틱 상태 컬러(오류·마감 임박)는 브랜드와 분리된 채 유지된다", () => {
-    expect(css).toContain("--color-danger: var(--color-red-600);");
-    expect(css).toContain("--color-highlight: var(--color-yellow-100);");
+    pairs({ danger: "red-600", highlight: "yellow-100" });
+  });
+  it("시간 배분 그래프는 Blue 500 · Blue 300 · Violet 400 · Gray 300이며 Orange를 쓰지 않는다", () => {
+    pairs({ "alloc-1": "blue-500", "alloc-2": "blue-300", "alloc-3": "violet-400", "alloc-rest": "gray-300" });
   });
 });
 
@@ -46,11 +36,11 @@ describe("클로버 에셋", () => {
     for (const s of CLOVER_STAGES) expect(s.viewBox).toBe("0 0 52 52");
   });
 
-  it("원본 Emerald 컬러를 쓰고 이전 Teal(#1AA3C1 계열)이 섞여 있지 않다", () => {
+  it("원본 Blue 컬러를 쓰고 이전 Teal(#1AA3C1 계열)이 섞여 있지 않다", () => {
     const all = CLOVER_STAGES.map((s) => s.body + s.particles.join("")).join("");
     expect(all).not.toMatch(/#1AA3C1|#72CDDF|#117E99/i);
-    expect(CLOVER_STAGES[4].body).toContain("#10B981");
-    expect(CLOVER_STAGES[4].particles.join("")).toContain("#FBBF24");
+    expect(CLOVER_STAGES[4].body).toContain("#55BEFF");
+    expect(CLOVER_STAGES[4].particles.join("")).toContain("#FFB34D");
   });
 });
 
@@ -64,60 +54,45 @@ describe("신규 아이콘·표정 에셋", () => {
     }
   });
 
-  it("표정 이모티콘 컬러: 0% Gray300 · 1 Emerald200 · 2 Emerald300 · 3 Emerald300 + 볼터치 Red400 · 100% Yellow500", () => {
+  it("표정 이모티콘 컬러는 Figma 값: Gray → Blue → 100% Orange 300", () => {
     const first = (n: number) => read(`public/icons/emoji/emoji_0${n}.svg`).match(/fill="(#[0-9A-F]{6})"/i)![1].toUpperCase();
-    expect([0, 1, 2, 3, 4].map(first)).toEqual(["#D2D6DB", "#B5EBD6", "#6BD9B5", "#6BD9B5", "#F5D75E"]);
-    expect(read("public/icons/emoji/emoji_03.svg")).toContain("#E96C6C");
+    expect([0, 1, 2, 3, 4].map(first)).toEqual(["#D2D6DB", "#98DDFF", "#55BEFF", "#55BEFF", "#FFB34D"]);
   });
 });
 
 describe("Tooltip · 선택 칩 컬러", () => {
-  it("공통 Tooltip(Bubble)은 본체·꼬리 모두 Emerald 700 토큰, 글자 White", () => {
-    expect(css).toContain("--color-tooltip: var(--color-emerald-700);");
+  it("공통 Tooltip(Bubble)은 본체·꼬리 모두 Gray 800 토큰, 글자 White", () => {
+    pairs({ tooltip: "gray-800" });
     const b = read("components/Bubble.tsx");
     expect(b).toContain('const TOOLTIP_FILL = "bg-tooltip";');
-    expect(b).not.toContain("gray-800");
     expect(b).toContain("text-white");
   });
-  it("선택 칩 배경은 Emerald 50, 테두리·글자는 유지", () => {
-    expect(css).toContain("--color-chip-selected: var(--color-emerald-50);");
-    expect(css).toContain("--color-chip-selected-border: var(--color-emerald-500);");
-    expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-600);");
+  it("선택 칩은 Blue 50 배경 / Blue 500 테두리·글자, 크기·패딩은 그대로다", () => {
+    pairs({ "chip-selected": "blue-50", "chip-selected-border": "blue-500", "chip-selected-ink": "blue-500" });
+    const ui = read("components/ui.tsx");
+    expect(ui).toContain('selected ? "border-chip-selected-border bg-chip-selected font-semibold text-chip-selected-ink" : "border-border bg-white text-secondary"');
+    expect(ui).toContain("h-9 whitespace-nowrap rounded-full border px-4");
   });
 });
 
 describe("버튼 스타일", () => {
   const btn = read("components/Button.tsx");
-  it("Primary: Gray 900 Solid, Hover·Pressed Gray 700, Disabled Gray 300, 글자 White", () => {
-    expect(btn).toContain('primary: "bg-btn-primary text-white hover:bg-btn-primary-hover active:bg-btn-primary-hover disabled:bg-btn-primary-disabled disabled:text-white"');
-    expect(css).toContain("--color-btn-primary-disabled: var(--color-gray-300);");
+  it("Primary: Blue 500 Solid → Hover·Pressed Blue 600, Disabled Blue 100 + White", () => {
+    pairs({ "btn-primary": "blue-500", "btn-primary-hover": "blue-600", "btn-primary-disabled": "blue-100", "btn-primary-disabled-ink": "white" });
+    expect(btn).toContain("disabled:bg-btn-primary-disabled disabled:text-btn-primary-disabled-ink");
   });
-  it("Secondary: Brand Outline(Emerald 600 → Hover·Pressed Emerald 100 Fill + Emerald 700)", () => {
-    expect(css).toContain("--color-btn-secondary-border: var(--color-emerald-600);");
-    expect(css).toContain("--color-btn-secondary-ink: var(--color-emerald-600);");
-    expect(css).toContain("--color-btn-secondary-hover: var(--color-emerald-100);");
-    expect(css).toContain("--color-btn-secondary-hover-border: var(--color-emerald-700);");
-    expect(css).toContain("--color-btn-secondary-hover-ink: var(--color-emerald-700);");
-    expect(btn).toContain("enabled:hover:bg-btn-secondary-hover");
-    expect(btn).toContain("enabled:active:bg-btn-secondary-hover");
+  it("Secondary(Brand Outline): White + Blue 500 → Hover·Pressed Blue 100 + Blue 600, Disabled Gray 200·400", () => {
+    pairs({ "btn-secondary-ink": "blue-500", "btn-secondary-border": "blue-500", "btn-secondary-hover": "blue-100", "btn-secondary-hover-ink": "blue-600", "btn-secondary-hover-border": "blue-600", "btn-secondary-disabled-ink": "gray-400", "btn-secondary-disabled-border": "gray-200" });
   });
-  it("Tertiary: Neutral Outline(Gray 400 테두리·Gray 900 글자 → Hover·Pressed Gray 100 Fill + Gray 900 테두리)", () => {
-    expect(css).toContain("--color-btn-tertiary-border: var(--color-gray-400);");
-    expect(css).toContain("--color-btn-tertiary-ink: var(--color-gray-900);");
-    expect(css).toContain("--color-btn-tertiary-hover: var(--color-gray-100);");
-    expect(css).toContain("--color-btn-tertiary-hover-border: var(--color-gray-900);");
-    expect(btn).toContain("enabled:hover:bg-btn-tertiary-hover");
-    expect(btn).toContain("enabled:active:bg-btn-tertiary-hover");
-  });
-  it("Secondary·Tertiary Disabled는 공통: 배경 없음, Gray 200 테두리, Gray 400 글자", () => {
-    expect(css).toContain("--color-btn-outline-disabled-border: var(--color-gray-200);");
-    expect(css).toContain("--color-btn-outline-disabled-ink: var(--color-gray-400);");
-    expect(btn).toContain("disabled:bg-transparent disabled:text-btn-outline-disabled-ink");
-    expect(btn.match(/\$\{OUTLINE_DISABLED\}/g)).toHaveLength(2);
+  it("Tertiary: Gray 100 Fill → Hover·Pressed Gray 200, Disabled Gray 50 + Gray 400, 테두리 없음", () => {
+    pairs({ "btn-tertiary": "gray-100", "btn-tertiary-hover": "gray-200", "btn-tertiary-disabled": "gray-50", "btn-tertiary-disabled-ink": "gray-400" });
+    expect(btn.match(/tertiary: "[^"]*"/)?.[0]).not.toMatch(/border/);
   });
   it("화면별 위계: 추천·시트 실행 버튼 Primary, 홈 + 추가하기 Secondary, 할 일 목록·추천 결과·초기화 Tertiary", () => {
     expect(read("components/DaySection.tsx")).toMatch(/variant="secondary"[^>]*iconLeft=\{<PlusIcon/);
     expect(read("components/RecommendSection.tsx")).toMatch(/variant="tertiary"[\s\S]*?secondary\.label/);
+    expect(read("components/RecommendSection.tsx")).not.toContain('variant={hasRec');
+    expect(read("components/TaskItem.tsx")).toContain('<Button variant="danger" onClick={confirmDelete}');
     expect(read("components/ConditionSheet.tsx")).toMatch(/variant="tertiary"[\s\S]*?iconLeft=\{<ResetIcon/);
     expect(read("components/Onboarding.tsx")).toMatch(/<Button size="large"/);
   });
@@ -128,24 +103,10 @@ describe("버튼 스타일", () => {
 });
 
 describe("2차: 선택형 칩 · Text Button · 작업 가능 시간 값", () => {
-  const ui = read("components/ui.tsx");
   const btn = read("components/Button.tsx");
 
-  it("선택 칩은 Emerald 100 배경 / 400 테두리 / 700 글자를 토큰으로 참조하고, Primitive는 그대로다", () => {
-    expect(css).toContain("--color-chip-selected: var(--color-emerald-50);");
-    expect(css).toContain("--color-chip-selected-border: var(--color-emerald-500);");
-    expect(css).toContain("--color-chip-selected-ink: var(--color-emerald-600);");
-    expect(css).toContain("--color-emerald-100: #d9f2e8;");
-    expect(css).toContain("--color-emerald-400: #3dcaa0;");
-    expect(css).toContain("--color-emerald-700: #0a815e;");
-    expect(ui).toContain('selected ? "border-chip-selected-border bg-chip-selected font-semibold text-chip-selected-ink" : "border-border bg-white text-secondary"');
-    expect(ui).toContain("h-9 whitespace-nowrap rounded-full border px-4"); // 크기·패딩 유지
-  });
-
-  it("Text Button: Neutral(Gray 900 → Emerald 600)·Brand(Emerald 500 → 700), Disabled Gray 400, 밑줄 없음", () => {
-    expect(css).toContain("--color-link-neutral-hover: var(--color-emerald-600);");
-    expect(css).toContain("--color-link-brand: var(--color-emerald-500);");
-    expect(css).toContain("--color-link-brand-hover: var(--color-emerald-700);");
+  it("Text Button: Neutral(Gray 900 → Blue 500)·Brand(Blue 500 → 700), Disabled Gray 400, 밑줄 없음", () => {
+    pairs({ "link-neutral-hover": "blue-500", "link-brand": "blue-500", "link-brand-hover": "blue-700" });
     expect(btn).toContain('neutral: "text-ink hover:text-link-neutral-hover active:text-link-neutral-hover disabled:text-disabled"');
     expect(btn).toContain('brand: "text-link-brand hover:text-link-brand-hover active:text-link-brand-hover disabled:text-disabled"');
     expect(btn.slice(btn.indexOf("TEXT_VARIANT"))).not.toMatch(/hover:underline|active:underline/);
@@ -159,28 +120,26 @@ describe("2차: 선택형 칩 · Text Button · 작업 가능 시간 값", () =>
     expect(read("components/MyPage.tsx")).not.toContain("icon_chevron_sm.svg");
   });
 
-  it("추천 결과(읽기 전용)의 작업 가능 시간 값만 Emerald 500", () => {
-    const picker = read("components/AvailableTimePicker.tsx");
-    expect(picker).toContain('readOnly ? "text-body-lg font-semibold text-primary" : "text-body-md text-subtle"');
-    expect(css).toContain("--color-primary: var(--color-emerald-500);");
+  it("추천 결과의 작업 가능 시간 값은 Blue 500", () => {
+    expect(read("components/TimeAllocation.tsx")).toContain("text-body-lg font-semibold text-primary");
   });
 });
 
 describe("3차: 나의 기록 그래프 말풍선 · 인사이트 강조", () => {
   const chart = read("components/RecordChart.tsx");
-  it("말풍선 퍼센트는 Emerald 600, 인사이트 강조는 Emerald 500 전용 토큰이다", () => {
-    expect(css).toContain("--color-chart-tooltip-ink: var(--color-emerald-600);");
-    expect(css).toContain("--color-insight-em: var(--color-emerald-500);");
+  it("말풍선 퍼센트·인사이트 강조는 Blue 500 전용 토큰이다", () => {
+    expect(css).toContain("--color-chart-tooltip-ink: var(--color-blue-500);");
+    expect(css).toContain("--color-insight-em: var(--color-blue-500);");
     const tip = read("components/ChartTooltip.tsx");
     expect(tip).toContain("text-caption-md font-bold text-chart-tooltip-ink"); // 크기·굵기 유지
     expect(tip).toContain('fill="var(--color-white)" stroke="var(--color-primary-border)"'); // 배경·테두리 유지
     expect(chart).toContain("<ChartTooltip");
     expect(chart).toContain('part.em ? "text-insight-em"');
   });
-  it("선택 요일(Emerald 700)과 다른 화면 토큰은 바뀌지 않는다", () => {
+  it("선택 요일(Blue 600)과 다른 화면 토큰은 바뀌지 않는다", () => {
     expect(chart).toContain('"font-bold text-primary-ink" : "text-subtle"');
-    expect(css).toContain("--color-primary-ink: var(--color-emerald-700);");
-    expect(css).toContain("--color-accent-ink: var(--color-emerald-600);");
+    expect(css).toContain("--color-primary-ink: var(--color-blue-600);");
+    expect(css).toContain("--color-accent-ink: var(--color-blue-500);");
   });
 });
 

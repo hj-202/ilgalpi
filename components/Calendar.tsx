@@ -66,7 +66,7 @@ export function DayMark({ stat, showRate = false }: { stat: DayStat | undefined;
   );
 }
 
-/** 날짜 숫자: 선택 = Dark Gray 캡슐, 선택되지 않은 오늘 = Emerald 글자 */
+/** 날짜 숫자: 선택 = Dark Gray 캡슐, 선택되지 않은 오늘 = Blue 글자 */
 export function DayNumber({ day, selected, today }: { day: number; selected: boolean; today: boolean }) {
   return (
     <span

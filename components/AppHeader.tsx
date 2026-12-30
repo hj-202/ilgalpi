@@ -27,9 +27,9 @@ export function HomeHeader({ onHome, onProfile, today }: { onHome: () => void; o
 }
 
 /** 뒤로가기(왼쪽 24px 아이콘) + 가운데 타이틀(20 Bold) + 오른쪽 홈 아이콘(24px · 터치 44px). 타이틀은 헤더 가운데에 고정이라 양쪽 아이콘과 무관하다 */
-export function PageHeader({ title, onBack, backLabel, onHome }: { title: string; onBack: () => void; backLabel: string; onHome: () => void }) {
+export function PageHeader({ title, onBack, backLabel, onHome, muted = false }: { title: string; onBack: () => void; backLabel: string; onHome: () => void; muted?: boolean }) {
   return (
-    <header className={`${BAR} justify-between`}>
+    <header className={`${BAR} justify-between ${muted ? "bg-surface-muted!" : ""}`}>
       <button type="button" onClick={onBack} aria-label={backLabel} className="-mx-[10px] grid h-11 w-11 place-items-center rounded-full active:bg-chip">
         <Image src="/icons/icon_back.svg" width={24} height={24} alt="" aria-hidden unoptimized className="shrink-0 -scale-x-100" />
       </button>

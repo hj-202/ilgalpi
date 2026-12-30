@@ -12,12 +12,14 @@ import { Chip, EditFillIcon, Modal, MoreIcon, MoveArrowFillIcon, TrashFillIcon }
 import Button from "./Button";
 
 /** 원형 체크 표시(완료 체크와 '할 일 옮기기' 선택이 같은 모양을 쓴다) */
-export function CheckCircle({ checked, disabled = false }: { checked: boolean; disabled?: boolean }) {
+export function CheckCircle({ checked, disabled = false, onActive = false }: { checked: boolean; disabled?: boolean; onActive?: boolean }) {
   const style = disabled
     ? "border-disabled bg-disabled"
     : checked
       ? "border-primary bg-primary"
-      : "border-border bg-white";
+      : onActive
+        ? "border-check-active bg-transparent" // 하늘색 활성화 카드 위에서는 테두리를 진하게
+        : "border-border bg-transparent";
   return (
     <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${style}`}>
       {checked && (
@@ -29,7 +31,7 @@ export function CheckCircle({ checked, disabled = false }: { checked: boolean; d
   );
 }
 
-export function CompleteCheck({ task, source = "home" }: { task: Task; source?: "home" | "recommendation" }) {
+export function CompleteCheck({ task, source = "home", onActive = false }: { task: Task; source?: "home" | "recommendation"; onActive?: boolean }) {
   return (
     <button
       type="button"
@@ -39,7 +41,7 @@ export function CompleteCheck({ task, source = "home" }: { task: Task; source?: 
       onClick={() => setTaskCompleted(task.id, !task.isCompleted, source)}
       className="-m-2.5 shrink-0 p-2.5"
     >
-      <CheckCircle checked={task.isCompleted} />
+      <CheckCircle checked={task.isCompleted} onActive={onActive} />
     </button>
   );
 }
@@ -54,7 +56,7 @@ export function ConditionChips({
   task: Task;
   today: string;
   nowTime: string;
-  tone?: "default" | "strong";
+  tone?: "default" | "strong" | "white";
 }) {
   const due = formatDueChip(task.dueDate, task.dueTime, today, nowTime);
   return (
@@ -277,7 +279,7 @@ export default function TaskItem({
             <Button variant="tertiary" onClick={() => setConfirming(false)} className="flex-1">
               취소
             </Button>
-            <Button onClick={confirmDelete} className="flex-1">
+            <Button variant="danger" onClick={confirmDelete} className="flex-1">
               삭제
             </Button>
           </div>

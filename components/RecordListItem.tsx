@@ -3,8 +3,8 @@ import { formatMonthDay, weekdayIndex, WEEKDAYS } from "@/lib/date";
 import { faceLevel } from "@/lib/recordFeedback";
 import FaceEmoji from "./FaceEmoji";
 
-/** 표정 박스 배경: 0% Light Gray · 1~99% Light Emerald · 100% Light Yellow */
-const BOX = ["bg-surface-muted", "bg-primary-soft", "bg-primary-soft", "bg-primary-soft", "bg-yellow-50"] as const;
+/** 표정 박스 배경: 0% Light Gray · 1~99% Blue 50 · 100% Orange 50 */
+const BOX = ["bg-surface-muted", "bg-primary-soft", "bg-primary-soft", "bg-primary-soft", "bg-orange-50"] as const;
 
 /** 지난 기록 한 줄(나의 기록·전체보기 공통). 구분선은 항목 사이에만 둔다(last면 없음) */
 export default function RecordListItem({

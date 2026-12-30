@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useScrollable } from "@/hooks/useScrollable";
 import { formatMonthDay } from "@/lib/date";
+import { type ActiveChoice, resolveActive } from "@/lib/recommend/activeItem";
+import { allocationSegments } from "@/lib/recommend/allocation";
 import { currentNotes, EXPIRED_REASON, expiredSince } from "@/lib/recommend/display";
 import { fitNote } from "@/lib/recommend/overview";
 import type { Project, StoredRecommendation, Task } from "@/lib/types";
@@ -10,6 +12,7 @@ import Bubble, { TAIL_TIP_INSET } from "./Bubble";
 import Button from "./Button";
 import { AssetIcon, ResetIcon } from "./icons";
 import { CompleteCheck, ConditionChips } from "./TaskItem";
+import TimeAllocation from "./TimeAllocation";
 import { EmptyState } from "./ui";
 
 export interface PanelNotice {
@@ -28,23 +31,30 @@ export const CONTEXT_NOT_APPLIED = "입력한 추가 상황은 이번 기본 추
 
 /** 추천 방식 구분: 실제 Gemini 호출이 성공한 결과만 'AI 추천' */
 export function TypeBadge({ type }: { type: StoredRecommendation["recommendationType"] }) {
-  const style = type === "ai" ? "bg-highlight text-highlight-ink" : "bg-chip text-secondary";
-  return <span className={`whitespace-nowrap rounded-full px-3 py-0.5 text-caption-md font-medium ${style}`}>{type === "ai" ? "AI 추천" : "기본 추천"}</span>;
+  const ai = type === "ai";
+  return (
+    <span className={`whitespace-nowrap rounded-full px-3 py-0.5 text-caption-md ${ai ? "bg-ai-chip font-semibold text-ai-chip-ink" : "bg-chip font-medium text-secondary"}`}>
+      {ai ? "AI 추천" : "기본 추천"}
+    </span>
+  );
 }
 
-/** 1순위 Emerald 600 + 흰 숫자 / 2순위 Emerald 200 / 3순위 Emerald 100 / 4순위 이상 Gray. 완료 항목은 순위 숫자를 유지하고 뉴트럴로 */
-export function RankCircle({ n, done }: { n: number; done: boolean }) {
+/** 1순위 Blue 500 + 흰 숫자 / 2순위 Blue 200 / 3순위 Blue 100 / 4순위 이상 Gray. 완료 항목은 순위 숫자를 유지하고 뉴트럴로.
+ *  onFocus(강조 카드) 위에서는 1순위가 아니면 흰 원으로 배경과 구분한다 */
+export function RankCircle({ n, done, onFocus = false }: { n: number; done: boolean; onFocus?: boolean }) {
   const style = done
-    ? "bg-chip text-subtle"
+    ? "bg-chip text-faint"
     : n === 1
       ? "bg-rank1 text-white"
-      : n === 2
-        ? "bg-rank2 text-rank-ink"
-        : n === 3
-          ? "bg-rank3 text-rank-ink"
-          : "bg-rank-rest text-rank-rest-ink";
+      : onFocus
+        ? "bg-white text-rank-ink"
+        : n === 2
+          ? "bg-rank2 text-rank-ink"
+          : n === 3
+            ? "bg-rank3 text-rank-ink"
+            : "bg-rank-rest text-rank-rest-ink";
   return (
-    <span aria-label={`${n}순위`} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption-md font-bold ${style}`}>
+    <span aria-label={`${n}순위`} className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption-md font-bold transition-[background-color] duration-200 motion-reduce:transition-none ${style}`}>
       {n}
     </span>
   );
@@ -64,6 +74,70 @@ export function SummaryNote({ lines }: { lines: string[] }) {
   );
 }
 
+/**
+ * 우선순위 한 줄. 미완료 카드 전체를 눌러 고르고(제목 버튼의 덮개), 체크박스는 그 위에서 따로 동작한다.
+ * 활성화(`active`)되면 Blue 100 카드와 추천 이유가 함께 열린다. 온보딩 미리보기도 이 컴포넌트를 쓴다.
+ * 구분선은 border가 아닌 가상 요소다: border를 켜고 끄면 전환 중 기본색(본문색)이 선으로 번쩍인다.
+ */
+export function RankItem({
+  rank,
+  task,
+  project,
+  today,
+  nowTime,
+  active,
+  divider,
+  reason,
+  onToggle,
+  check,
+}: {
+  rank: number;
+  task: Task;
+  project?: string | null;
+  today: string;
+  nowTime: string;
+  active: boolean;
+  divider: boolean;
+  reason: string;
+  onToggle?: () => void;
+  check: React.ReactNode;
+}) {
+  const done = task.isCompleted;
+  const title = `block text-body-lg font-semibold ${done ? "text-faint line-through" : "text-ink"}`;
+  return (
+    <li
+      data-rank-item
+      data-active={active || undefined}
+      className={`relative flex items-start gap-2 rounded-2xl px-3 py-4 transition-[background-color] duration-200 motion-reduce:transition-none ${active ? "bg-rank-focus" : "bg-transparent"} ${
+        divider ? "before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-line" : ""
+      }`}
+    >
+      <RankCircle n={rank} done={done} onFocus={active} />
+      <div className="min-w-0 flex-1">
+        {done ? (
+          <p className={title}>{task.title}</p>
+        ) : (
+          <button type="button" aria-expanded={active} onClick={onToggle} className="block w-full text-left after:absolute after:inset-0 after:rounded-2xl after:content-['']">
+            <span className={title}>{task.title}</span>
+          </button>
+        )}
+        {project && <p className="text-caption-sm text-subtle">{project}</p>}
+        <ConditionChips task={task} today={today} nowTime={nowTime} tone={active ? "white" : "strong"} />
+        {reason && (
+          <div className={`grid transition-[grid-template-rows,visibility] duration-200 motion-reduce:transition-none ${active ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"}`}>
+            <div className="min-h-0 overflow-hidden">
+              <p data-reason className="pt-2 text-caption-md text-secondary">
+                {reason}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="relative z-10">{check}</div>
+    </li>
+  );
+}
+
 /** 추천 결과 화면. 기본 할 일 목록을 같은 자리에서 대체한다 */
 export function RecommendResult({
   rec,
@@ -75,6 +149,8 @@ export function RecommendResult({
   nowTime,
   notice,
   onRetry,
+  choice,
+  onChoice,
 }: {
   rec: StoredRecommendation | null;
   stale: boolean;
@@ -85,6 +161,9 @@ export function RecommendResult({
   nowTime: string;
   notice: PanelNotice | null;
   onRetry: () => void;
+  /** 사용자가 고른 항목(화면을 다시 그려도 유지되도록 상위가 보관한다) */
+  choice: ActiveChoice;
+  onChoice: (choice: ActiveChoice) => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // 로딩을 보이려고 내려간 화면에서 결과 제목이 헤더 뒤에 남지 않게 한다(이미 보이면 움직이지 않는다)
@@ -96,6 +175,11 @@ export function RecommendResult({
   const projectById = new Map(projects.map((p) => [p.id, p]));
   const ranked = rec ? rec.taskRankings.filter((r) => taskById.has(r.taskId)) : [];
   const title = selected === today ? "오늘의 우선순위" : `${formatMonthDay(selected)}의 우선순위`;
+  // 펼침과 하늘색 카드는 같은 값(activeId) 하나로만 정한다. 순위·정렬·그래프는 이 선택과 무관하다
+  const { activeId, choice: nextChoice } = resolveActive(choice, ranked.filter((r) => !taskById.get(r.taskId)!.isCompleted).map((r) => r.taskId));
+  useLayoutEffect(() => {
+    if (nextChoice !== choice) onChoice(nextChoice); // 자동으로 옮겨 간 항목도 '현재 선택'으로 남긴다
+  }, [nextChoice, choice, onChoice]);
   const expired = rec ? expiredSince(rec, dayTasks, new Date(`${today}T${nowTime}:00`)) : new Set<string>();
   const summary = !rec
     ? []
@@ -111,6 +195,12 @@ export function RecommendResult({
         </h2>
         {rec && <TypeBadge type={rec.recommendationType} />}
       </div>
+
+      {rec && ranked.length > 0 && (
+        <div className="mb-2 mt-1">
+          <TimeAllocation minutes={rec.availableMinutes} segments={allocationSegments(rec)} />
+        </div>
+      )}
 
       {rec?.recommendationType === "basic" && rec.userContext && <p className="-mt-1 text-caption-md text-subtle">{CONTEXT_NOT_APPLIED}</p>}
 
@@ -135,26 +225,29 @@ export function RecommendResult({
       {ranked.length === 0 ? (
         <EmptyState icon="done" title="추천할 할 일이 없어요" description="새로운 할 일을 추가하면 우선순위를 추천해 드릴게요." />
       ) : (
-        <div className="rounded-2xl border border-line bg-white p-4">
-          <ol className="divide-y divide-line">
-            {ranked.map((r) => {
-              const t = taskById.get(r.taskId)!;
-              const project = t.projectId ? projectById.get(t.projectId) : null;
-              return (
-                <li key={r.taskId} className="flex items-start gap-2 py-4 first:pt-0 last:pb-0">
-                  <RankCircle n={r.rank} done={t.isCompleted} />
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-body-lg font-semibold ${t.isCompleted ? "text-faint line-through" : "text-ink"}`}>{t.title}</p>
-                    {project && <p className="text-caption-sm text-subtle">{project.name}</p>}
-                    <ConditionChips task={t} today={today} nowTime={nowTime} tone="strong" />
-                    <p className={`mt-2 text-caption-md ${t.isCompleted ? "text-faint" : "text-subtle"}`}>{expired.has(r.taskId) ? EXPIRED_REASON : r.reason}</p>
-                  </div>
-                  <CompleteCheck task={t} source="recommendation" />
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+        <ol>
+          {ranked.map((r, i) => {
+            const task = taskById.get(r.taskId)!;
+            const active = r.taskId === activeId;
+            // 구분선은 흰 항목 사이에만 둔다(활성화 카드의 위·아래에는 없다)
+            const divider = i > 0 && !active && ranked[i - 1].taskId !== activeId;
+            return (
+              <RankItem
+                key={r.taskId}
+                rank={r.rank}
+                task={task}
+                project={task.projectId ? (projectById.get(task.projectId)?.name ?? null) : null}
+                today={today}
+                nowTime={nowTime}
+                active={active}
+                divider={divider}
+                reason={expired.has(r.taskId) ? EXPIRED_REASON : r.reason}
+                onToggle={() => onChoice(active ? null : r.taskId)}
+                check={<CompleteCheck task={task} source="recommendation" onActive={active} />}
+              />
+            );
+          })}
+        </ol>
       )}
 
       {summary.length > 0 && <SummaryNote lines={stale ? ["아래 안내는 변경 전 추천 기준이라 최신 정보가 아니에요.", ...summary] : summary} />}

@@ -7,7 +7,19 @@
  * 3) Typography: 9개 크기 × 4개 굵기. Line height는 정수 px가 아니라 unitless 1.5 / 1.4로 관리한다.
  */
 @theme static {
-  /* ---------- Primitive: Emerald (신규 브랜드 · 선택/체크/진행/달성) ---------- */
+  /* ---------- Primitive: Blue (브랜드 · 버튼/선택/체크/진행/달성) ---------- */
+  --color-blue-50: #f0f9ff;
+  --color-blue-100: #c9ebff;
+  --color-blue-200: #98ddff;
+  --color-blue-300: #55beff;
+  --color-blue-400: #2693ff;
+  --color-blue-500: #106bff;
+  --color-blue-600: #0050d6;
+  --color-blue-700: #003ead;
+  --color-blue-800: #003184;
+  --color-blue-900: #08255d;
+
+  /* ---------- Primitive: Emerald (이전 브랜드. 보존) ---------- */
   --color-emerald-50: #f0f9f5;
   --color-emerald-100: #d9f2e8;
   --color-emerald-200: #b5ebd6;
@@ -68,16 +80,16 @@
   --color-red-900: #64151d;
 
   /* ---------- Primitive: Orange ---------- */
-  --color-orange-50: #fff7ed;
-  --color-orange-100: #ffedd5;
-  --color-orange-200: #fed7aa;
-  --color-orange-300: #fdba74;
-  --color-orange-400: #fb923c;
-  --color-orange-500: #f97316;
-  --color-orange-600: #ea580c;
-  --color-orange-700: #c2410c;
-  --color-orange-800: #9a3412;
-  --color-orange-900: #7c2d12;
+  --color-orange-50: #fff3e3;
+  --color-orange-100: #ffe8c4;
+  --color-orange-200: #ffd18a;
+  --color-orange-300: #ffb34d;
+  --color-orange-400: #ffa51f;
+  --color-orange-500: #ff8a00;
+  --color-orange-600: #ef7000;
+  --color-orange-700: #bd5000;
+  --color-orange-800: #933c00;
+  --color-orange-900: #702d06;
 
   /* ---------- Primitive: Green ---------- */
   --color-green-50: #edf9f0;
@@ -92,79 +104,91 @@
   --color-green-900: #0b3520;
 
   /* ---------- Primitive: Violet ---------- */
-  --color-violet-50: #f7f4ff;
-  --color-violet-100: #efe9fc;
-  --color-violet-200: #ded3f7;
-  --color-violet-300: #c2b1ed;
-  --color-violet-400: #a18add;
-  --color-violet-500: #7962cb;
-  --color-violet-600: #674fb8;
-  --color-violet-700: #553da0;
-  --color-violet-800: #443080;
-  --color-violet-900: #332360;
+  --color-violet-50: #f6f5ff;
+  --color-violet-100: #eeecff;
+  --color-violet-200: #dcd8ff;
+  --color-violet-300: #b9b2fa;
+  --color-violet-400: #9187ed;
+  --color-violet-500: #7567de;
+  --color-violet-600: #5f50c4;
+  --color-violet-700: #4c3da4;
+  --color-violet-800: #3b3082;
+  --color-violet-900: #2b235f;
 
   --color-white: #ffffff;
   --color-black: #000000;
 
-  /* ---------- Semantic: Brand (Emerald) ---------- */
-  --color-primary: var(--color-emerald-500); /* 선택·체크·토글·진행률 Fill (버튼 아님) */
-  --color-primary-pressed: var(--color-emerald-600);
-  --color-primary-disabled: var(--color-emerald-200);
-  --color-primary-soft: var(--color-emerald-50); /* 선택 칩 · 달성률 카드 · 프로필 배경 */
-  --color-primary-line: var(--color-emerald-100);
-  --color-primary-border: var(--color-emerald-200);
-  --color-primary-ink: var(--color-emerald-700); /* 흰·Tint 배경 위 브랜드 텍스트(선택 요일·툴팁·선택 칩) */
-  --color-primary-ink-strong: var(--color-emerald-800);
-  --color-accent-ink: var(--color-emerald-600); /* 오늘 날짜 · 100% 달성 · 카피 강조 */
-  --color-chart-tooltip-ink: var(--color-emerald-600); /* 나의 기록 그래프 말풍선 퍼센트 */
-  --color-insight-em: var(--color-emerald-500); /* 나의 기록 인사이트 문구 강조(모든 유형) */
-  --color-progress-from: var(--color-emerald-400); /* 프로그레스바·선택 막대 그라데이션 */
-  --color-progress-to: var(--color-emerald-500);
-  --color-progress-track: rgb(0 0 0 / 0.08);
-  --color-bar: var(--color-emerald-200); /* 차트 비선택 막대 */
-  --color-progress-card: var(--color-emerald-50); /* 달성률 카드 0~99% */
-  --color-progress-card-done: var(--color-yellow-50); /* 달성률 카드 100% */
-  --color-highlight: var(--color-yellow-100); /* 전체 완료 카드 · AI 추천 태그 */
+  /* ---------- Semantic: Brand (Blue) ---------- */
+  --color-primary: var(--color-blue-500); /* 선택·체크·토글·진행률 Fill */
+  --color-primary-pressed: var(--color-blue-600);
+  --color-primary-disabled: var(--color-blue-200);
+  --color-primary-soft: var(--color-blue-50); /* 지난 기록 표정 배경 · 알림 도착 강조 */
+  --color-primary-line: var(--color-blue-100); /* 프로필 원 */
+  --color-primary-border: var(--color-blue-200);
+  --color-primary-ink: var(--color-blue-600); /* 흰·Tint 배경 위 브랜드 텍스트(선택 요일·날짜) */
+  --color-primary-ink-strong: var(--color-blue-800);
+  --color-accent-ink: var(--color-blue-500); /* 오늘 날짜 · 100% 달성 */
+  --color-chart-tooltip-ink: var(--color-blue-500); /* 나의 기록 그래프 말풍선 퍼센트 */
+  --color-insight-em: var(--color-blue-500); /* 나의 기록 인사이트 문구 강조 */
+  --color-progress-from: var(--color-blue-400); /* 프로그레스바·선택 막대 그라데이션 */
+  --color-progress-to: var(--color-blue-500);
+  --color-progress-track: var(--color-gray-200);
+  --color-bar: var(--color-blue-200); /* 차트 비선택 막대 */
+  --color-progress-card: var(--color-gray-100); /* 달성률 카드 0~99% */
+  --color-progress-card-done: var(--color-blue-50); /* 달성률 카드 100% */
+  --color-highlight: var(--color-yellow-100); /* 마감 임박 안내(브랜드와 무관한 주의색) */
   --color-highlight-ink: var(--color-yellow-800);
+  --color-ai-chip: var(--color-orange-50); /* 'AI 추천' 칩 */
+  --color-ai-chip-ink: var(--color-orange-700);
+  --color-check-active: var(--color-gray-500); /* 하늘색 활성화 카드 위의 미완료 체크 테두리 */
 
-  /* ---------- Semantic: Button (Primary Neutral Solid / Secondary Brand Outline / Tertiary Neutral Outline. Hover = Pressed) ---------- */
-  --color-btn-primary: var(--color-gray-900);
-  --color-btn-primary-hover: var(--color-gray-700);
-  --color-btn-primary-disabled: var(--color-gray-300);
-  --color-btn-secondary-border: var(--color-emerald-600);
-  --color-btn-secondary-ink: var(--color-emerald-600);
-  --color-btn-secondary-hover: var(--color-emerald-100);
-  --color-btn-secondary-hover-border: var(--color-emerald-700);
-  --color-btn-secondary-hover-ink: var(--color-emerald-700);
-  --color-btn-tertiary-border: var(--color-gray-400);
+  /* ---------- Semantic: Button (Primary Brand Solid / Secondary Neutral Solid(Gray 800) / Tertiary Neutral Fill / Danger Red. Hover = Pressed) ---------- */
+  --color-btn-primary: var(--color-blue-500);
+  --color-btn-primary-hover: var(--color-blue-600);
+  --color-btn-primary-disabled: var(--color-blue-100);
+  --color-btn-primary-disabled-ink: var(--color-white);
+  --color-btn-secondary-ink: var(--color-blue-500); /* Secondary = Brand Outline */
+  --color-btn-secondary-border: var(--color-blue-500);
+  --color-btn-secondary-hover: var(--color-blue-100);
+  --color-btn-secondary-hover-ink: var(--color-blue-600);
+  --color-btn-secondary-hover-border: var(--color-blue-600);
+  --color-btn-secondary-disabled-ink: var(--color-gray-400);
+  --color-btn-secondary-disabled-border: var(--color-gray-200);
+  --color-btn-tertiary: var(--color-gray-100);
+  --color-btn-tertiary-hover: var(--color-gray-200);
   --color-btn-tertiary-ink: var(--color-gray-900);
-  --color-btn-tertiary-hover: var(--color-gray-100);
-  --color-btn-tertiary-hover-border: var(--color-gray-900);
-  --color-btn-tertiary-hover-ink: var(--color-gray-900);
-  /* Secondary·Tertiary 공통 Disabled: 배경 없이 테두리·글자·아이콘만 연하게 */
-  --color-btn-outline-disabled-border: var(--color-gray-200);
-  --color-btn-outline-disabled-ink: var(--color-gray-400);
+  --color-btn-tertiary-disabled: var(--color-gray-50);
+  --color-btn-tertiary-disabled-ink: var(--color-gray-400);
+  --color-btn-danger: var(--color-red-600);
+  --color-btn-danger-hover: var(--color-red-700);
 
   /* ---------- Semantic: Text Button (Neutral · Brand. Hover = Pressed, 밑줄 없음, Disabled Gray 400) ---------- */
-  --color-link-neutral-hover: var(--color-emerald-600);
-  --color-link-brand: var(--color-emerald-500);
-  --color-link-brand-hover: var(--color-emerald-700);
+  --color-link-neutral-hover: var(--color-blue-500);
+  --color-link-brand: var(--color-blue-500);
+  --color-link-brand-hover: var(--color-blue-700);
 
-  /* ---------- Semantic: 선택형 칩 Selected (Primitive는 그대로, 참조만) ---------- */
-  --color-chip-selected: var(--color-emerald-50);
-  --color-chip-selected-border: var(--color-emerald-500);
-  --color-chip-selected-ink: var(--color-emerald-600);
+  /* ---------- Semantic: 선택형 칩 Selected ---------- */
+  --color-chip-selected: var(--color-blue-50);
+  --color-chip-selected-border: var(--color-blue-500);
+  --color-chip-selected-ink: var(--color-blue-500);
 
   /* ---------- Semantic: Tooltip (안내 말풍선 본체·꼬리 공통. 글자 White) ---------- */
-  --color-tooltip: var(--color-emerald-700);
+  --color-tooltip: var(--color-gray-800);
 
-  /* ---------- Semantic: 추천 순위 (1 진함 / 2 · 3 Emerald Tint / 4 이상 Gray) ---------- */
-  --color-rank1: var(--color-emerald-600);
-  --color-rank2: var(--color-emerald-200);
-  --color-rank3: var(--color-emerald-100);
-  --color-rank-ink: var(--color-emerald-800);
+  /* ---------- Semantic: 추천 순위 (1 진함 / 2 · 3 Blue Tint / 4 이상 Gray) ---------- */
+  --color-rank1: var(--color-blue-500);
+  --color-rank2: var(--color-blue-200);
+  --color-rank3: var(--color-blue-100);
+  --color-rank-ink: var(--color-gray-900);
   --color-rank-rest: var(--color-gray-200);
   --color-rank-rest-ink: var(--color-gray-600);
+  --color-rank-focus: var(--color-blue-100); /* 지금 먼저 할 항목 카드 */
+
+  /* ---------- Semantic: 시간 배분 그래프 (1 · 2 · 3순위 · 그 외) ---------- */
+  --color-alloc-1: var(--color-blue-500);
+  --color-alloc-2: var(--color-blue-300);
+  --color-alloc-3: var(--color-violet-400);
+  --color-alloc-rest: var(--color-gray-300);
 
   /* ---------- Semantic: Status (브랜드와 분리) ---------- */
   --color-danger: var(--color-red-600);
@@ -234,6 +258,17 @@
 
 html {
   background: var(--color-page);
+  /* 스크롤바 자리를 항상 잡아 둔다. 시트의 스크롤 잠금·짧은 화면에서 스크롤바가 사라져도 가로 중심(고정 하단 영역 포함)이 움직이지 않는다 */
+  scrollbar-gutter: stable;
+  transition: background-color 200ms ease;
+}
+
+/* 딤(fixed)은 확보해 둔 스크롤바 자리까지 덮지 못한다. 스크롤을 잠근 시트·팝업이 열린 동안 그 자리를 같은 농도로 맞춘다 */
+html:has(.sheet-dim[data-closing="false"]) {
+  background: color-mix(in srgb, black 40%, var(--color-page));
+}
+html:has([data-record-detail]) {
+  background: color-mix(in srgb, var(--color-ink) 45%, var(--color-page));
 }
 
 body {

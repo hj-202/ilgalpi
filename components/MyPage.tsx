@@ -131,13 +131,14 @@ export default function MyPage({
 
   return (
     <div className="flex flex-col gap-8">
-      {/* Figma 구조: [계정 · 요약 지표 · 그래프(또는 빈 카드)] 한 묶음(간격 16) / 지난 기록 / 하단 메뉴 — 묶음 사이만 32 */}
-      <div className="flex flex-col gap-4">
+      {/* Figma 구조: [계정 · 요약 지표 · 그래프(또는 빈 카드)] 한 묶음(간격 16) / 지난 기록 / 하단 메뉴 — 묶음 사이만 32.
+          기록이 있으면 첫 묶음은 화면 끝까지 Gray 50 면이고, 지난 기록부터 White다 */}
+      <div className={`flex flex-col gap-4 ${noRecords ? "" : "-mx-5 -mt-4 bg-surface-muted px-5 pb-8 pt-4"}`}>
         <div className="flex flex-col gap-4">
           {user ? (
             <section
               aria-label="계정"
-              className="flex items-center gap-4 rounded-2xl bg-primary-soft p-4"
+              className="flex items-center gap-4"
             >
               <Avatar url={user.avatarUrl} />
               <div className="flex min-w-0 flex-col gap-0.5">
@@ -154,7 +155,7 @@ export default function MyPage({
           ) : (
             <section
               aria-label="로그인 안내"
-              className="flex flex-col gap-4 rounded-2xl bg-chip p-4"
+              className={`flex flex-col gap-4 rounded-2xl p-4 ${noRecords ? "bg-chip" : "bg-white"}`}
             >
               <div className="flex flex-col gap-1">
                 <strong className="text-body-lg font-semibold text-ink">
@@ -217,7 +218,7 @@ export default function MyPage({
           <EmptyState
             icon="history"
             title="아직 쌓인 기록이 없어요"
-            description="할 일을 완료하면 여기에 기록이 쌓여요"
+            description="할 일을 완료하면 여기에 기록이 쌓여요."
             action={
               <Button
                 variant="secondary"
@@ -237,7 +238,7 @@ export default function MyPage({
           <>
             <section
               aria-label="요약 지표"
-              className="flex gap-2 rounded-2xl border border-line bg-white p-4"
+              className="flex gap-2 rounded-2xl bg-white p-4 shadow-[0_1px_20px_rgba(0,0,0,0.02)]"
             >
               <Metric value={`${p.completed}개`} label="완료한 일" />
               <Metric value={`${p.fullDays}일`} label="모두 완료한 날" />
@@ -283,7 +284,7 @@ export default function MyPage({
             ))}
           </ul>
         ) : (
-          <p className="rounded-2xl border border-line py-8 text-center text-body-md text-subtle">
+          <p className="rounded-[20px] bg-chip py-8 text-center text-body-md text-subtle">
             아직 지난 기록이 없어요
           </p>
         )}

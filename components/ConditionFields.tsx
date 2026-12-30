@@ -55,12 +55,18 @@ export default function ConditionFields({
   onChange,
   today,
   onOpenDue,
+  hideUnknownEffort = false,
+  hideDue = false,
 }: {
   value: ConditionValue;
   onChange: (next: ConditionValue) => void;
   today: string;
   /** '날짜 지정' 날짜 필드를 눌렀을 때: 같은 시트 안에서 완료 기한 화면으로 전환 */
   onOpenDue: () => void;
+  /** 온보딩 예시 화면 전용: '미정' 칩을 뺀다. 실제 등록·수정 시트는 쓰지 않는다 */
+  hideUnknownEffort?: boolean;
+  /** 온보딩 예시 화면 전용: '완료 기한' 항목 전체를 뺀다 */
+  hideDue?: boolean;
 }) {
   // 화면에 보이지 않는 값이 남지 않게 한다.
   // 없음 → 날짜·시간·직접 지정 기억을 모두 해제 / 오늘까지 → 오늘 날짜, 시간은 해제(이후 추가) / 날짜 지정 → 직접 고른 값만 복원(없으면 비어 있음)
@@ -125,55 +131,59 @@ export default function ConditionFields({
               {o.label}
             </OptionChip>
           ))}
-          <OptionChip
-            selected={value.effort === null}
-            onClick={() => onChange({ ...value, effort: null })}
-          >
-            미정
-          </OptionChip>
+          {!hideUnknownEffort && (
+            <OptionChip
+              selected={value.effort === null}
+              onClick={() => onChange({ ...value, effort: null })}
+            >
+              미정
+            </OptionChip>
+          )}
         </div>
       </div>
 
-      <div>
-        <span className={conditionLabel}>완료 기한</span>
-        <div className="flex flex-wrap gap-[6px]">
-          {DUE_MODE_OPTIONS.map((o) => (
-            <OptionChip
-              key={o.value}
-              selected={value.dueMode === o.value}
-              onClick={() => selectDue(o.value)}
+      {!hideDue && (
+        <div>
+          <span className={conditionLabel}>완료 기한</span>
+          <div className="flex flex-wrap gap-[6px]">
+            {DUE_MODE_OPTIONS.map((o) => (
+              <OptionChip
+                key={o.value}
+                selected={value.dueMode === o.value}
+                onClick={() => selectDue(o.value)}
+              >
+                {o.label}
+              </OptionChip>
+            ))}
+          </div>
+          {value.dueMode === "custom" && (
+            <button
+              type="button"
+              onClick={onOpenDue}
+              aria-haspopup="dialog"
+              aria-label="완료 기한 날짜 선택"
+              data-field
+              className={`${inputClass} mt-2 flex w-full items-center justify-between gap-1 whitespace-nowrap text-left`}
             >
-              {o.label}
-            </OptionChip>
-          ))}
+              <span
+                className={`min-w-0 truncate ${value.dueDate ? "" : "text-faint"}`}
+              >
+                {value.dueDate
+                  ? `${formatDotDate(value.dueDate)}${value.dueTime ? ` ${formatKoreanTime(value.dueTime)}` : ""}`
+                  : "완료 기한을 선택해 주세요"}
+              </span>
+              <AssetIcon name="icon_calendar" size={20} />
+            </button>
+          )}
+          {value.dueMode === "today" && (
+            <DueTimeField
+              time={value.dueTime}
+              onChange={(t) => onChange({ ...value, dueTime: t })}
+              className="mt-2"
+            />
+          )}
         </div>
-        {value.dueMode === "custom" && (
-          <button
-            type="button"
-            onClick={onOpenDue}
-            aria-haspopup="dialog"
-            aria-label="완료 기한 날짜 선택"
-            data-field
-            className={`${inputClass} mt-2 flex w-full items-center justify-between gap-1 whitespace-nowrap text-left`}
-          >
-            <span
-              className={`min-w-0 truncate ${value.dueDate ? "" : "text-faint"}`}
-            >
-              {value.dueDate
-                ? `${formatDotDate(value.dueDate)}${value.dueTime ? ` ${formatKoreanTime(value.dueTime)}` : ""}`
-                : "완료 기한을 선택해 주세요"}
-            </span>
-            <AssetIcon name="icon_calendar" size={20} />
-          </button>
-        )}
-        {value.dueMode === "today" && (
-          <DueTimeField
-            time={value.dueTime}
-            onChange={(t) => onChange({ ...value, dueTime: t })}
-            className="mt-2"
-          />
-        )}
-      </div>
+      )}
     </>
   );
 }

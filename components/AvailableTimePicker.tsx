@@ -29,14 +29,11 @@ export default function AvailableTimePicker({
   value,
   onChange,
   onReady,
-  readOnly = false,
 }: {
   value: number | null;
   onChange?: (minutes: number | null) => void;
   /** 지금 화면의 선택·입력으로 추천을 요청할 수 있는지(미선택·잘못된 입력이면 false) */
   onReady?: (ready: boolean) => void;
-  /** 추천 결과 화면: 추천에 실제 적용된 시간만 보여준다(수정은 할 일 목록 화면에서) */
-  readOnly?: boolean;
 }) {
   const isPreset = value !== null && AVAIL_PRESETS.includes(value);
   const [custom, setCustom] = useState(value !== null && !isPreset);
@@ -53,8 +50,8 @@ export default function AvailableTimePicker({
 
   const ready = custom ? "minutes" in parseAvailable(draft.hours, draft.mins) : value !== null;
   useEffect(() => {
-    if (!readOnly) onReady?.(ready);
-  }, [ready, readOnly, onReady]);
+    onReady?.(ready);
+  }, [ready, onReady]);
 
   const commit = () => {
     // 아직 아무것도 설정하지 않고 비워 둔 상태는 오류로 알리지 않는다
@@ -80,7 +77,7 @@ export default function AvailableTimePicker({
     if (value !== null && !isPreset) onChange?.(null);
   };
 
-  const showSummary = value !== null && (readOnly || custom);
+  const showSummary = value !== null && custom;
 
   return (
     <section aria-labelledby="avail-title" className="flex flex-col gap-4">
@@ -89,12 +86,11 @@ export default function AvailableTimePicker({
           이날 작업 가능한 시간
         </h2>
         {showSummary && (
-          <span className={`whitespace-nowrap ${readOnly ? "text-body-lg font-semibold text-primary" : "text-body-md text-subtle"}`}>{formatMinutes(value)}</span>
+          <span className="whitespace-nowrap text-body-md text-subtle">{formatMinutes(value)}</span>
         )}
       </div>
 
-      {!readOnly && (
-        <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2" role="group" aria-label="이날 작업 가능한 시간">
             {AVAIL_PRESETS.map((m) => (
               <OptionChip
@@ -170,8 +166,7 @@ export default function AvailableTimePicker({
               {error}
             </p>
           )}
-        </div>
-      )}
+      </div>
     </section>
   );
 }

@@ -15,7 +15,7 @@ describe("달성률 구간", () => {
   ] as const)("%i/%i → %s", (done, total, tier) => expect(progressTier(done, total)).toBe(tier));
 
   it("오늘은 시안 문구를 쓴다", () => {
-    expect(progressCopy(1, 4, "today")).toEqual(["좋은 시작이에요!", "이 흐름 그대로 다음으로 이어가요"]);
+    expect(progressCopy(1, 4, "today")).toEqual(["좋은 시작이에요!", "이 흐름 그대로 이어가요"]);
   });
 
   it("오늘이 아닌 날짜의 문구에는 '오늘'이 없다", () => {

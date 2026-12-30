@@ -2,7 +2,7 @@ import { progressCopy, progressTier, type DayWhen } from "@/lib/progress";
 import ProgressClover from "./ProgressClover";
 import { ProgressBar } from "./ui";
 
-/** 달성률 카드(5단계 공통). 할 일이 없는 날짜에는 호출하는 쪽에서 노출하지 않는다. 0~99%는 Emerald 50, 100%는 Yellow 50 배경 */
+/** 달성률 카드(5단계 공통). 할 일이 없는 날짜에는 호출하는 쪽에서 노출하지 않는다. 0~99%는 Gray 100, 100%는 Blue 50 배경 */
 export default function ProgressCard({ done, total, when, motionKey }: { done: number; total: number; when: DayWhen; motionKey?: string }) {
   if (total <= 0) return null;
   const tier = progressTier(done, total);

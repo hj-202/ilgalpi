@@ -24,6 +24,7 @@ import DaySection, { consumeAddRequest } from "./DaySection";
 import ProgressCard from "./ProgressCard";
 import RecommendLoading from "./RecommendLoading";
 import CompletionToast from "./CompletionToast";
+import type { ActiveChoice } from "@/lib/recommend/activeItem";
 import { BottomActionBar, RecommendResult, type PanelNotice } from "./RecommendSection";
 
 const CLIENT_TIMEOUT_MS = 23_000;
@@ -93,6 +94,11 @@ export default function HomeView({
   const stale = rec ? isRecommendationStale(rec, dayTasks, staleBaselineFor(app, selected), today, userContext) : false;
   const tooMany = incomplete.length > MAX_AI_TASKS;
   const showingRec = viewRec && rec !== null && !loading;
+  // 추천 결과에서 고른 항목. 그 추천(날짜·생성 시각)에만 유효하고, 날짜를 옮기면 버린다
+  const recKey = `${selected}|${rec?.generatedAt ?? ""}`;
+  const [picked, setPicked] = useState<{ key: string; choice: ActiveChoice }>({ key: "", choice: undefined });
+  if (picked.key && !picked.key.startsWith(`${selected}|`)) setPicked({ key: "", choice: undefined });
+  const choose = useCallback((choice: ActiveChoice) => setPicked({ key: recKey, choice }), [recKey]);
 
   // 완료 축하 토스트: 추천 결과 화면에서 '그날의 모든 할 일'이 마지막 하나의 완료로 100%가 된 순간에만 한 번 띄운다.
   // 직전 상태(날짜·완료·전체 개수)를 항상 따라가므로 첫 렌더·새로고침·날짜 이동·화면 재진입·체크 해제에서는 뜨지 않는다.
@@ -254,6 +260,8 @@ export default function HomeView({
               nowTime={nowTime}
               notice={notice}
               onRetry={runAI}
+              choice={picked.key === recKey ? picked.choice : undefined}
+              onChoice={choose}
             />
           ) : (
             <DaySection
@@ -268,13 +276,8 @@ export default function HomeView({
           )}
         </div>
 
-        <AvailableTimePicker
-          key={`${selected}-${showingRec}`}
-          value={showingRec ? rec.availableMinutes : availableMinutes}
-          onChange={(m) => setDailyAvailableMinutes(selected, m)}
-          onReady={setTimeReady}
-          readOnly={showingRec}
-        />
+        {/* 추천 결과 화면에서는 결과 상단의 시간 배분 그래프가 적용 시간을 보여준다 */}
+        {!showingRec && <AvailableTimePicker key={`time-${selected}`} value={availableMinutes} onChange={(m) => setDailyAvailableMinutes(selected, m)} onReady={setTimeReady} />}
 
         {/* 선택한 날짜에 할 일이 1개 이상일 때만 보인다(0개면 숨김. 입력해 둔 값은 store에 그대로 남아, 다시 보이면 채워져 있다) */}
         {!showingRec && dayTasks.length > 0 && <ContextSection key={selected} value={userContext} onChange={(text) => setDailyContext(selected, text)} />}

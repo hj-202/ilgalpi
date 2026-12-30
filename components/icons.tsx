@@ -12,7 +12,7 @@ export function Logo({ height = 24, className = "" }: { height?: number; classNa
   return <Image src="/logo.svg" width={(height * 75) / 24} height={height} alt="일갈피." unoptimized loading="eager" className={className} />;
 }
 
-/** 전체 완료 날짜의 Emerald 체크 배지 (Figma DayCell `전체완료`) */
+/** 전체 완료 날짜의 Blue 체크 배지 (Figma DayCell `전체완료`) */
 export function CompleteBadge({ size = 40 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>

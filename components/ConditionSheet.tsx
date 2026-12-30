@@ -219,7 +219,9 @@ function FrameBody({
           <div className="h-px shrink-0 bg-line" />
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
-              <h4 className="text-body-lg font-semibold">추천 조건</h4>
+              <h4 className="text-body-lg font-semibold">
+                추천 조건 <span className="text-body-md font-normal text-subtle">(선택)</span>
+              </h4>
               <p className="flex items-start gap-2 rounded-xl bg-chip px-4 py-3 text-body-md font-medium text-secondary">
                 <AssetIcon name="icon_ai_sparkle" size={20} />
                 <span>조건을 구체적으로 설정하면 내 상황에 더 잘 맞는 우선순위를 추천받을 수 있어요.</span>

@@ -68,7 +68,7 @@ export default function RecordChart({
   }
 
   return (
-    <section aria-labelledby="chart-title" className="flex flex-col rounded-[20px] border border-line bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+    <section aria-labelledby="chart-title" className="flex flex-col rounded-[20px] bg-white p-4 shadow-[0_1px_20px_rgba(0,0,0,0.02)]">
       <div className="flex items-center justify-between gap-1.5">
         <h2 id="chart-title" className="text-head-sm font-bold text-ink">
           얼마나 해냈을까?

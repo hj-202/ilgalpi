@@ -1,18 +1,15 @@
 /*
- * 공통 버튼: Primary = Neutral Solid(Gray 900), Secondary = Brand Outline(Emerald 600), Tertiary = Neutral Outline(Gray 400 테두리).
- * Hover와 Pressed는 같은 스타일이다(hover는 마우스가 있는 환경에서만 적용). 크기·패딩·라운드는 유지하고 컬러만 바뀐다.
- * disabled 속성은 브라우저가 클릭·터치 이벤트를 차단한다.
+ * 공통 버튼: Primary = Brand Solid(Blue 500), Secondary = Brand Outline(Blue 500), Tertiary = Neutral Fill(Gray 100), Danger = Red(삭제 확인).
+ * Hover와 Pressed는 같은 스타일이다(hover는 마우스가 있는 환경에서만 적용). Secondary만 1px inset 그림자 테두리라 너비·패딩이 변하지 않는다.
+ * disabled 속성은 브라우저가 클릭·터치 이벤트를 차단한다. enabled:가 붙어 Disabled에서는 Hover·Pressed가 적용되지 않는다.
  */
-export type ButtonVariant = "primary" | "secondary" | "tertiary";
-
-/* Outline 계열은 1px inset 그림자로 테두리를 그려 너비·패딩이 변하지 않는다. enabled:가 붙어 Disabled에서는 Hover·Pressed가 적용되지 않는다 */
-const OUTLINE_DISABLED =
-  "disabled:bg-transparent disabled:text-btn-outline-disabled-ink disabled:shadow-[inset_0_0_0_1px_var(--color-btn-outline-disabled-border)]";
+export type ButtonVariant = "primary" | "secondary" | "tertiary" | "danger";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-btn-primary text-white hover:bg-btn-primary-hover active:bg-btn-primary-hover disabled:bg-btn-primary-disabled disabled:text-white",
-  secondary: `bg-white text-btn-secondary-ink shadow-[inset_0_0_0_1px_var(--color-btn-secondary-border)] enabled:hover:bg-btn-secondary-hover enabled:hover:text-btn-secondary-hover-ink enabled:hover:shadow-[inset_0_0_0_1px_var(--color-btn-secondary-hover-border)] enabled:active:bg-btn-secondary-hover enabled:active:text-btn-secondary-hover-ink enabled:active:shadow-[inset_0_0_0_1px_var(--color-btn-secondary-hover-border)] ${OUTLINE_DISABLED}`,
-  tertiary: `bg-white text-btn-tertiary-ink shadow-[inset_0_0_0_1px_var(--color-btn-tertiary-border)] enabled:hover:bg-btn-tertiary-hover enabled:hover:text-btn-tertiary-hover-ink enabled:hover:shadow-[inset_0_0_0_1px_var(--color-btn-tertiary-hover-border)] enabled:active:bg-btn-tertiary-hover enabled:active:text-btn-tertiary-hover-ink enabled:active:shadow-[inset_0_0_0_1px_var(--color-btn-tertiary-hover-border)] ${OUTLINE_DISABLED}`,
+  primary: "bg-btn-primary text-white enabled:hover:bg-btn-primary-hover enabled:active:bg-btn-primary-hover disabled:bg-btn-primary-disabled disabled:text-btn-primary-disabled-ink",
+  secondary: "bg-white text-btn-secondary-ink shadow-[inset_0_0_0_1px_var(--color-btn-secondary-border)] enabled:hover:bg-btn-secondary-hover enabled:hover:text-btn-secondary-hover-ink enabled:hover:shadow-[inset_0_0_0_1px_var(--color-btn-secondary-hover-border)] enabled:active:bg-btn-secondary-hover enabled:active:text-btn-secondary-hover-ink enabled:active:shadow-[inset_0_0_0_1px_var(--color-btn-secondary-hover-border)] disabled:text-btn-secondary-disabled-ink disabled:shadow-[inset_0_0_0_1px_var(--color-btn-secondary-disabled-border)]",
+  tertiary: "bg-btn-tertiary text-btn-tertiary-ink enabled:hover:bg-btn-tertiary-hover enabled:active:bg-btn-tertiary-hover disabled:bg-btn-tertiary-disabled disabled:text-btn-tertiary-disabled-ink",
+  danger: "bg-btn-danger text-white enabled:hover:bg-btn-danger-hover enabled:active:bg-btn-danger-hover",
 };
 
 /** 시각적 높이는 유지하면서 위아래의 투명 영역으로 터치 높이 44px를 확보한다 */
@@ -61,8 +58,8 @@ export default function Button({
  * Text Button: 크기·패딩·아이콘 위치는 호출하는 쪽의 className이 정한다(이 컴포넌트는 컬러·상태만 담당).
  * 글자와 함께 쓰는 아이콘은 currentColor라 같은 상태 컬러를 따른다. Hover·Pressed 밑줄은 없다.
  * hover는 마우스가 있는 환경에서만 적용되어 모바일에서 터치 후 Hover 색이 남지 않는다.
- * - neutral: 일반 이동·보조 액션 (Gray 900 → Hover/Pressed Emerald 600)
- * - brand: '+ 추가' 같은 인라인 액션 (Emerald 500 → Hover/Pressed Emerald 700)
+ * - neutral: 일반 이동·보조 액션 (Gray 900 → Hover/Pressed Blue 500)
+ * - brand: '+ 추가' 같은 인라인 액션 (Blue 500 → Hover/Pressed Blue 700)
  */
 export type TextButtonVariant = "neutral" | "brand";
 
