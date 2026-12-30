@@ -113,7 +113,7 @@ const SAMPLE_SEGMENTS: AllocationSegment[] = [
 export function RankingPreview() {
   return (
     <Frame fade={56} className="pb-8">
-      <TimeAllocation minutes={180} segments={SAMPLE_SEGMENTS} legendGap="gap-x-[9px]" />
+      <TimeAllocation minutes={180} segments={SAMPLE_SEGMENTS} legendGap="gap-x-3" />
       <ol className="mt-3">
         {TASKS.map((t, i) => (
           <RankItem
