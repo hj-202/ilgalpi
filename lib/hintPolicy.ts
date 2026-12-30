@@ -35,7 +35,7 @@ export function shouldShowProfileHint(policy: ProfileHintPolicy, ctx: HintContex
 
 export const HINT_NEED_TWO = "할 일 2개부터 추천받을 수 있어요";
 export const HINT_LAST_ONE = "이제 마지막 할 일만 남았어요";
-export const HINT_PICK_TIME = "작업 가능한 시간을 선택해 주세요";
+export const HINT_PICK_TIME = "나에게 주어진 시간을 선택해 주세요";
 
 /**
  * 하단 추천 버튼이 꺼진 이유 안내(말풍선 문구). 안내가 필요 없으면 null.

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fingerprint } from "@/lib/fingerprint";
-import { allocationSegments } from "@/lib/recommend/allocation";
+import type { AllocationSegment } from "@/lib/recommend/allocation";
 import type { Effort, Importance, Task } from "@/lib/types";
 import { DayMark, DayNumber } from "../Calendar";
 import ConditionFields, { DEFAULT_CONDITION, type ConditionValue } from "../ConditionFields";
@@ -102,15 +101,19 @@ export function TasksPreview() {
   );
 }
 
+/** 온보딩 그래프 예시: 3시간(180분)을 네 구간으로 나눈다. 아래 목록은 2순위까지만 보인다 */
+const SAMPLE_SEGMENTS: AllocationSegment[] = [
+  { label: "1순위", tone: 0, weight: 70 },
+  { label: "2순위", tone: 1, weight: 50 },
+  { label: "3순위", tone: 2, weight: 35 },
+  { label: "4순위", tone: 3, weight: 25 },
+];
+
 /** 2. 우선순위 추천 결과: 시간 배분 그래프 · 순위 · 조건 · 이유 */
 export function RankingPreview() {
-  const rec = {
-    taskRankings: TASKS.map((t, i) => ({ taskId: t.id, rank: i + 1, reason: "" })),
-    taskFingerprints: Object.fromEntries(TASKS.map((t) => [t.id, fingerprint(t)])),
-  };
   return (
     <Frame fade={56} className="pb-8">
-      <TimeAllocation minutes={180} segments={allocationSegments(rec)} />
+      <TimeAllocation minutes={180} segments={SAMPLE_SEGMENTS} />
       <ol className="mt-3">
         {TASKS.map((t, i) => (
           <RankItem
