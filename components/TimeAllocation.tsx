@@ -4,7 +4,16 @@ import type { AllocationSegment } from "@/lib/recommend/allocation";
 const TONE = ["bg-alloc-1", "bg-alloc-2", "bg-alloc-3", "bg-alloc-rest"] as const;
 
 /** 나에게 주어진 시간 + 우선순위별 누적 막대(28px · 간격 3px) + 범례 */
-export default function TimeAllocation({ minutes, segments }: { minutes: number; segments: AllocationSegment[] }) {
+export default function TimeAllocation({
+  minutes,
+  segments,
+  legendGap = "gap-x-4",
+}: {
+  minutes: number;
+  segments: AllocationSegment[];
+  /** 범례 항목 사이 가로 간격. 온보딩 예시만 12px로 좁힌다 */
+  legendGap?: "gap-x-3" | "gap-x-4";
+}) {
   return (
     <div data-allocation className="flex flex-col gap-3">
       <p className="flex items-center justify-between gap-2 text-body-lg font-semibold text-ink">
@@ -16,7 +25,7 @@ export default function TimeAllocation({ minutes, segments }: { minutes: number;
           <span key={s.label} data-segment className={`min-w-1 basis-0 rounded-[3px] ${TONE[s.tone]}`} style={{ flexGrow: s.weight }} />
         ))}
       </div>
-      <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1.5 text-caption-sm text-subtle">
+      <ul aria-hidden className={`flex flex-wrap ${legendGap} gap-y-1.5 text-caption-sm text-subtle`}>
         {segments.map((s) => (
           <li key={s.label} className="flex items-center gap-1.5">
             <span className={`size-2.5 rounded-[3px] ${TONE[s.tone]}`} />
