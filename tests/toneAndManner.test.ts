@@ -14,7 +14,7 @@ const palette = (name: string, values: string) => values.split(" ").forEach((v, 
 describe("Blue 톤앤매너 · 디자인 토큰", () => {
   it("Blue·Violet·Orange 50~900이 지정한 값이다", () => {
     palette("blue", "#f0f9ff #c9ebff #98ddff #55beff #2693ff #106bff #0050d6 #003ead #003184 #08255d");
-    palette("violet", "#f6f5ff #eeecff #dcd8ff #b9b2fa #9187ed #7567de #5f50c4 #4c3da4 #3b3082 #2b235f");
+    palette("violet", "#f6f5ff #eeecff #d6d0ff #b9afff #9187ed #7567de #5f50c4 #4c3da4 #3b3082 #2b235f");
     palette("orange", "#fff3e3 #ffe8c4 #ffd18a #ffb34d #ffa51f #ff8a00 #ef7000 #bd5000 #933c00 #702d06");
   });
   it("브랜드 시맨틱 토큰은 Blue를 참조하고 Emerald를 참조하지 않는다", () => {
@@ -24,8 +24,8 @@ describe("Blue 톤앤매너 · 디자인 토큰", () => {
   it("시맨틱 상태 컬러(오류·마감 임박)는 브랜드와 분리된 채 유지된다", () => {
     pairs({ danger: "red-600", highlight: "orange-50", "highlight-ink": "orange-600" });
   });
-  it("시간 배분 그래프는 Blue 500 · Blue 300 · Violet 400 · Gray 300이며 Orange를 쓰지 않는다", () => {
-    pairs({ "alloc-1": "blue-500", "alloc-2": "blue-300", "alloc-3": "violet-400", "alloc-rest": "gray-300" });
+  it("시간 배분 그래프는 Blue 500 · Blue 300 · Violet 300 · Gray 300이며 Orange를 쓰지 않는다", () => {
+    pairs({ "alloc-1": "blue-500", "alloc-2": "blue-300", "alloc-3": "violet-300", "alloc-rest": "gray-300" });
   });
 });
 

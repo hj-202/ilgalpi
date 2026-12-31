@@ -76,7 +76,7 @@ export default function DaySection({
           <h2 id="day-title" className="text-head-sm font-bold">
             {title}
           </h2>
-          <Button variant="secondary" size="xsmall" iconLeft={<PlusIcon />} onClick={onAdd} aria-haspopup="dialog" aria-label="할 일 추가하기">
+          <Button variant="secondary" size="xsmall" iconLeft={<PlusIcon />} onClick={onAdd} aria-haspopup="dialog" aria-label="할 일 추가하기" className="gap-0.5!">
             추가하기
           </Button>
         </div>

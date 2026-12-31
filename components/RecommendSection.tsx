@@ -9,7 +9,7 @@ import { currentNotes, EXPIRED_REASON, expiredSince } from "@/lib/recommend/disp
 import { fitNote } from "@/lib/recommend/overview";
 import type { Project, StoredRecommendation, Task } from "@/lib/types";
 import Bubble, { TAIL_TIP_INSET } from "./Bubble";
-import Button from "./Button";
+import Button, { SECONDARY_CTA } from "./Button";
 import { AssetIcon, ResetIcon } from "./icons";
 import { CompleteCheck, ConditionChips } from "./TaskItem";
 import TimeAllocation from "./TimeAllocation";
@@ -33,13 +33,13 @@ export const CONTEXT_NOT_APPLIED = "입력한 추가 상황은 이번 기본 추
 export function TypeBadge({ type }: { type: StoredRecommendation["recommendationType"] }) {
   const ai = type === "ai";
   return (
-    <span className={`whitespace-nowrap rounded-full px-3 py-0.5 text-caption-md ${ai ? "bg-ai-chip font-semibold text-ai-chip-ink" : "bg-chip font-medium text-secondary"}`}>
+    <span className={`inline-flex h-6 items-center whitespace-nowrap rounded-full px-3 text-caption-md ${ai ? "bg-ai-chip font-semibold text-ai-chip-ink" : "bg-chip font-medium text-secondary"}`}>
       {ai ? "AI 추천" : "기본 추천"}
     </span>
   );
 }
 
-/** 1순위 Blue 500 + 흰 숫자 / 2순위 Blue 200 / 3순위 Blue 100 / 4순위 이상 Gray. 완료 항목은 순위 숫자를 유지하고 뉴트럴로.
+/** 1순위 Blue 500 + 흰 숫자 / 2순위 Blue 200 / 3순위 Violet 200 / 4순위 이상 Gray. 완료 항목은 순위 숫자를 유지하고 뉴트럴로.
  *  onFocus(강조 카드) 위에서는 1순위가 아니면 흰 원으로 배경과 구분한다 */
 export function RankCircle({ n, done, onFocus = false }: { n: number; done: boolean; onFocus?: boolean }) {
   const style = done
@@ -197,7 +197,7 @@ export function RecommendResult({
       </div>
 
       {rec && ranked.length > 0 && (
-        <div className="mb-2 mt-1">
+        <div className="mb-1 mt-2">
           <TimeAllocation minutes={rec.availableMinutes} segments={allocationSegments(rec)} />
         </div>
       )}
@@ -250,7 +250,12 @@ export function RecommendResult({
         </ol>
       )}
 
-      {summary.length > 0 && <SummaryNote lines={stale ? ["아래 안내는 변경 전 추천 기준이라 최신 정보가 아니에요.", ...summary] : summary} />}
+      {/* 마지막 카드의 아래 패딩(16px)이 조건 칩과의 간격이라 section의 gap을 상쇄한다. 마지막 카드가 펼쳐져 있으면 하늘색 면이 붙지 않게 gap을 유지한다 */}
+      {summary.length > 0 && (
+        <div className={ranked.length > 0 && ranked[ranked.length - 1].taskId !== activeId ? "-mt-3" : undefined}>
+          <SummaryNote lines={stale ? ["아래 안내는 변경 전 추천 기준이라 최신 정보가 아니에요.", ...summary] : summary} />
+        </div>
+      )}
 
       {rec && rec.projectRankings.some((r) => projectById.has(r.projectId)) && (
         <details className="rounded-2xl border border-line bg-white p-4">
@@ -276,7 +281,7 @@ export function RecommendResult({
 
 /**
  * 하단 고정 CTA(52px, r12, 좌우 20 · 상 16 · 하 12 · 간격 8 + Safe Area).
- * 버튼이 2개면 왼쪽 보조 113 : 오른쪽 주 232(시안 비율).
+ * 버튼이 2개면 왼쪽 보조는 시트와 같은 고정 너비(`SECONDARY_CTA`), 오른쪽 주 버튼이 나머지를 채운다.
  */
 /** 꼬리 끝과 안내 대상 버튼 윗면 사이의 시각적 간격(px) */
 const TIP_GAP = 4;
@@ -395,11 +400,11 @@ export function BottomActionBar({
       )}
       <div className="flex gap-2">
         {secondary && (
-          <Button variant="tertiary" size="large" onClick={secondary.onClick} className="min-w-0 flex-[113] px-5!">
+          <Button variant="tertiary" size="large" onClick={secondary.onClick} className={SECONDARY_CTA}>
             {secondary.label}
           </Button>
         )}
-        <div ref={targetRef} className="flex min-w-0 flex-[232]">
+        <div ref={targetRef} className="flex min-w-0 flex-1">
           <Button
             size="large"
             iconRight={hasRec && !loading ? <ResetIcon /> : undefined}
@@ -407,7 +412,7 @@ export function BottomActionBar({
             disabled={!canRecommend}
             aria-busy={loading}
             aria-describedby={tooltip ? "recommend-tooltip" : undefined}
-            // 두 버튼의 너비 비율을 유지하도록 좌우 패딩을 같게 둔다(너비가 정해져 있어 모양은 같다)
+            // 좁은 화면에서도 라벨이 잘리지 않게 좌우 패딩을 줄인다(너비가 정해져 있어 모양은 같다)
             className="w-full px-5!"
           >
             {loading ? "분석 중" : hasRec ? "다시 추천받기" : "우선순위 추천받기"}

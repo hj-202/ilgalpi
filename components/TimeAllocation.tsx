@@ -20,19 +20,22 @@ export default function TimeAllocation({
         <span>나에게 주어진 시간</span>
         <span className="whitespace-nowrap text-body-lg font-semibold text-primary">{formatMinutes(minutes)}</span>
       </p>
-      <div role="img" aria-label={`우선순위별 시간 배분: ${segments.map((s) => s.label).join(", ")}`} className="flex h-7 gap-[3px] overflow-hidden rounded-lg">
-        {segments.map((s) => (
-          <span key={s.label} data-segment className={`min-w-1 basis-0 rounded-[3px] ${TONE[s.tone]}`} style={{ flexGrow: s.weight }} />
-        ))}
+      {/* 막대와 범례는 한 묶음(8px), 제목 줄과는 12px */}
+      <div className="flex flex-col gap-2">
+        <div role="img" aria-label={`우선순위별 시간 배분: ${segments.map((s) => s.label).join(", ")}`} className="flex h-7 gap-[3px] overflow-hidden rounded-lg">
+          {segments.map((s) => (
+            <span key={s.label} data-segment className={`min-w-1 basis-0 rounded-[3px] ${TONE[s.tone]}`} style={{ flexGrow: s.weight }} />
+          ))}
+        </div>
+        <ul aria-hidden className={`flex flex-wrap ${legendGap} gap-y-1.5 text-caption-sm text-subtle`}>
+          {segments.map((s) => (
+            <li key={s.label} className="flex items-center gap-1.5">
+              <span className={`size-2.5 rounded-[3px] ${TONE[s.tone]}`} />
+              {s.label}
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul aria-hidden className={`flex flex-wrap ${legendGap} gap-y-1.5 text-caption-sm text-subtle`}>
-        {segments.map((s) => (
-          <li key={s.label} className="flex items-center gap-1.5">
-            <span className={`size-2.5 rounded-[3px] ${TONE[s.tone]}`} />
-            {s.label}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

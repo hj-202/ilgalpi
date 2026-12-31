@@ -25,6 +25,9 @@ const SIZE = {
 
 export type ButtonSize = keyof typeof SIZE;
 
+/** 하단 CTA가 두 개일 때 왼쪽 보조 버튼(초기화·취소·할 일 목록·추천 결과)의 공통 너비 */
+export const SECONDARY_CTA = "w-[113px] shrink-0 px-5!";
+
 function buttonClass(variant: ButtonVariant, size: ButtonSize) {
   return `inline-flex items-center justify-center whitespace-nowrap font-semibold disabled:cursor-not-allowed ${SIZE[size]} ${VARIANT[variant]}`;
 }

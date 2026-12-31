@@ -106,8 +106,8 @@
   /* ---------- Primitive: Violet ---------- */
   --color-violet-50: #f6f5ff;
   --color-violet-100: #eeecff;
-  --color-violet-200: #dcd8ff;
-  --color-violet-300: #b9b2fa;
+  --color-violet-200: #d6d0ff;
+  --color-violet-300: #b9afff;
   --color-violet-400: #9187ed;
   --color-violet-500: #7567de;
   --color-violet-600: #5f50c4;
@@ -175,10 +175,10 @@
   /* ---------- Semantic: Tooltip (안내 말풍선 본체·꼬리 공통. 글자 White) ---------- */
   --color-tooltip: var(--color-gray-800);
 
-  /* ---------- Semantic: 추천 순위 (1 진함 / 2 · 3 Blue Tint / 4 이상 Gray) ---------- */
+  /* ---------- Semantic: 추천 순위 (1 진함 / 2 Blue Tint / 3 Violet Tint / 4 이상 Gray) ---------- */
   --color-rank1: var(--color-blue-500);
   --color-rank2: var(--color-blue-200);
-  --color-rank3: var(--color-blue-100);
+  --color-rank3: var(--color-violet-200);
   --color-rank-ink: var(--color-gray-900);
   --color-rank-rest: var(--color-gray-200);
   --color-rank-rest-ink: var(--color-gray-600);
@@ -187,7 +187,7 @@
   /* ---------- Semantic: 시간 배분 그래프 (1 · 2 · 3순위 · 그 외) ---------- */
   --color-alloc-1: var(--color-blue-500);
   --color-alloc-2: var(--color-blue-300);
-  --color-alloc-3: var(--color-violet-400);
+  --color-alloc-3: var(--color-violet-300);
   --color-alloc-rest: var(--color-gray-300);
 
   /* ---------- Semantic: Status (브랜드와 분리) ---------- */

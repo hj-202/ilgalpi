@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import BottomSheet, { SheetBody, useSheetClose } from "./BottomSheet";
-import Button from "./Button";
+import Button, { SECONDARY_CTA } from "./Button";
 import ConditionFields, { type ConditionValue } from "./ConditionFields";
 import { DueCalendar, DueTimeField } from "./DueSheet";
 import { AssetIcon, ResetIcon } from "./icons";
@@ -178,7 +178,7 @@ function FrameBody({
               setDate(null);
               setTime(null);
             }}
-            className="w-[113px] shrink-0 px-5!"
+            className={SECONDARY_CTA}
           >
             초기화
           </Button>
@@ -222,7 +222,7 @@ function FrameBody({
               <h4 className="text-body-lg font-semibold">
                 추천 조건 <span className="text-body-md font-normal text-subtle">(선택)</span>
               </h4>
-              <p className="flex items-start gap-2 rounded-xl bg-chip px-4 py-3 text-body-md font-medium text-secondary">
+              <p className="flex items-start gap-2 rounded-xl bg-chip px-4 py-3 text-body-lg font-medium text-secondary">
                 <AssetIcon name="icon_ai_sparkle" size={20} />
                 <span>조건을 구체적으로 설정하면 내 상황에 더 잘 맞는 우선순위를 추천받을 수 있어요.</span>
               </p>
@@ -243,7 +243,7 @@ function FrameBody({
         </div>
       </SheetBody>
       <div key="f-edit" className={footerClass}>
-        <Button variant="tertiary" size="large" iconLeft={secondary?.icon} onClick={secondary ? secondary.onClick : close} className="w-[113px] shrink-0 px-5!">
+        <Button variant="tertiary" size="large" iconLeft={secondary?.icon} onClick={secondary ? secondary.onClick : close} className={SECONDARY_CTA}>
           {secondary ? secondary.label : "취소"}
         </Button>
         <Button
